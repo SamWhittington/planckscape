@@ -1,6 +1,6 @@
 # Planckscape
 
-![Eight pictures from the atlas](docs/atlas.jpg)
+![The 27 pictures of the atlas](docs/atlas.jpg)
 
 An atlas of quantum spacetimes: exact, interactive pictures of black holes, strings, spin foams, topology,
 holography and quantum geometry, computed in the browser.

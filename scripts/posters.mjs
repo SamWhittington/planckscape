@@ -64,11 +64,14 @@ if (share) {
     await page.screenshot({ path: file, type: 'jpeg', quality: 84 });
     console.log(file);
   };
+  // The first is twice as wide, so that all of them fill the rows.
   const columns = 4;
-  const rows = Math.floor(posters.length / columns);
-  const grid = posters
-    .slice(0, rows * columns)
-    .map((p) => `<img src="${p}" width="396" height="248">`);
+  const rows = Math.ceil((posters.length + 1) / columns);
+  const grid = posters.map((p, i) =>
+    i
+      ? `<img src="${p}" width="396" height="248">`
+      : `<img src="${p}" width="796" height="248" style="grid-column:span 2;object-fit:cover">`,
+  );
   await lay(
     'docs/atlas.jpg',
     1608,

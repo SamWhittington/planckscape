@@ -7,7 +7,7 @@ import { along, crowd } from './kernel';
 const disc = (x: number, y: number, r: number) => [x, y, ...new Array<number>(SIZE - 2).fill(r)];
 const place = [[-2.4, 2.4], [-2.4, 2.4], [0.1, 1.6]] as const; // prettier-ignore
 export const controls = {
-  camera: camera([-1.25, 0.42, 8.2], [3, 20], [0.12, 1.5]),
+  camera: camera([-1.25, 0.42, 7], [3, 20], [0.12, 1.5]),
   /** A region: the place of its middle, and its radii in ten even directions. */
   first: numbers(disc(-0.78, 0, 0.7), place, [SIZE, SIZE]),
   second: numbers(disc(0.75, 0, 0.7), place, [SIZE, SIZE]),
