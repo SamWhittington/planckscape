@@ -4,6 +4,8 @@ import { beyond, drop, rate } from './kernel';
 /** Half the width of the square that is computed, and points along its side. */
 export const HALF = 12;
 export const POINTS = 192;
+/** So near its border the region is about to be left. */
+const RIM = 1.2;
 /** Steps in time, as a share of the square of the distance of points: stable up to about 0.35. */
 export const PACE = 0.2;
 
@@ -62,6 +64,8 @@ export function advance(state: Float64Array, n: number, d: number, dt: number): 
 /** What can be read off a state. */
 export interface Sums {
   mass: number;
+  /** The share of the mass that is about to leave the region: near its rim nothing is true any more. */
+  leaving: number;
   /** Angular momentum by mass, and how fast a rigid body with the same would turn. */
   spin: number;
   turn: number;
@@ -72,12 +76,13 @@ export interface Sums {
 }
 export function sums(state: ArrayLike<number>, n = POINTS, half = HALF): Sums {
   const d = (2 * half) / n;
-  let [m, mx, my, xx, yy, xy, j, px, py] = new Array(9).fill(0);
+  let [m, mx, my, xx, yy, xy, j, px, py, rim] = new Array(10).fill(0);
   for (let k = 0; k < n * n; k++) {
     const [x, y] = [((k % n) + 0.5) * d - half, (Math.floor(k / n) + 0.5) * d - half];
     const w = Math.exp(state[4 * k]) * d * d;
     const [p, q] = [w * state[4 * k + 1], w * state[4 * k + 2]];
     m += w;
+    if (Math.max(Math.abs(x), Math.abs(y)) > half - RIM) rim += w;
     mx += w * x;
     my += w * y;
     xx += w * x * x;
@@ -94,6 +99,7 @@ export function sums(state: ArrayLike<number>, n = POINTS, half = HALF): Sums {
   const h = n / 2;
   return {
     mass: m,
+    leaving: rim / m,
     spin: own,
     turn: own / (a + b),
     middle:

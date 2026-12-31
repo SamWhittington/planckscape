@@ -17,6 +17,8 @@ const FLOW = 1.6;
 export const LAST = 80;
 /** Steps in one frame while a time is sought. */
 const MOST = 130;
+/** A larger share of the mass than this at the rim, or lost beyond it, and the picture is no longer true. */
+const LOST = 0.02;
 /** The throw is drawn as the way of this much time. */
 const THROW = 2.2;
 
@@ -46,6 +48,9 @@ export default function liquid(stage: Stage, store: Store<S>): ViewPicture<S> {
   /** Whether the film itself is changing the state. */
   let own = false;
   let seen: Sums | null = null;
+  /** The mass at the beginning. */
+  let whole = 0;
+  const gone = () => seen !== null && (seen.leaving > LOST || seen.mass < (1 - LOST) * whole);
   let looked = -1;
 
   const tips = () =>
@@ -78,7 +83,9 @@ export default function liquid(stage: Stage, store: Store<S>): ViewPicture<S> {
       s = state;
       eye.turn(s.camera);
       if (['holes', 'spin'].some((k) => changed.has(k as keyof S))) {
-        fluid.begin(begin(holesOf(s.holes), s.spin));
+        const first = begin(holesOf(s.holes), s.spin);
+        whole = sums(first).mass;
+        fluid.begin(first);
         looked = -1;
       }
       // Whoever changes something else than the eye takes the film into their hand.
@@ -88,7 +95,7 @@ export default function liquid(stage: Stage, store: Store<S>): ViewPicture<S> {
     step(dt) {
       if (running && arrived) {
         const time = Math.min(LAST, s.time + FLOW * dt);
-        running = time < LAST;
+        running = time < LAST && !gone();
         own = true;
         store.set({ time });
         own = false;
@@ -137,7 +144,7 @@ export default function liquid(stage: Stage, store: Store<S>): ViewPicture<S> {
     },
     act: {
       throw() {
-        if (s.time >= LAST) store.set({ time: 0 });
+        if (s.time >= LAST || gone()) store.set({ time: 0 });
         running = true;
       },
       again() {
@@ -161,6 +168,14 @@ export default function liquid(stage: Stage, store: Store<S>): ViewPicture<S> {
     },
     facts() {
       if (!seen) return [];
+      if (gone())
+        return [
+          {
+            name: 'The drops',
+            value: 'fly out of the picture',
+            hint: 'Beyond its rim nothing is computed: go back in time',
+          },
+        ];
       const spin = sure(seen.spin, 0.005);
       return [
         {
@@ -171,7 +186,7 @@ export default function liquid(stage: Stage, store: Store<S>): ViewPicture<S> {
         {
           name: 'Spin by mass, J/M',
           value: spin,
-          hint: 'It is kept; a little leaves with what flies out of the picture',
+          hint: 'It is kept',
         },
         {
           name: 'Turns at the rate',
@@ -185,7 +200,7 @@ export default function liquid(stage: Stage, store: Store<S>): ViewPicture<S> {
         },
       ];
     },
-    figure: () => (seen ? drawing(seen) : null),
+    figure: () => (seen && !gone() ? drawing(seen) : null),
     words: () =>
       `${s.holes.length / 4} black holes of many dimensions as drops of black glass, ${s.time === 0 ? 'before they are thrown' : `at the time ${s.time.toFixed(1)}`}.`,
     dispose() {

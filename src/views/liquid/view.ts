@@ -13,20 +13,20 @@ export const controls = {
   holes: numbers(
     PAIR,
     [
-      [-10, 10],
-      [-10, 10],
+      [-8, 8],
+      [-8, 8],
       [-3, 3],
       [-3, 3],
-      [-10, 10],
-      [-10, 10],
+      [-8, 8],
+      [-8, 8],
       [-3, 3],
       [-3, 3],
-      [-10, 10],
-      [-10, 10],
+      [-8, 8],
+      [-8, 8],
       [-3, 3],
       [-3, 3],
-      [-10, 10],
-      [-10, 10],
+      [-8, 8],
+      [-8, 8],
       [-3, 3],
       [-3, 3],
     ],
@@ -71,14 +71,14 @@ export default view({
 These are Einstein's equations for black holes in $D$ dimensions, to leading order in $1/D$. The formation of a neck, the bars and their decay have been seen in full simulations in six and more dimensions. Nobody claims that our four dimensions behave so.
   `,
   cheats: md`
-You see two of the many dimensions. Height is the size of the horizon in all others, drawn as if they were a dozen. In these equations a neck thins for ever; that it breaks, and shows what no horizon should show, is known from other simulations. Thin lines mark where the density has fallen by another factor $e$. {gold|Gold} ones move fast.
+You see two of the many dimensions. Height is the size of the horizon in all others, drawn as if they were a dozen. The picture ends where a drop reaches the rim of the region that is computed. In these equations a neck thins for ever; that it breaks, and shows what no horizon should show, is known from other simulations. Thin lines mark where the density has fallen by another factor $e$. {gold|Gold} ones move fast.
   `,
   about: md`
     In very many dimensions the field of a black hole ends abruptly outside its horizon. What is left of gravity is a **liquid**: the horizon is a drop on a plane, with a mass, a pressure and a viscosity, and Einstein's equations are those of its flow [1506.06772].
 
-    Set the time to 0, take a hole and put it elsewhere, pull at the {gold|end of its throw}, and let go. What becomes of the drop depends almost only on its spin by its mass, $J/M$. Below 2 it settles to a round hole. Between 2 and $4/\sqrt3\approx2.31$ it turns for ever as a bar. In a world of finitely many dimensions the bar would slow down, for it sends out gravitational waves; here they are too weak to be seen. Above that it stretches to a dumb-bell and becomes **two holes**, which fly apart [1812.05017].
+    Set the time to 0, take a hole and put it elsewhere, pull at the {gold|end of its throw}, and let go. What becomes of the drop depends almost only on its spin by its mass, $J/M$. Below 2 it settles to a round hole. Between 2 and $4/\sqrt3\approx2.31$ it turns for ever as a bar. In a world of finitely many dimensions the bar would slow down, for it sends out gravitational waves; here they are too weak to be seen. Above that it stretches to a dumb-bell and becomes **two holes**, which fly apart, just above only after a very long time [1812.05017].
 
-    That is remarkable. For a horizon to part, its neck must shrink to nothing, and there the curvature grows without bound, in sight of everyone. It is the best evidence that Penrose's cosmic censorship fails in many dimensions [1908.03424].
+    That is remarkable. For a horizon to part, its neck must shrink to nothing, and there the curvature grows without bound, in sight of everyone. It is strong evidence that Penrose's cosmic censorship fails in many dimensions [1908.03424], [2011.03049].
 
     With one sign changed, the same equations are those of a horizon in _anti-de Sitter space_, which by holography is a hot plasma. That one does not hold together in drops: it rings.
   `,
@@ -134,9 +134,9 @@ Collisions with more spin end in two holes
     ),
     claim(
       md`
-Cosmic censorship fails in many dimensions
+Simulations show cosmic censorship failing in more than four dimensions
       `,
-      'established',
+      'numerical',
       md`
 Strings of horizon: Lehner and Pretorius [1006.5960]; for collisions the evidence is [1812.05017], [2011.03049]
       `,
