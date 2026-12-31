@@ -10,7 +10,7 @@ export const controls = {
     'Each crossing of two chords multiplies the weight of a diagram by q',
     { step: 0.005 },
   ),
-  beta: slider(1, 25, 14, 'Cold, βJ', 'Inverse temperature by the strength of the coupling', {
+  beta: slider(1, 25, 14, 'Cold, βJ', 'Inverse temperature times the strength of the coupling', {
     step: 0.1,
   }),
   /** The two places on the rim, as shares of a turn. */
@@ -27,16 +27,16 @@ export default view({
 Each diagram is thrown with its exact probability, and the means are exact at every $q$. This solves a quantum system of very many particles in a certain limit. That its chords count a length in a two-dimensional space with gravity is established for $q\to1$ at low temperature; away from there the space is a way of speaking.
   `,
   cheats: md`
-A diagram says only which chords cross. That they are drawn straight, and how bright, is our choice; the only thing that means something is how many lie between two places on the rim. The space of smooth lengths is no single hyperbolic disc, except in the limit of great cold.
+A diagram says only which chords cross. That they are drawn straight, and how bright, is our choice; the only thing that means something is how many lie between two places on the rim. The space of smooth lengths is a piece of hyperbolic space; only in the limit of great cold does the rim run once round the whole disc.
   `,
   about: md`
     There is a quantum system without any space: very many particles, all coupled to all at random, the model of Sachdev, Ye and Kitaev. In one limit it can be solved by a game with chords [1811.02584]. Mark points on a circle, whose length is the inverse temperature. Join them in pairs in every possible way. Give each {gold|chord} the same weight, and each _crossing_ a factor $q$. That sum is the partition function, exactly.
 
-    Now take the two {blue|places} on the rim and move them. Count the {blue|chords} that lie between them, and multiply by $\lambda=-\ln q$. This number behaves like a **distance**. For small $q$ few chords cross, and the count is noise. Turn $q$ towards one: thousands of chords come, the noise fades, and what is left is the length of a geodesic in a curved space in which gravity acts. A space has come out of counting [2208.07032].
+    Now take the two {blue|places} on the rim and move them. Count the {blue|chords} that lie between them, and multiply by $\lambda=-\ln q$. This number behaves like a **distance**. For small $q$ few chords cross, and the count is noise. Turn $q$ towards one: hundreds of chords come, then thousands, the noise fades, and what is left is the length of a geodesic in a curved space in which gravity acts. A space has come out of counting [2208.07032].
 
     It is an old idea of geometry, turned round. Crofton measured the length of a curve by throwing lines at random and counting how many hit it. Here only the lines are given.
 
-    How this length grows in real time, and stops growing when single quanta count, is computed now [2606.20220], [2608.07634]. Whether the same system also describes de Sitter space, the world of an accelerating universe, is disputed; this picture takes no side.
+    Corrections to this length [2608.07634] and to its growth in real time [2606.20220] are computed now. That it must stop growing in the end, because the number of states is finite, is seen in other ways [2107.06286], [2412.02038]. Whether the same system also describes de Sitter space, the world of an accelerating universe, is disputed; this picture takes no side.
   `,
   controls,
   actions: { again: ['Throw again', 'Another diagram, just as likely'] },
@@ -50,16 +50,16 @@ A diagram says only which chords cross. That they are drawn straight, and how br
   claims: [
     claim(
       md`
-In the double-scaled limit the partition function of the SYK model is this sum over chords
+In the double-scaled limit the density of states of the SYK model, and with it the partition function, is this sum over chords
       `,
       'theorem',
       md`
-Erdős and Schröder [1407.1552]; Berkooz, Isachenkov, Narovlansky and Torrents [1811.02584]
+Feng, Tian and Wei [1801.10073]; for spins Erdős and Schröder [1407.1552]; the chords: Berkooz, Isachenkov, Narovlansky and Torrents [1811.02584]
       `,
     ),
     claim(
       md`
-For $q\to1$ the number of chords times $\lambda$ becomes the length of a geodesic in Jackiw-Teitelboim gravity
+For $q\to1$ and at low temperature the number of chords times $\lambda$ becomes, up to a constant, the length of a geodesic in Jackiw-Teitelboim gravity
       `,
       'established',
       md`
@@ -68,11 +68,11 @@ Lin [2208.07032]; Goel, Narovlansky and Verlinde [2301.05732]
     ),
     claim(
       md`
-The length of a curve is the number of random lines that hit it, on average
+The length of a curve is proportional to the mean number of times that random lines cross it
       `,
       'theorem',
       md`
-Crofton 1868; for these chords the second derivative of the length is their density, worked out here after [2208.07032]
+Crofton 1868; for these chords the second derivative of the length is their density up to a factor, worked out here after [2208.07032]
       `,
     ),
     claim(
@@ -81,7 +81,7 @@ Double-scaled SYK describes de Sitter space
       `,
       'contested',
       md`
-For, in several ways: [2209.09999], [2310.16994]. Critical or different: [2404.03535], [2505.08116]
+For, in several ways: [2209.09999], [2310.16994]. Another dual, or de Sitter space elsewhere: [2404.03535], [2505.08116]
       `,
     ),
   ],
