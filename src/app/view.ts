@@ -183,6 +183,11 @@ export interface ViewPicture<S> extends Picture {
   grab?(at: Point): ((to: Point) => void) | undefined;
   /** A touch without a movement. */
   tap?(at: Point): void;
+  /**
+   * Keys, wheel and two fingers where there is no control `camera`: steps to the right and upwards (in
+   * radians of the eye), and the factor by which it goes away.
+   */
+  turn?(right: number, up: number, factor: number): void;
   figure?(): Figure | null;
   /** What the buttons do. */
   act?: Record<string, () => void>;

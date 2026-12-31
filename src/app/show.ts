@@ -115,6 +115,7 @@ export class Show {
 
   /** Turns the eye round the picture, and moves it nearer or further. */
   private turn(azimuth: number, elevation: number, factor = 1): void {
+    if (this.picture?.turn) return this.picture.turn(azimuth, elevation, factor);
     const eye = this.eye;
     if (!eye || !this.store) return;
     const [a, e, d] = this.store.get().camera as readonly number[];
