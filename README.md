@@ -20,6 +20,7 @@ _Black holes_
 - **Black holes in company.** Any number of charged holes at rest, and the shadows of their shadows.
 - **The merger.** Charged holes in a shrinking universe, and a small hole that falls through a large one. Between four
   holes a piece of horizon is born in empty space.
+- **Liquid horizons.** Spinning holes in very many dimensions, thrown at each other: they fuse, turn as bars, or tear.
 - **Vases in a black hole.** Marginally trapped surfaces that fold, loop and close at exact heights.
 
 _Strings_
