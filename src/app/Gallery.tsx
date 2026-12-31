@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { ATLAS } from './atlas';
+import Poster from './Poster';
 import { WINGS } from './view';
 
 /** All views, wing by wing. */
@@ -43,9 +44,7 @@ export default function Gallery({
                       aria-current={c.id === current ? 'page' : undefined}
                       onClick={() => onOpen(c.id)}
                     >
-                      {c.poster && (
-                        <img src={c.poster} alt="" width={320} height={200} loading="lazy" />
-                      )}
+                      <Poster id={c.id} thumbnail />
                       <strong>
                         <small>{c.order}</small> {c.name}
                       </strong>
