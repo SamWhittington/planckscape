@@ -41,6 +41,11 @@ _Topology_
 - **The knotted universe.** A closed space whose only matter is one knotted particle, from saddle through flat to
   sphere, with its exact quantum amplitude.
 
+_Chance and the beginning_
+
+- **The rope.** The birth of the universe as one integral over a landscape. Its path slides, falls apart and hangs over
+  passes, and its value does not change.
+
 More are being built.
 
 ## How it is made
