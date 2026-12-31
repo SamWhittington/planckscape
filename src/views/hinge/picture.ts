@@ -91,8 +91,6 @@ export default function hinge(stage: Stage, store: Store<S>): ViewPicture<S> {
   /** How many terms the row was made for: the bead stands by it. */
   let many = 0;
   let swing = 0;
-  /** On a small screen the drawing would cover the picture: a touch brings it. */
-  let drawing = stage.width > 700;
 
   /** Up to which spin there are bars. Beyond twice that of the others and one none reaches 1 % of the longest. */
   const shown = () => (2 * sum.terms.length + 4) / 3;
@@ -220,10 +218,7 @@ export default function hinge(stage: Stage, store: Store<S>): ViewPicture<S> {
         },
       ];
     },
-    tap() {
-      drawing = !drawing;
-    },
-    figure: () => (drawing ? wave(sum.terms) : null),
+    figure: () => wave(sum.terms),
     words: () =>
       `${s.atoms} porcelain stones with golden walls between them stand round a golden triangle, ${s.bend < 0.02 ? 'closed' : `with a gap of ${s.bend.toFixed(2)} radians`}. Before them a row of golden bars, up and down, of whose length ${(100 * sum.sum).toFixed(1)} per cent is left when all are added.`,
     dispose() {

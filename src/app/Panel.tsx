@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { entry, type Entry } from './atlas';
 import { Field } from './controls';
 import type { Store } from './store';
@@ -14,6 +14,7 @@ export function Panel({
   view,
   store,
   facts,
+  drawing,
   onAct,
   onOpen,
 }: {
@@ -21,6 +22,8 @@ export function Panel({
   view: View;
   store: Store<StateOf<Controls>>;
   facts: Fact[];
+  /** The small drawing, where there is no room for it beside the picture. */
+  drawing: ReactNode;
   onAct: (name: string) => void;
   onOpen: (id: string) => void;
 }) {
@@ -65,7 +68,14 @@ export function Panel({
         tabIndex={0}
       >
         {page === 'play' && (
-          <Play card={card} view={view} store={store} facts={facts} onAct={onAct} />
+          <Play
+            card={card}
+            view={view}
+            store={store}
+            facts={facts}
+            drawing={drawing}
+            onAct={onAct}
+          />
         )}
         {page === 'explain' && <Explain view={view} onOpen={onOpen} />}
         {page === 'trust' && (
@@ -83,12 +93,14 @@ function Play({
   view,
   store,
   facts,
+  drawing,
   onAct,
 }: {
   card: Entry;
   view: View;
   store: Store<StateOf<Controls>>;
   facts: Fact[];
+  drawing: ReactNode;
   onAct: (name: string) => void;
 }) {
   const state = useSyncExternalStore(store.subscribe, store.get) as State;
@@ -136,6 +148,7 @@ function Play({
           ))}
         </div>
       )}
+      {drawing}
       {facts.length > 0 && (
         <dl className="facts" aria-label="Readings">
           {facts.map((f) => (

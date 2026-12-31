@@ -219,8 +219,7 @@ export default function threads(stage: Stage, store: Store<S>): ViewPicture<S> {
       ];
       return list;
     },
-    // On a phone it would hide the zeros.
-    figure: () => (stage.width > 720 ? charges(states, s.phase, light) : null),
+    figure: () => charges(states, s.phase, light),
     words() {
       const now = present();
       const joined = now.map((i) => states[i].zeros.map((k) => k + 1).join(' and ')).join(', ');

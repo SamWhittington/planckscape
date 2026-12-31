@@ -132,8 +132,6 @@ export default function bounce(stage: Stage, store: Store<S>): ViewPicture<S> {
   let s = store.get();
   let { room, time, over } = now(s);
   let falling = false;
-  /** On a small screen the drawing would cover the picture: a touch brings it. */
-  let drawing = stage.width > 700;
 
   return {
     look: { curve: 'light', halo: 0.09 },
@@ -235,10 +233,7 @@ export default function bounce(stage: Stage, store: Store<S>): ViewPicture<S> {
         { name: 'The surface is', value: place },
       ];
     },
-    tap() {
-      drawing = !drawing;
-    },
-    figure: () => (drawing && !s.classical ? penrose(room, time) : null),
+    figure: () => (!s.classical ? penrose(room, time) : null),
     words: () =>
       s.where === 'ride'
         ? 'The sky as seen from the surface of a glowing star that collapses and bounces.'

@@ -165,7 +165,6 @@ export default function fuzzball(stage: Stage, store: Store<S>): ViewPicture<S> 
       return stroke(from);
     },
     figure() {
-      if (stage.width < 720 && !pen) return null;
       const [w, h] = [226, 150];
       const k = 62 / Math.max(1, c.size);
       const from = (p: readonly number[]) => {

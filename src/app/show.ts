@@ -95,10 +95,7 @@ export class Show {
   private drawn(): void {
     const now = performance.now();
     clearTimeout(this.read);
-    // Until the readings are told, the page is not at rest: tests and cameras wait for this.
-    const told = this.stage.canvas.dataset;
     const tell = () => {
-      told.told = '';
       this.told = performance.now();
       const p = this.picture;
       this.tell({
@@ -109,7 +106,8 @@ export class Show {
     };
     if (now - this.told > CALM) tell();
     else {
-      delete told.told;
+      // Until the page has shown the news it is not at rest: it says `told` itself (App.tsx).
+      delete this.stage.canvas.dataset.told;
       this.read = window.setTimeout(tell, CALM);
     }
   }

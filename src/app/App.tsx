@@ -1,13 +1,21 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { fromAddress, readState, toAddress } from './address';
 import { ATLAS, entry, type Entry } from './atlas';
+import Inset from './Inset';
 import { Panel } from './Panel';
 import { Show, type Report } from './show';
 import { Store } from './store';
 import type { Controls, StateOf, View } from './view';
 
 const Gallery = lazy(() => import('./Gallery'));
-const Inset = lazy(() => import('./Inset'));
 
 interface Open {
   card: Entry;
@@ -18,6 +26,12 @@ interface Open {
 const NOTHING: Report = { facts: [], words: '', figure: null };
 /** The address is written this long after the last change (ms): browsers limit how often. */
 const QUIET = 250;
+/** On a small screen the panel lies below the picture, and the small drawing in it, not to cover the picture. */
+const NARROW = matchMedia('(max-width: 720px)');
+const onWidth = (then: () => void) => {
+  NARROW.addEventListener('change', then);
+  return () => NARROW.removeEventListener('change', then);
+};
 
 export function App() {
   const host = useRef<HTMLElement>(null);
@@ -94,11 +108,16 @@ export function App() {
     };
   }, [open]);
 
+  // Whoever takes pictures of the page waits until it shows what the picture last told.
+  useEffect(() => {
+    if (show.current) show.current.stage.canvas.dataset.told = '';
+  }, [report]);
+
   // The picture keeps to what the panel leaves free.
   useEffect(() => {
     const place = () => {
       const box = panel.current?.getBoundingClientRect();
-      const wide = window.innerWidth > 720;
+      const wide = !NARROW.matches;
       const covered = !box || folded || bare ? 0 : wide ? window.innerWidth - box.left : 0;
       const below = !box || bare || wide ? 0 : window.innerHeight - box.top;
       show.current?.stage.cover(covered, Math.min(below, window.innerHeight * 0.55));
@@ -165,6 +184,8 @@ export function App() {
   }, [open, play, press, step]);
 
   const compare = open?.view.compare;
+  const narrow = useSyncExternalStore(onWidth, () => NARROW.matches);
+  const drawing = report.figure && <Inset figure={report.figure} />;
   return (
     <div className="app" data-bare={bare} data-folded={folded}>
       <main ref={host} className="stage" />
@@ -204,6 +225,7 @@ export function App() {
             view={open.view}
             store={open.store}
             facts={report.facts}
+            drawing={narrow && drawing}
             onAct={(name) => show.current?.act(name)}
             onOpen={go}
           />
@@ -243,7 +265,7 @@ export function App() {
         </button>
       </section>
       <Suspense>
-        {report.figure && <Inset figure={report.figure} />}
+        {!narrow && drawing}
         {gallery && (
           <Gallery current={open?.card.id ?? ''} onOpen={go} onClose={() => setGallery(false)} />
         )}
