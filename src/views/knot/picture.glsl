@@ -41,7 +41,7 @@ vec3 walk(vec4 p, vec4 d, float most, inout float through, out Met met) {
     if (wall.m1 < 4 && veil > 0.0) {
       /* The film that the particle spans: each passage winds once round it. */
       wound += wall.m1 == 0 || wall.m1 == 3 ? 1.0 : -1.0;
-      float c = abs(along(walls[wall.m1], q.m1)), a = .025 + .6 * pow(1.0 - c, 3.0);
+      float c = min(1.0, abs(along(walls[wall.m1], q.m1))), a = .025 + .6 * pow(1.0 - c, 3.0);
       /* Thicker away from the particle, and each time that it has been gone round. */
       int m = wall.m1 / 2;
       vec2 u = vec2(along(lines[2 * m], q.m0), along(lines[2 * m + 1], q.m0));

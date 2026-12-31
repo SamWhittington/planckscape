@@ -11,7 +11,7 @@ out vec4 colour;
 vec3 glass(vec3 o, vec3 d, float r, vec3 tint) {
   float b = dot(o, d), h = r * r - dot(o, o) + b * b, wide = eyePixel() * length(o);
   float near = sqrt(max(0.0, dot(o, o) - b * b));
-  float line = exp(-pow((near - r) / (1.1 * wide + 0.004 * r), 2.0));
+  float off = (near - r) / (1.1 * wide + 0.004 * r), line = exp(-off * off);
   vec3 light = tint * 0.55 * line;
   if (h <= 0.0) return light;
   float c = sqrt(h) / r;
