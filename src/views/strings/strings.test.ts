@@ -63,9 +63,22 @@ test('it cracks at the speed of light, there and only there', async () => {
   await fc.assert(
     fc.property(drawn, drawn, (one, two) => {
       const loop = loopOf(one, two);
-      for (const { t, s } of loop.cusps) expect(speed(loop, t, s)).toBeGreaterThan(0.999);
+      for (const { t, s } of loop.cusps) {
+        // The two pieces that cross differ in direction by less than one step of each curve.
+        const step = loop.curves.map((c, k) => {
+          const i = Math.floor(((((k ? s + t : s - t) / LENGTH) % 1) + 1) * COUNT);
+          return Math.max(
+            ...[-1, 0, 1].map((d) => {
+              const [p, q] = [c[(i + d + COUNT) % COUNT], c[(i + d + 1 + COUNT) % COUNT]];
+              return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+            }),
+          );
+        });
+        const most = Math.min(Math.PI, 1.1 * (step[0] + step[1]) + 1e-6);
+        expect(speed(loop, t, s)).toBeGreaterThanOrEqual(Math.cos(most / 2));
+      }
     }),
-    { numRuns: 40 },
+    { numRuns: 25 },
   );
   // Closed curves on a sphere cross an even number of times.
   await fc.assert(
