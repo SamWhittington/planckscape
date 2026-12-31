@@ -47,9 +47,9 @@ Each three-sphere has three dimensions; you see the {gold|thread} below it, and 
 
     Turn the phase: pull the silk round, or press the button. At some phases a thread runs from one zero to another, in {gold|gold}. The two-spheres above it close to a three-sphere of the least volume that it can have. A D3-brane wrapped on it is a **particle**, with the mass and the phase of $\gold{Z}=\int\sqrt{P}\,dz$.
 
-    Drag a zero, and the {gold|threads} and their charges change smoothly, until two charges point the same way. There stands a {red|wall}. On one side a third particle is a bound state of the other two; on the other it has fallen apart into them. The number of particles jumps, though the theory did not.
+    Drag a zero, and the {gold|threads} and their charges change smoothly, until the charges of two threads with a common end point the same way. There stands a {red|wall}. On one side a third particle is a bound state of the other two; on the other it has fallen apart into them. The number of particles jumps, though the theory did not.
 
-    Between two zeros there is never more than one such thread. So $n$ zeros make at least $n-1$ particles and at most $n(n-1)/2$. The program finds them from one picture of the silk: each particle flips one edge of a triangulated polygon.
+    Between two zeros there is never more than one such thread. So $n$ zeros make at most $n(n-1)/2$ particles. They make at least $n-1$, for so many independent charges there are. The program finds them from one picture of the silk: each particle flips one edge of a triangulated polygon.
 
     Replace the square root by a cube root, and threads may join in threes. Such webs are counted today [2507.07971], [2610.23752].
   `,
@@ -137,7 +137,7 @@ the mutation method of [1112.3984]
     oracle(
       'Mass of each particle for P = z³ − 1',
       () => Math.hypot(...spectrum(round(3))[0].Z),
-      1.4571908,
+      1.4571904,
       1e-6,
       'B(⅓, 3⁄2)/√3, with Euler’s beta function',
     ),
