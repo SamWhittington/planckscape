@@ -43,6 +43,11 @@ _Topology_
 - **The knotted universe.** A closed space whose only matter is one knotted particle, from saddle through flat to
   sphere, with its exact quantum amplitude.
 
+_Holography_
+
+- **Space from chords.** Thousands of chords thrown into a disc: those between two points are a distance.
+- **The carpentry of a wormhole.** Planes cut a glass hyperboloid, and a kick lets a message through.
+
 _Chance and the beginning_
 
 - **The rope.** The birth of the universe as one integral over a landscape. Its path slides, falls apart and hangs over
