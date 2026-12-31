@@ -86,6 +86,11 @@ describe('what is not in the language is refused, with its place', () => {
       /GLSL keeps/,
     ],
     [
+      'a name that hides a function',
+      'export function f(x: number): number { const sin = Math.sin(x); return sin; }',
+      /GLSL keeps/,
+    ],
+    [
       'a power that is not whole',
       'export function f(x: number): number { return x ** 0.5; }',
       /powers/,

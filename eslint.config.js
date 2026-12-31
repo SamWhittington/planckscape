@@ -18,6 +18,7 @@ export default tseslint.config(
   {
     // Physics knows nothing of pictures or panels.
     files: ['src/{light,maths}/**', 'src/views/*/kernel.ts'],
+    ignores: ['**/*.test.ts'],
     rules: {
       'no-restricted-imports': [
         'error',

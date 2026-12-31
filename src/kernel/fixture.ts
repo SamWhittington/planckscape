@@ -22,6 +22,7 @@ export function branches(x: number, n: Int): Vec2 {
     else if (i > 9 || s > 40) break;
     else s += RATE * i;
     k += 2;
+    s += (i + 0.5) / 100;
   }
   let guard = 1.5;
   while (guard < 20) guard *= 1.7;

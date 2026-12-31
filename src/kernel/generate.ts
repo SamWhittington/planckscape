@@ -49,7 +49,9 @@ const RESERVED = new Set(
     'public radians reflect refract resource round sample sampler2D short sizeof smooth smoothstep ' +
     'static step struct superp template texture transpose uint uniform union unsigned using uvec2 ' +
     'varying vec2 vec3 vec4 volatile cross clamp all any bool float'
-  ).split(' '),
+  )
+    .split(' ')
+    .concat(...MATH),
 );
 const SIZE: Record<Kind, number> = { vec2: 2, vec3: 3, vec4: 4 };
 /** A name or a component: cheap to repeat. */
@@ -223,7 +225,8 @@ export function generate(
     const pair = (a: Node, b: Node, want?: Kind, bare = 'float'): [string, string, Kind] => {
       const x = written(a) === undefined ? expr(a, want) : undefined;
       const y = written(b) === undefined ? expr(b, want) : undefined;
-      const kinds = [x?.kind, y?.kind];
+      const fraction = (n: Node) => (Number.isInteger(written(n) ?? 0) ? undefined : 'float');
+      const kinds = [x?.kind ?? fraction(a), y?.kind ?? fraction(b)];
       const other = kinds.find((k) => k && k !== 'int' && k !== 'float');
       const met = kinds.includes('float') ? 'float' : kinds.includes('int') ? 'int' : bare;
       const kind = want ?? other ?? met;
