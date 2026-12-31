@@ -242,7 +242,7 @@ export default function foam(stage: Stage, store: Store<S>): ViewPicture<S> {
         {
           name: 'From surgery',
           value: digits_(plumbing(UNIVERSES[s.universe].surgery, s.level)),
-          hint: 'The square of the sum of Chern-Simons theory, which knows nothing of the foam',
+          hint: 'The absolute square of the sum of Chern-Simons theory, which knows nothing of the foam',
         },
         {
           name: 'Bubbles, films',

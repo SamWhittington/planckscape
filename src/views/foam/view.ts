@@ -20,7 +20,11 @@ export const controls = {
     step: 0.001,
   }),
   sheet: slider(0, 1, 0, 'Sheet of light', 'Where it cuts the films a spin network lights up'),
-  spins: toggle(false, 'Show the spins', 'One choice, drawn as often as the sum gives it weight'),
+  spins: toggle(
+    false,
+    'Show the spins',
+    'One choice, drawn by its weight in the sum; those with a negative weight are never drawn',
+  ),
   level: slider(
     3,
     9,
@@ -80,12 +84,12 @@ export default view({
 This is quantum gravity in three dimensions of space, without time, and with a positive cosmological constant. There gravity has no waves and no forces, so that only the shape of the universe as a whole is left to be summed over. In four dimensions no such sum is known that is gravity.
   `,
   cheats: md`
-How bubbles are joined means something, and so do the spins; the size of a bubble, the curve of a film and the colours of the soap do not. A closed universe does not fit into flat space, so the picture keeps its angles and stretches its lengths, and shows each thing in all its copies. The window belongs to our room, not to that universe. The sheet of light may be laid in any way, and is not a moment of time.
+How bubbles are joined means something, and so do the spins; the size of a bubble, the curve of a film and the colours of the soap do not. A closed universe does not fit into flat space, so the picture keeps its angles and stretches its lengths, and shows each thing in all its copies. The window belongs to our room, not to that universe. The sheet of light may be laid in any way, and is not a moment of time. Some choices of spins count negatively in the sum, and these are never shown: for $L(7,2)$ at $r=7$ they cancel all the others. With very many bubbles there are too many terms to add up.
   `,
   about: md`
     A spin foam is a history of quantum space. Its films carry spins, three films meet in each border, and each corner contributes a 6j symbol, the number that lives in the sea under the egg. To get an amplitude one sums over all spins on all films.
 
-    Here the foam fills a closed universe. Take a {gold|lamp} and push its bubble: films shrink to nothing and new ones open. Touch a corner, and a bubble grows there. The foam changes, and the **sum over all spins** does not, in any of its twelve digits: it depends on the universe alone. This is what independence from any lattice looks like when it is exact.
+    Here the foam fills a closed universe. Take a {gold|lamp} and push its bubble: films shrink to nothing and new ones open. Touch a corner, and a bubble grows there. The foam changes, and the **sum over all spins** does not, in any of its twelve digits: it depends on the universe and the level alone. This is what independence from any lattice looks like when it is exact.
 
     The first universe is Poincaré's sphere: one dodecahedron whose opposite faces are glued after a tenth of a turn. You see its single bubble 120 times. Its foam has six films, ten borders and five corners, and no smaller one exists. Once it was proposed as the shape of our own universe [astro-ph/0310253].
 
@@ -128,7 +132,7 @@ Pachner 1991, [doi:10.1016/S0195-6698(13)80080-7](https://doi.org/10.1016/S0195-
     ),
     claim(
       md`
-The sum is the square of that of Witten's Chern-Simons theory, which can be found by surgery on knots
+The sum is the absolute square of that of Witten's Chern-Simons theory, which can be found by surgery on knots
       `,
       'theorem',
       md`
@@ -155,7 +159,7 @@ $L(7,1)$ and $L(7,2)$ are different spaces
     ),
     claim(
       md`
-For large spins the sum becomes the path integral of gravity in three dimensions with the cosmological constant $4\pi^2/r^2$
+For large spins the sum becomes the path integral of gravity in three dimensions with the cosmological constant $4\pi^2/r^2$, in units in which the spin $j$ is the length $j+\tfrac12$
       `,
       'established',
       md`
@@ -181,7 +185,7 @@ films that touch no knot: [math/0411281]
       'the program Regina, from its own triangulation',
     ),
     oracle(
-      'The same with two bubbles, thirteen corners, r = 7',
+      'The same with two bubbles, fifteen corners, r = 7',
       sum('poincare', [...ONE, 0.3, 0.5, -0.4, 0.7, 1], 7),
       0.71777981,
       1e-8,
