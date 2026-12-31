@@ -61,11 +61,11 @@ These surfaces follow from general relativity alone. Nobody outside can see them
 The surfaces depend on how one cuts spacetime into moments: here those of observers who fall from rest, or one moment at which two holes stand still. For two holes the space is stretched, and its true areas are larger than drawn. The enamel, the wires and the cut are ours.
   `,
   about: md`
-    A flash of light sent outwards from a closed surface makes a larger surface: that is what outwards means. Inside a black hole it is not so. The surfaces on which outgoing light neither spreads nor shrinks are the borders of the trapped region, and the best known is the horizon itself.
+    A flash of light sent outwards from a closed surface makes a larger surface: that is what outwards means. Inside a black hole it is not so. Between the two lie surfaces on which outgoing light neither spreads nor shrinks. The best known is the horizon itself, the border of the trapped region.
 
-    It is not alone. Start at any height on the axis and follow the rule; the wall that you get is unique. Usually it swerves away from the axis and runs off. At certain heights it comes back at a right angle and closes: {gold|small rings} on the axis mark them. The first such vase crosses itself once, the next twice, and so on without end [2005.05350].
+    It is not alone. Start at any height on the axis and follow the rule; the wall that you get is unique. Usually it swerves away from the axis and runs off. At certain heights it comes back at a right angle and closes: {gold|small rings} on the axis mark them. The first such vase crosses itself once, the next twice, and so on, apparently without end [2005.05350].
 
-    With _two holes_ the same rule finds the horizon of each. Bring them closer, and all at once there are two surfaces more that hold both: an outer one, which is the horizon of the merged hole as simulations see it, and an inner one. They were born as a pair. The inner one meets the two old horizons later, and this is how two horizons become one [2104.10265], [2104.11344].
+    With _two holes_ the same rule finds the horizon of each. Bring them closer, and all at once there are two surfaces more that hold both: an outer one, which is the horizon of the merged hole as simulations see it, and an inner one. They were born as a pair. The inner one meets the two old horizons at the moment when these touch. But that is not their end: they pass through each other, and each vanishes later together with another such surface [2104.10265], [2104.11344].
 
     How many there are is open, and so is what they mean. For rotating holes the first were found in 2022 [2210.15685].
   `,
