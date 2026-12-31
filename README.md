@@ -29,6 +29,9 @@ _Strings_
 - **Two curves, one string.** Draw two closed curves on a sphere: they are the exact motion of a string, and where they
   cross it cracks.
 - **The fuzzball.** Draw a closed curve: it is a string, and its exact spacetime has no horizon.
+- **Twenty-four branes.** Drag the seven-branes of a string theory, and the sphere between them takes its true shape; brought
+  together it is a cube.
+- **A Ricci-flat K3.** Pull at a quartic surface: its metric, for which no formula is known, is found while you pull.
 - **Counting a black hole.** The exact number of states on every tile of the vacua of the heterotic string.
 - **Threads of a Calabi-Yau.** A particle exists where a thread runs from zero to zero.
 
