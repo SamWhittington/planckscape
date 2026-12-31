@@ -1,10 +1,73 @@
 # Planckscape
 
-An atlas of quantum spacetimes: exact, interactive visualisations of quantum gravity and black holes in the
-browser, from strings, spin foams and loop quantum gravity to topological field theory and holography.
+![Eight pictures from the atlas](docs/atlas.jpg)
 
-In development. A sister of the
-[Kac-Moody Atlas](https://samwhittington.github.io/Extended-Kac-Moody-Atlas/).
+An atlas of quantum spacetimes: exact, interactive pictures of black holes, strings, spin foams, topology,
+holography and quantum geometry, computed in the browser.
+
+**Live version:** https://samwhittington.github.io/planckscape/
+
+## What it shows
+
+Each view has one thing in the hand: a black hole to fall into, a curve to draw, a mass to change. Its page says
+what one sees, how sure it is, and where the picture cheats. Each also carries its tests: published numbers that
+are computed again on the visitor's own machine.
+
+_Black holes_
+
+- **The black hole.** A rotating, charged hole with its disc, before the real night sky. Unfold its ring of light, in
+  which the whole sky appears again and again.
+- **Black holes in company.** Any number of charged holes at rest, and the shadows of their shadows.
+- **The merger.** Charged holes in a shrinking universe, and a small hole that falls through a large one. Between four
+  holes a piece of horizon is born in empty space.
+- **Vases in a black hole.** Marginally trapped surfaces that fold, loop and close at exact heights.
+
+_Strings_
+
+- **The fuzzball.** Draw a closed curve: it is a string, and its exact spacetime has no horizon.
+- **Counting a black hole.** The exact number of states on every tile of the vacua of the heterotic string.
+- **Threads of a Calabi-Yau.** A particle exists where a thread runs from zero to zero.
+
+_Loops and foams_
+
+- **The egg and the ocean.** All shapes of a quantum tetrahedron, its quantised volumes, and its 6j symbols.
+- **The spin foam.** Soap bubbles that fill a closed universe, and a sum over spins that does not feel them move.
+
+_Topology_
+
+- **The knotted universe.** A closed space whose only matter is one knotted particle, from saddle through flat to
+  sphere, with its exact quantum amplitude.
+
+More are being built.
+
+## How it is made
+
+- **Physics is written once.** What the graphics card draws and what the tests check is the same TypeScript, printed as
+  GLSL by a small compiler (`src/kernel`).
+- **Numbers come from elsewhere.** `oracles/` holds independent programs, written from the literature, whose results
+  the code must meet: in Node, on the card, and in the pixels of the picture.
+- **Every picture is a mean of dozens of samples,** in linear light, at the resolution that the machine manages.
+- It needs a browser with WebGL2: Chrome, Edge, Firefox or Safari of the last few years.
+
+`docs/making-a-view.md` tells how a view is built and what it must satisfy.
+
+## Development
+
+```sh
+npm ci
+npm run dev        # http://localhost:5311
+npm test           # numbers, in Node
+npm run test:gpu   # numbers and pictures on the graphics card, in three engines
+npm run test:e2e   # everything a visitor can do, in four browsers
+npm run test:ci    # what GitHub runs, on a clean checkout
+```
+
+## Sources
+
+Every claim in the atlas names its paper. The sky is the Milky Way panorama of ESO/S. Brunier (CC BY 4.0) with the 9096
+stars of the Bright Star Catalogue.
+
+A sister of the [Kac-Moody Atlas](https://samwhittington.github.io/Extended-Kac-Moody-Atlas/).
 
 ## Licence
 
