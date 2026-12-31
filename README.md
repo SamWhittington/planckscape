@@ -11,7 +11,8 @@ holography and quantum geometry, computed in the browser.
 
 Each view has one thing in the hand: a black hole to fall into, a curve to draw, a mass to change. Its page says
 what one sees, how sure it is, and where the picture cheats. Each also carries its tests: published numbers that
-are computed again on the visitor's own machine.
+are computed again on the visitor's own machine. The address of the page holds the whole state, and the key S saves the
+picture with that address, 7680 pixels wide.
 
 _Black holes_
 

@@ -43,10 +43,7 @@ export default function counting(stage: Stage, store: Store<S>): ViewPicture<S> 
     here: { value: new Matrix3() },
   });
   const u = pass.uniforms;
-  const letters = new Letters(() => {
-    pixel = 0;
-    stage.invalidate();
-  });
+  const letters = new Letters(stage, () => void (pixel = 0));
   const jewels = new Jewels();
   let s = store.get();
   let chart = new Chart(s.map, DISC);

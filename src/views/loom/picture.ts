@@ -73,9 +73,10 @@ export default function loom(stage: Stage, store: Store<S>): ViewPicture<S> {
   const cloth = bodies.add(nothing, PAINTED);
   const gold = bodies.add(nothing, GOLD);
   const letters = new Letters(
+    stage,
     () => {
       told = '';
-      stage.invalidate();
+      reckon();
     },
     NUMERALS,
     128,

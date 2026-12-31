@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { complaints, open, rest, VIEWS } from './helpers.ts';
@@ -88,4 +89,28 @@ test('nobody is shut out: every page of the panel, and the gallery', async ({ pa
   await page.getByRole('button', { name: 'Planckscape' }).click();
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map((v) => `gallery: ${v.id} ${v.nodes[0].html}`)).toEqual([]);
+});
+
+test('a picture is saved large, and the page goes on', async ({ page }) => {
+  const wrong = complaints(page);
+  await open(page, 'egg');
+  await page.getByRole('button', { name: 'Save a picture' }).click();
+  await expect(page.getByRole('dialog')).toContainText('7680 × 4320');
+  const file = await page.waitForEvent('download');
+  expect(file.suggestedFilename()).toBe('planckscape-egg.jpg');
+  const size = await page.evaluate(
+    async (text) => {
+      const image = new Image();
+      image.src = `data:image/jpeg;base64,${text}`;
+      await image.decode();
+      return [image.width, image.height];
+    },
+    readFileSync(await file.path()).toString('base64'),
+  );
+  expect(size).toEqual([7680, 4320]);
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.keyboard.press('s');
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await rest(page);
+  expect(wrong).toEqual([]);
 });

@@ -55,7 +55,8 @@ numbers, so write differences exactly; double precision by pairs of floats is de
 
 The stage (`gpu/stage.ts`) calls `draw(frame)` for one sample in linear light into `frame.target`; it averages samples while the
 picture rests, blends them while only time runs, and lowers the resolution if the machine cannot keep up. Do not touch
-the canvas. `step(dt)` moves time on and returns whether anything moves; at rest nothing is drawn. `look` sets exposure,
+the canvas. A frame may be one tile of a still of 7680 × 4320 pixels: take places from `frame.lens`, the shape of the whole
+from `frame.half`, and nothing from the size of the canvas. `step(dt)` moves time on and returns whether anything moves; at rest nothing is drawn. `look` sets exposure,
 halo and curve: `light` for glowing things, `paint` for bodies, `data` where colour stands for numbers.
 
 - Rays: `Pass` with a shader that includes `gpu/lens.glsl` (`place()`: the free space is 2 across) or `gpu/eye.glsl`
@@ -64,7 +65,8 @@ halo and curve: `light` for glowing things, `paint` for bodies, `data` where col
   turns. `Eye.nearest`, `Eye.project` and `Eye.onto` find and move things in space. `tap(at)` is a touch without a move.
 - State lives in the store. `store.set({…})` from the picture, and `set(state, changed)` comes back. Never keep a second copy.
 - Dispose of every texture, pass, geometry and worker in `dispose()`.
-- While a worker computes, `get busy()` is true: only then does the picture not count as at rest.
+- While a worker computes, `get busy()` is true, and for a file that is on its way there is `stage.wait(promise)`: until then
+  the picture does not count as at rest.
 - What a button sets going runs also for those who have switched motion off: `get urged()` is true meanwhile.
 
 ## Texts

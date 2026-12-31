@@ -119,8 +119,7 @@ export default function strings(stage: Stage, store: Store<S>): ViewPicture<S> {
       8,
     );
   /** Beside one another, or on a narrow page one above the other; as large as there is room. */
-  const arrange = ({ lens, height }: Frame) => {
-    const [w, h] = [lens.x * lens.z, (height - lens.y) * lens.z];
+  const arrange = ({ half: [w, h] }: Frame) => {
     const away = Math.max(1, 1.62 / Math.max(w, h));
     [left, right] =
       w > h

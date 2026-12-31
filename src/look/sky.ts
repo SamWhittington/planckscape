@@ -12,6 +12,7 @@ import {
 import { planckTable } from './planck';
 import glowUrl from './sky/glow.webp';
 import starsUrl from './sky/stars.bin?url';
+import type { Stage } from '../gpu/stage';
 
 const CELLS = 96;
 /** Stars differ in light by a factor of 1500; on the screen by its square root and a bit. */
@@ -64,8 +65,8 @@ export function starTables(file: ArrayBuffer): {
   return { cells, list };
 }
 
-/** The textures of sky.glsl. They fill when the files arrive, and then `ready` is called. */
-export function skyUniforms(ready: () => void) {
+/** The textures of sky.glsl. They fill when the files arrive, for which the stage waits. */
+export function skyUniforms(stage: Stage) {
   const glow = new Texture();
   glow.minFilter = glow.magFilter = LinearFilter;
   glow.wrapS = RepeatWrapping;
@@ -77,13 +78,12 @@ export function skyUniforms(ready: () => void) {
     starList: { value: table(new Float32Array(4 * 128), 128, 1) },
   };
   const image = new Image();
-  image.onload = () => {
+  image.src = glowUrl;
+  const milkyWay = image.decode().then(() => {
     glow.image = image;
     glow.needsUpdate = true;
-    ready();
-  };
-  image.src = glowUrl;
-  void fetch(starsUrl)
+  });
+  const stars = fetch(starsUrl)
     .then((r) => r.arrayBuffer())
     .then((file) => {
       const { cells, list } = starTables(file);
@@ -91,8 +91,8 @@ export function skyUniforms(ready: () => void) {
       uniforms.starList.value.dispose();
       uniforms.starCells.value = table(cells, CELLS, CELLS);
       uniforms.starList.value = table(list, 128, list.length / 512);
-      ready();
     });
+  void stage.wait(Promise.allSettled([milkyWay, stars]));
   return uniforms;
 }
 

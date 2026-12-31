@@ -75,7 +75,7 @@ export default function bounce(stage: Stage, store: Store<S>): ViewPicture<S> {
   grain.needsUpdate = true;
 
   const shared = {
-    ...skyUniforms(stage.invalidate),
+    ...skyUniforms(stage),
     grain: { value: grain },
     heat: { value: HEAT },
     lens: { value: new Vector3() },

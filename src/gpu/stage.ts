@@ -1,16 +1,14 @@
 import {
   FloatType,
   HalfFloatType,
-  LinearFilter,
-  Vector3,
   WebGLRenderer,
-  WebGLRenderTarget,
   type TextureDataType,
+  type Vector3,
+  type WebGLRenderTarget,
 } from 'three';
-import add from './add.glsl';
 import { Developer, LOOK, type Look } from './develop';
 import { Pace, STILL_MS } from './pace';
-import { Pass } from './pass';
+import { Samples } from './samples';
 
 /** One sample of a picture: draw it here, in linear light. */
 export interface Frame {
@@ -20,6 +18,8 @@ export interface Frame {
   height: number;
   /** For lens.glsl and for cameras: the middle of the picture in pixels, and its units per pixel. */
   lens: Vector3;
+  /** Half the width and the height of the whole picture beside the panel, in its units. */
+  half: readonly [number, number];
   /** How many samples of the same picture came before. */
   sample: number;
 }
@@ -71,11 +71,8 @@ export class Stage {
   private running = true;
 
   private picture: Picture | null = null;
-  private readonly mean: WebGLRenderTarget;
-  private sampled = new WebGLRenderTarget(1, 1);
-  private readonly add: Pass;
+  private film: Samples | null = null;
   private readonly developer: Developer;
-  private readonly lens = new Vector3();
   private readonly pace = new Pace();
   private readonly observer: ResizeObserver;
   private samples = 0;
@@ -85,6 +82,9 @@ export class Stage {
   private request = 0;
   private watch = 0;
   private rest = 0;
+  private lent = false;
+  /** So many things are still on their way. */
+  private coming = 0;
 
   constructor(
     private readonly host: HTMLElement,
@@ -98,12 +98,6 @@ export class Stage {
     this.software = SOFTWARE.test(nameOf(gl));
     if (gl.getExtension('EXT_float_blend') && gl.getExtension('OES_texture_float_linear'))
       this.blends = FloatType;
-    this.mean = new WebGLRenderTarget(1, 1, {
-      type: this.blends,
-      depthBuffer: false,
-      minFilter: LinearFilter,
-    });
-    this.add = new Pass(add, { sampled: { value: null } }, true);
     this.developer = new Developer(this.renderer);
     canvas.style.cssText = 'display: block; touch-action: none';
     host.appendChild(canvas);
@@ -120,15 +114,11 @@ export class Stage {
   show(make: ((stage: Stage) => Picture) | null): void {
     this.picture?.dispose();
     this.picture = make?.(this) ?? null;
+    this.film?.dispose();
+    this.film =
+      this.picture && new Samples(this.renderer, this.blends, this.picture, ...this.pixels());
     this.time = 0;
     this.pace.reset();
-    this.sampled.dispose();
-    const { bodies = false } = this.picture ?? {};
-    this.sampled = new WebGLRenderTarget(this.mean.width, this.mean.height, {
-      type: HalfFloatType,
-      depthBuffer: bodies,
-      samples: bodies ? 4 : 0,
-    });
     this.invalidate();
   }
 
@@ -137,6 +127,15 @@ export class Stage {
     this.changed = true;
     this.wake();
   };
+
+  /** The picture needs something that is on its way: it is not at rest before, and is then drawn anew. */
+  async wait(coming: Promise<unknown>): Promise<void> {
+    this.coming++;
+    // Without it, there is still a picture.
+    await coming.catch(() => {});
+    this.coming--;
+    this.invalidate();
+  }
 
   get playing(): boolean {
     return this.running;
@@ -164,7 +163,7 @@ export class Stage {
   read(x: number, y: number, w: number, h: number): Float32Array {
     const out = new Float32Array(4 * w * h);
     const gl = this.renderer.getContext() as WebGL2RenderingContext;
-    this.renderer.setRenderTarget(this.mean);
+    this.renderer.setRenderTarget(this.film!.mean);
     gl.readPixels(x, y, w, h, gl.RGBA, gl.FLOAT, out);
     return out;
   }
@@ -181,12 +180,25 @@ export class Stage {
     return frame;
   }
 
+  /** Lends the picture for other work with it, during which the stage stands still. */
+  async lend<T>(work: (picture: Picture) => Promise<T>): Promise<T> {
+    cancelAnimationFrame(this.request);
+    clearTimeout(this.rest);
+    this.lent = true;
+    try {
+      return await work(this.picture!);
+    } finally {
+      this.lent = false;
+      this.invalidate();
+    }
+  }
+
   dispose(): void {
     cancelAnimationFrame(this.request);
     cancelAnimationFrame(this.watch);
     clearTimeout(this.rest);
     this.observer.disconnect();
-    for (const x of [this.picture, this.mean, this.sampled, this.add, this.developer]) x?.dispose();
+    for (const x of [this.picture, this.film, this.developer]) x?.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.canvas.remove();
@@ -197,7 +209,7 @@ export class Stage {
   }
 
   private wake(): void {
-    if (!this.picture || this.width < 2) return;
+    if (!this.picture || this.width < 2 || this.lent) return;
     // Whatever was going on, refining or nothing, gives way to a frame.
     clearTimeout(this.rest);
     cancelAnimationFrame(this.request);
@@ -242,39 +254,24 @@ export class Stage {
     this.sample(1 / (this.samples + 1));
     if (this.samples >= Math.min(FEW, enough)) this.develop();
     if (this.samples < enough) this.request = requestAnimationFrame(this.refine);
-    else this.canvas.toggleAttribute('data-still', !this.picture?.busy);
+    else this.canvas.toggleAttribute('data-still', !this.coming && !this.picture?.busy);
   };
 
   /** Adds one sample to the mean, with this weight. */
   private sample(weight: number): Frame {
-    const { renderer, sampled, mean } = this;
-    const width = Math.ceil(this.width * this.density);
-    const height = Math.ceil(this.height * this.density);
+    const d = this.density;
     const { x, y, unit } = this.middle();
-    // A sequence that fills the pixel evenly, however many samples there will be (Roberts' R2).
-    const shift = (g: number) => ((0.5 + this.samples * g) % 1) - 0.5;
-    this.lens.set(
-      x * this.density + shift(0.7548776662466927),
-      y * this.density + shift(0.5698402909980532),
-      unit / this.density,
-    );
-    sampled.viewport.set(0, 0, width, height);
-    mean.viewport.set(0, 0, width, height);
-    const frame = { target: sampled, width, height, lens: this.lens, sample: this.samples };
-    renderer.setRenderTarget(sampled);
-    renderer.clear();
-    this.picture!.draw(frame);
-    this.add.uniforms.sampled.value = sampled.texture;
-    this.add.weight = weight;
-    this.add.draw(renderer, mean);
-    this.samples++;
-    return frame;
+    const [width, height] = [Math.ceil(this.width * d), Math.ceil(this.height * d)];
+    const half = [x * unit, (this.height - y) * unit] as const;
+    return this.film!.take(this.samples++, weight, width, height, [x * d, y * d, unit / d], half);
   }
 
   private develop(): void {
     const width = Math.ceil(this.width * this.density);
     const height = Math.ceil(this.height * this.density);
-    this.developer.draw(this.mean, width, height, { ...LOOK, ...this.picture!.look });
+    const look = { ...LOOK, ...this.picture!.look };
+    if (look.halo > 0) this.developer.glow(this.film!.mean, width, height);
+    this.developer.draw(this.film!.mean, width, height, look);
     this.drawn();
   }
 
@@ -298,16 +295,20 @@ export class Stage {
     return Math.min(...times);
   }
 
+  /** Of the whole canvas at full resolution. */
+  private pixels(): [number, number] {
+    return [Math.ceil(this.width * DENSITY), Math.ceil(this.height * DENSITY)];
+  }
+
   private resize(): void {
     const { clientWidth: w, clientHeight: h } = this.host;
     if (!w || !h || (w === this.width && h === this.height)) return;
     this.width = w;
     this.height = h;
-    const [width, height] = [Math.ceil(w * DENSITY), Math.ceil(h * DENSITY)];
+    const [width, height] = this.pixels();
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, DENSITY));
     this.renderer.setSize(w, h);
-    this.mean.setSize(width, height);
-    this.sampled.setSize(width, height);
+    this.film?.resize(width, height);
     this.developer.resize(width, height);
     this.pace.reset();
     this.invalidate();

@@ -2,6 +2,7 @@ import {
   HalfFloatType,
   LinearFilter,
   Vector2,
+  Vector4,
   WebGLRenderTarget,
   type Texture,
   type WebGLRenderer,
@@ -36,6 +37,8 @@ export class Developer {
   private readonly shrink: Pass;
   private readonly grow: Pass;
   private readonly last: Pass;
+  /** The part of the largest level that holds the halo. */
+  private used: readonly [number, number] = [1, 1];
 
   constructor(private readonly renderer: WebGLRenderer) {
     const uniforms = (up: boolean) => ({
@@ -51,7 +54,7 @@ export class Developer {
       mean: { value: null },
       glow: { value: this.levels[0].texture },
       used: { value: new Vector2() },
-      usedGlow: { value: new Vector2(1, 1) },
+      partGlow: { value: new Vector4() },
       size: { value: new Vector2() },
       exposure: { value: 1 },
       halo: { value: 0 },
@@ -64,17 +67,22 @@ export class Developer {
     this.levels.forEach((l, i) => l.setSize(...half(width, height, i + 2)));
   }
 
-  /** Draws the lower left w × h pixels of `mean` onto the whole target (or the screen). */
+  /**
+   * Draws the lower left w × h pixels of `mean` onto the whole target (or the screen), with the halo made
+   * before. They are this part of the picture that made the halo: its corner and its size.
+   */
   draw(
     mean: WebGLRenderTarget,
     w: number,
     h: number,
     look: Look,
     target: WebGLRenderTarget | null = null,
+    [x, y, across, down]: readonly [number, number, number, number] = [0, 0, 1, 1],
   ): void {
     const u = this.last.uniforms;
     u.used.value.set(w / mean.width, h / mean.height);
-    if (look.halo > 0) this.glow(mean, w, h);
+    const [gx, gy] = this.used;
+    u.partGlow.value.set(x * gx, y * gy, across * gx, down * gy);
     u.mean.value = mean.texture;
     u.exposure.value = look.exposure;
     u.halo.value = look.halo;
@@ -88,7 +96,8 @@ export class Developer {
     for (const x of [...this.levels, this.shrink, this.grow, this.last]) x.dispose();
   }
 
-  private glow(mean: WebGLRenderTarget, w: number, h: number): void {
+  /** Makes the halo of the lower left w × h pixels of `mean`. */
+  glow(mean: WebGLRenderTarget, w: number, h: number): void {
     const sizes = this.levels.map((_, i) => half(w, h, i + 2));
     const used = (i: number): [number, number] => [
       sizes[i][0] / this.levels[i].width,
@@ -105,7 +114,7 @@ export class Developer {
       if (i === 0) step(this.shrink, mean.texture, [w / mean.width, h / mean.height], 0);
       else step(this.shrink, this.levels[i - 1].texture, used(i - 1), i);
     for (let i = LEVELS - 1; i > 0; i--) step(this.grow, this.levels[i].texture, used(i), i - 1);
-    this.last.uniforms.usedGlow.value.set(...used(0));
+    this.used = used(0);
   }
 }
 

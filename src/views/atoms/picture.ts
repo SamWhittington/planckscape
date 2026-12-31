@@ -364,8 +364,7 @@ export default function atoms(stage: Stage, store: Store<S>): ViewPicture<S> {
   };
 
   /** Fits the picture into the space that is free, and tells the lines how wide a unit is. */
-  function arrange({ lens, width, height }: Frame): void {
-    const [w, h] = [lens.x * lens.z, (height - lens.y) * lens.z];
+  function arrange({ lens, width, height, half: [w, h] }: Frame): void {
     const beside = w > h;
     if (beside !== apart.x > 0) {
       apart = beside ? { x: 1, y: 0 } : { x: 0, y: 1 };

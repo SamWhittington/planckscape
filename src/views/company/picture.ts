@@ -52,7 +52,7 @@ export function holesOf(s: S): { holes: Hole[]; far: Vec4; distance?: number; ma
 export default function company(stage: Stage, store: Store<S>): ViewPicture<S> {
   const eye = new Eye(0.36);
   const uniforms = {
-    ...skyUniforms(stage.invalidate),
+    ...skyUniforms(stage),
     ...eye.uniforms,
     lens: { value: new Vector3() },
     centres: { value: Array.from({ length: 10 }, () => new Vector4()) },

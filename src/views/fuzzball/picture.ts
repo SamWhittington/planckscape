@@ -23,7 +23,7 @@ export function world(stage: Stage, eye: Eye) {
   const bake = new Bake(stage);
   const { in1, in2, in3, runs, out1, out2, out3 } = bake.textures;
   const uniforms = {
-    ...skyUniforms(stage.invalidate),
+    ...skyUniforms(stage),
     ...eye.uniforms,
     in1: { value: in1 },
     in2: { value: in2 },

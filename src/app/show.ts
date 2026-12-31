@@ -92,6 +92,15 @@ export class Show {
     this.stage.invalidate();
   }
 
+  /** Ends all motion, films too, and waits until the picture is at rest. */
+  async rest(): Promise<void> {
+    const { stage, store, picture } = this;
+    stage.playing = false;
+    if (store) picture?.set(store.get(), new Set(Object.keys(store.get())));
+    stage.invalidate();
+    while (!('still' in stage.canvas.dataset)) await new Promise((next) => setTimeout(next, 50));
+  }
+
   private drawn(): void {
     const now = performance.now();
     clearTimeout(this.read);

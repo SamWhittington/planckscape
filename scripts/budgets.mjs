@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
 /** The start: the frame, three.js, the first view, and the name and line of every view. */
-const START = 229;
+const START = 230;
 const NAMED = 0.2;
 const EACH = 60;
 

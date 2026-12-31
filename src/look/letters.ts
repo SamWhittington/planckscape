@@ -2,6 +2,7 @@ import { CanvasTexture, LinearMipmapLinearFilter } from 'three';
 import { Overlay } from '../gpu/overlay';
 import type { Vec2 } from '../kernel/types';
 import fragmentShader from './letters.glsl';
+import type { Stage } from '../gpu/stage';
 
 /** A line of numerals: its middle, the size of the type in the picture, and its strength from 0 to 1. */
 export interface Word {
@@ -40,6 +41,7 @@ export class Letters extends Overlay {
    * type, so that the atlas is no wider than a card can hold (4096).
    */
   constructor(
+    stage: Stage,
     ready: () => void,
     glyphs = GLYPHS,
     private readonly em = EM,
@@ -53,10 +55,12 @@ export class Letters extends Overlay {
     this.font = `480 ${em}px 'Newsreader Variable', Georgia, serif`;
     this.cut();
     if (!document.fonts.check(this.font, '0'))
-      void document.fonts.load(this.font, '0').then(() => {
-        this.cut();
-        ready();
-      });
+      void stage.wait(
+        document.fonts.load(this.font, '0').then(() => {
+          this.cut();
+          ready();
+        }),
+      );
   }
 
   /** The width of a word in ems. */

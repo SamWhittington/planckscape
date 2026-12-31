@@ -29,6 +29,7 @@ test('the camera for bodies agrees with the rays, pixel by pixel', () => {
     width,
     height,
     lens,
+    half: [1, 1],
     sample: 0,
   });
   const p = new Vector3(0.3, 0.8, -0.4);

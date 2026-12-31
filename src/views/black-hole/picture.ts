@@ -32,7 +32,7 @@ export const radiusOf = (s: S): number => {
 
 export default function blackHole(stage: Stage, store: Store<S>): ViewPicture<S> {
   const pass = new Pass(shader, {
-    ...skyUniforms(stage.invalidate),
+    ...skyUniforms(stage),
     lens: { value: new Vector3() },
     hole: { value: new Vector4() },
     eyeAt: { value: new Vector4() },

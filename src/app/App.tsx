@@ -16,8 +16,9 @@ import { Store } from './store';
 import type { Controls, StateOf, View } from './view';
 
 const Gallery = lazy(() => import('./Gallery'));
+const Still = lazy(() => import('./Still'));
 
-interface Open {
+export interface Open {
   card: Entry;
   view: View;
   store: Store<StateOf<Controls>>;
@@ -42,6 +43,9 @@ export function App() {
   const [folded, setFolded] = useState(false);
   const [bare, setBare] = useState(false);
   const [gallery, setGallery] = useState(false);
+  /** While a still is drawn: what draws it. */
+  const [saving, setSaving] = useState<Show | null>(null);
+  const saved = useCallback(() => setSaving(null), []);
   const [playing, setPlaying] = useState(true);
   const [comparing, setComparing] = useState(false);
   const [trouble, setTrouble] = useState('');
@@ -166,6 +170,7 @@ export function App() {
       if (key === 'h') setBare((b) => !b);
       else if (key === 'g') setGallery(true);
       else if (key === 'p') play();
+      else if (key === 's') setSaving(show.current);
       else if (key === '[') step(-1);
       else if (key === ']') step(1);
       else if (key === 'c' && open?.view.compare) press(true);
@@ -256,6 +261,15 @@ export function App() {
         <button
           type="button"
           className="icon"
+          aria-label="Save a picture"
+          title="Save a picture with its address (S)"
+          onClick={() => setSaving(show.current)}
+        >
+          ⤓
+        </button>
+        <button
+          type="button"
+          className="icon"
           aria-expanded={!folded}
           aria-label="Panel"
           title="Fold the panel"
@@ -269,6 +283,7 @@ export function App() {
         {gallery && (
           <Gallery current={open?.card.id ?? ''} onOpen={go} onClose={() => setGallery(false)} />
         )}
+        {saving && open && <Still show={saving} {...open} upright={narrow} onClose={saved} />}
       </Suspense>
       {comparing && compare && <p className="comparing">{compare.name}</p>}
       {trouble && <Trouble what={trouble} card={open?.card} />}
