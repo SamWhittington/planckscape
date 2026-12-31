@@ -1,0 +1,6 @@
+dist
+research
+PLAN.md
+oracles/*.json
+playwright-report
+test-results

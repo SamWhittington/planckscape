@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"],
+    "tsBuildInfoFile": "node_modules/.tmp/node.tsbuildinfo"
+  },
+  "include": [
+    "*.config.ts",
+    "src/kernel",
+    "src/globals.d.ts",
+    "src/**/*.test.ts",
+    "src/**/*.spec.ts",
+    "e2e"
+  ]
+}
