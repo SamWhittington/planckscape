@@ -36,7 +36,7 @@ export default view({
   mathematics: 'exact',
   physics: 'established',
   standing: md`
-These spaces solve Einstein's equations exactly. They have four directions of space and no time: they are saddles of the path integral, or the small inner space of a string theory, and nobody has seen one. That bubbles are particles of a gauge theory is a statement of M-theory, for which there is no experiment.
+These spaces solve Einstein's equations exactly. They have four directions of space and no time: they are saddles of the path integral, or a piece of the small inner space of a string theory, and nobody has seen one. That bubbles are particles of a gauge theory is a statement of M-theory, for which there is no experiment.
   `,
   cheats: md`
 **The bubbles do not live in the space of the beads.** Each point of that space stands for a whole circle, and a bubble is made of the circles over one line. We take it out of its four dimensions and hang it where its line is. Its shape is true, its size is not: it is stretched evenly until it reaches from bead to bead, and the small drawing shows the true sizes. Where two bubbles seem to cut each other they do not: those of a chain meet in one point, the bead. The soap is ours too. Its film is thick where the sphere is strongly curved, and drifts a little.
@@ -125,7 +125,7 @@ follows from the metric, [hep-th/9707123], eqs. 2 to 4; checked here for random 
     ),
     claim(
       md`
-The bubbles of a chain meet as the Dynkin diagram of $SU(n)$ says: counted with signs, and each with itself, their meetings are minus its Cartan matrix
+The bubbles of a chain meet as the Dynkin diagram of $SU(n)$ says: counted with signs, and each with itself, their meetings are its Cartan matrix, up to the sign that the orientation gives
       `,
       'theorem',
       md`
@@ -134,7 +134,7 @@ The bubbles of a chain meet as the Dynkin diagram of $SU(n)$ says: counted with 
     ),
     claim(
       md`
-In M-theory a membrane on a bubble has a mass proportional to its area, and $k$ beads in one place give the gauge group $SU(k)$
+In M-theory a membrane on a bubble has a mass proportional to its area, and $k$ beads in one place give the gauge group $SU(k)$; with $\varepsilon$ there is one factor $U(1)$ more
       `,
       'established',
       md`
@@ -143,11 +143,11 @@ In M-theory a membrane on a bubble has a mass proportional to its area, and $k$ 
     ),
     claim(
       md`
-The spaces with $\varepsilon=0$ and their relatives for the other Dynkin diagrams of types $A$, $D$ and $E$ are all instantons of their kind: self-dual, and at infinity like flat space divided by a finite group
+The spaces with $\varepsilon=0$ and their relatives for the Dynkin diagrams of types $D$ and $E$ are all instantons of their kind in which every loop can be drawn together to a point: self-dual, and at infinity like flat space divided by a finite group. The others are quotients of those with $\varepsilon=0$
       `,
       'theorem',
       md`
-Kronheimer 1989, [doi:10.4310/jdg/1214443067](https://doi.org/10.4310/jdg/1214443067)
+Kronheimer 1989, [doi:10.4310/jdg/1214443067](https://doi.org/10.4310/jdg/1214443067); the quotients: Wright [1102.2442]
       `,
     ),
   ],
