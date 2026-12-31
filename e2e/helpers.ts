@@ -4,13 +4,17 @@ import { expect, type Page } from '@playwright/test';
 /** The views of the atlas: the folders that have a manifest. */
 export const VIEWS = readdirSync('src/views').filter((v) => existsSync(`src/views/${v}/view.ts`));
 
+/** Not a fault: a size that changed while sizes were told is told in the next frame, says the specification. */
+const LATER = 'ResizeObserver loop completed with undelivered notifications.';
+
 /** Collects what the page complains about: there is nothing to complain about. */
 export function complaints(page: Page): string[] {
   const list: string[] = [];
+  const complain = (text: string) => text.includes(LATER) || list.push(text);
   page.on('console', (m) => {
-    if (m.type() === 'warning' || m.type() === 'error') list.push(m.text());
+    if (m.type() === 'warning' || m.type() === 'error') complain(m.text());
   });
-  page.on('pageerror', (e) => list.push(String(e)));
+  page.on('pageerror', (e) => complain(String(e)));
   return list;
 }
 
