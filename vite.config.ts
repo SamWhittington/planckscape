@@ -19,6 +19,8 @@ export default defineConfig({
     },
     // three.js alone is this large; compressed it is a quarter. The budget is in scripts/budgets.mjs.
     chunkSizeWarningLimit: 1000,
+    // The posters are loaded with the gallery, however small they are.
+    assetsInlineLimit: (file) => (file.endsWith('.webp') ? false : undefined),
     rolldownOptions: {
       output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three/ }] } },
     },
