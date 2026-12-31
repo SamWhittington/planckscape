@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { ATLAS } from './atlas';
+import { ATLAS, entry } from './atlas';
 import { WINGS } from './view';
+import { WALKS } from './walks';
 
 /** All views, wing by wing. */
 export default function Gallery({
@@ -58,6 +59,30 @@ export default function Gallery({
           )
         );
       })}
+      <section aria-label="Walks">
+        <h2>Walks: one thing through several theories</h2>
+        <dl className="walks">
+          {WALKS.map(({ name, stops }) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>
+                {stops
+                  .filter(([id]) => entry(id))
+                  .map(([id, as]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      title={entry(id)!.name}
+                      onClick={() => onOpen(id)}
+                    >
+                      {as}
+                    </button>
+                  ))}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
       <footer>
         By Sam Whittington. Free software (AGPL-3.0):{' '}
         <a href="https://github.com/SamWhittington/planckscape">source</a>. Sister of the{' '}
