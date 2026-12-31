@@ -58,6 +58,8 @@ The landscape rises as the logarithm of the logarithm of the integrand, so that 
     Which rope is the right one? _From nothing on_ it comes to hang over an upper pass, which weighs $e^{-4\pi^2/\hbar}$: the weight of Vilenkin's universe, which tunnels out of nothing [1703.02076]. _Below the abyss_ it hangs over all four, and the lower two dominate with the inverse weight, that of Hartle and Hawking [1705.05340]. Its square is $e^{S}$, with the entropy $S$ of de Sitter space.
 
     Around the upper passes small ripples of space grow without bound, says one side [1705.00192]; the other answers that the constraints of gravity ask for the lower path [2405.10307]. New boundary conditions [2609.21585] and other dimensions [2609.33452] are being tried now.
+
+    A universe that begins in a singularity instead is thought to behave there like a ball on a billiard table in hyperbolic space. That table is in the [Kac-Moody Atlas](https://samwhittington.github.io/Extended-Kac-Moody-Atlas/#A1+1/billiard).
   `,
   controls,
   actions: {
