@@ -300,6 +300,8 @@ export function stacks(zerosF: readonly Vec[], zerosG: readonly Vec[], m: Fibrat
 }
 /** Branes nearer to each other than this on the sphere are one point of the body. */
 const CLOSE = 1e-5;
+/** Within this way (tan of half the angle) of a stack that is not all at one place its metric is that of one that is. */
+export const coreOf = (b: Stack): number => (b.fibre.includes(' ') ? 10 * CLOSE : 1e-9);
 export const distance = (a: Vec, b: Vec): number =>
   2 * Math.asin(Math.min(1, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 2));
 

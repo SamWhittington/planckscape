@@ -1,4 +1,13 @@
-import { distance, pace, pair, periodsAt, type Fibration, type Stack, type Vec } from './fibre';
+import {
+  coreOf,
+  distance,
+  pace,
+  pair,
+  periodsAt,
+  type Fibration,
+  type Stack,
+  type Vec,
+} from './fibre';
 
 import { areaOf, flip, next, turned, type Flat, type Net } from '../../surface/net';
 
@@ -245,14 +254,13 @@ const p = new Float64Array(4);
 const q = new Float64Array(4);
 /** What is gathered along a way: ∫w₁dz, ∫w₂dz, ∫|w₁dz|, ∫√τ₂|w₁dz|, and τ at its first and last place. */
 const sums = new Float64Array(6);
-const NEAREST = 1e-9;
 let first: Flat = [0, 0];
 let last: Flat = [0, 0];
 
 /**
  * Integrates the periods over ways seen from a point o of the sphere, where ξ = tan(half the angle) e^{iφ}:
- * `way` gives ξ and dξ/dx at x from 0 to 1. The basis of the lattice is carried along. Nearer to o than
- * numbers can tell, the periods grow as |ξ| to the power −`steep`.
+ * `way` gives ξ and dξ/dx at x from 0 to 1. The basis of the lattice is carried along. Nearer to o than its
+ * `core` the periods grow as |ξ| to the power −`steep`.
  */
 function gather(
   m: Fibration,
@@ -261,12 +269,13 @@ function gather(
   way: (x: number) => readonly [number, number, number, number],
   start?: (w: Float64Array) => void,
   steep = 0,
+  core = 0,
 ): void {
   sums.fill(0);
   let started = false;
   nodes.forEach(([x, weight]) => {
     const [xi, eta, da, db] = way(x);
-    const out = Math.max(1, NEAREST / Math.hypot(xi, eta));
+    const out = Math.max(1, core / Math.hypot(xi, eta));
     const [a, b] = [xi * out, eta * out];
     const s = 1 / Math.sqrt(1 + a * a + b * b);
     // o + ξ o′ with o′ = (−v̄, ū), where v is real.
@@ -334,7 +343,7 @@ export function lengthOf(
   const away = Math.min(Math.hypot(...A), Math.hypot(...B));
   if (Math.hypot(A[0] - B[0], A[1] - B[1]) < 0.4 * away) {
     const [x, y] = [B[0] - A[0], B[1] - A[1]];
-    gather(m, o, SMOOTH, (s) => [A[0] + s * x, A[1] + s * y, x, y], undefined, steep);
+    gather(m, o, SMOOTH, (s) => [A[0] + s * x, A[1] + s * y, x, y], undefined, steep, coreOf(near));
     return chord(SMOOTH.at(-1)![0] - SMOOTH[0][0]);
   }
   // Round the branes along a spiral, on which the periods are smooth.
@@ -352,6 +361,7 @@ export function lengthOf(
     },
     undefined,
     steep,
+    coreOf(near),
   );
   return chord(SHARP.at(-1)![0] - SHARP[0][0]);
 }
@@ -365,10 +375,10 @@ export function spoke(m: Fibration, stack: Stack, a: ArrayLike<number>): number 
     return [t * x, t * y, d * x, d * y] as const;
   };
   if (stack.cusp) {
-    gather(m, o, SHARP, way, shortest, stack.count > 6 ? 0.5 : 0);
+    gather(m, o, SHARP, way, shortest, stack.count > 6 ? 0.5 : 0, coreOf(stack));
     return (Math.hypot(sums[0], sums[1]) * sums[5]) / sums[4];
   }
-  gather(m, o, INWARDS, way, undefined, stack.count / 12);
+  gather(m, o, INWARDS, way, undefined, stack.count / 12, coreOf(stack));
   return chord(SHARP.at(-1)![0] ** power - SHARP[0][0] ** power);
 }
 /** A basis of the same lattice whose first period is the shortest (Gauss). */

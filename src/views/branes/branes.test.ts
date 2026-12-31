@@ -106,6 +106,17 @@ test('the metric is positively curved at every corner, and in all by 4π', async
   );
 });
 
+test('two branes too close to be told apart look from outside like a stack', () => {
+  // They lie on both sides of a zero of g, a hundred thousandth from each other.
+  const all = directions(122, 20);
+  const m = fibration(all.slice(0, 8), all.slice(8), 0.33296, -1.333);
+  const branes = stacks(all.slice(0, 8), all.slice(8), m);
+  const k = branes.findIndex((b) => b.fibre === 'I₁ I₁');
+  const angles = missing(meshOf(m, branes, ROUGH));
+  expect(angles[k]).toBeCloseTo(Math.PI / 3, 3);
+  expect(Math.min(...angles)).toBeGreaterThan(-1e-3);
+});
+
 test('stacks turn the sphere by the angles of Kodaira’s list', () => {
   for (const [f, g, share, count] of [
     [CUBE, ICOSAHEDRON, 1, 3],
