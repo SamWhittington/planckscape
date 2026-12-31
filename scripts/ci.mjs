@@ -27,7 +27,7 @@ const wanted = process.argv.slice(2);
 const unknown = wanted.filter((a) => !JOBS.includes(a));
 if (unknown.length) fail(`There is no job ${unknown}: choose from ${JOBS.join(', ')}.`);
 
-/** What these jobs run, each command once and for every project of the matrix: they share one checkout. */
+/** What these jobs run, each command once and whole for every project of the matrix: they share one checkout. */
 const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
 const projects = /project: \[(.+)\]/.exec(workflow)[1].split(', ');
 const planned = new Set(
@@ -40,7 +40,7 @@ const planned = new Set(
     // System packages are the runner's own affair.
     return runs.flatMap((run) =>
       run.includes('matrix')
-        ? projects.map((p) => run.replace('${{ matrix.project }}', p))
+        ? projects.map((p) => run.replace('${{ matrix.project }}', p).replace(/ --shard .+$/, ''))
         : run.replace(' --with-deps', ''),
     );
   }),

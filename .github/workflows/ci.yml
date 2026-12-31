@@ -45,6 +45,8 @@ jobs:
       fail-fast: false
       matrix:
         project: [chromium, firefox, webkit, phone]
+        # Without a graphics card one machine would need hours for all views.
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -53,7 +55,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps
-      - run: npm run test:e2e -- --project ${{ matrix.project }}
+      - run: npm run test:e2e -- --project ${{ matrix.project }} --shard ${{ matrix.shard }}/4
 
   deploy:
     if: github.ref == 'refs/heads/main'
