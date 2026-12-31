@@ -1,0 +1,99 @@
+# Making a view
+
+A view is a folder in `src/views/`. Nothing outside knows its name: adding the folder adds the view, deleting it
+deletes the view. `src/views/black-hole/` is the example to follow.
+
+| File           | Holds                                                                                                          |
+| -------------- | -------------------------------------------------------------------------------------------------------------- |
+| `card.ts`      | order, wing, name and one line: what the list of views shows. The only part that loads at the start            |
+| `view.ts`      | the manifest: controls, scenes, texts, claims, oracles, threads. Panel, address and the general tests follow   |
+| `kernel.ts`    | the physics: pure functions, in 64 bits in Node and in 32 on the card. No pictures, no DOM, no three           |
+| `picture.ts`   | default export `(stage, store) => ViewPicture`: how it is drawn, and how the hand touches it                   |
+| `*.glsl`       | shaders. `#include "../../look/sky.glsl"`, and kernels: `#include "./kernel.ts"` brings the functions it names |
+| `worker.ts`    | only if something takes longer than a frame: ends with `serve({ solve })`                                      |
+| `poster.webp`  | made by `scripts/posters.mjs`                                                                                  |
+| `*.test.ts`    | tests in Node; `*.gpu.test.ts` run in three browsers on a real graphics card                                   |
+| `tour.spec.ts` | what a visitor does here, checked against its physics, in the browser                                          |
+
+A view has at most 700 lines without its tests. What two views share moves to `light/`, `maths/`, `look/`, `gpu/` …
+at the second use, not before. Delete whatever can be deleted.
+
+## The rules
+
+1. **Exact.** What is drawn is what is computed, from a formula or an algorithm whose error is known. No artist's
+   impressions. Where the picture chooses something (a colour, a thickness, a cut), `cheats` says so.
+2. **In the hand.** The main thing is moved in the picture itself; sliders come second. Every change answers in the next
+   frame. What takes longer goes to the worker and shows a preview at once.
+3. **Honest.** `mathematics` and `physics` are the two labels; `standing` says why. A physicist of any school must find
+   nothing to object to. Numbers show only digits that are sure (`sure(value, error)` in `app/format.ts`).
+4. **Beautiful.** Bodies of one material each, lit by `look/`; a calm composition; no clutter, no legend. Words wear the
+   colour of what they name: `{gold|the ring}` in texts, `\gold{r}` in formulas.
+
+## Five links, each with its test
+
+1. _Source to numbers._ A program in `oracles/` (Python, Wolfram), written from the literature and never from our code,
+   writes `oracles/<name>.json`. State paper and equation.
+2. _Numbers to kernel._ `kernel.test.ts` compares with them, and tests what is conserved, symmetries, limits and the
+   order of convergence. No view is tested only against its own code.
+3. _Kernel to card._ `kernel.gpu.test.ts`: the same functions through `onCard` (`gpu/compute.ts`) against 64 bits.
+4. _Card to picture._ `picture.gpu.test.ts` measures something in the pixels with `stage.settle()` and `stage.read()`.
+5. _Picture to sentence._ Every claim has a status and a source that has been opened. The oracles in the manifest are run
+   by visitors on their own machine: at least three, better six, each well under a second.
+
+## Kernels
+
+`src/kernel/generate.ts` prints a small part of TypeScript as GLSL: functions over `number`, `boolean`, `Int`, `Vec2`…`Vec4`
+and named tuples (`type Step = readonly [Vec4, Vec4, number]`); `const`, `let`, `if`, `for`, `while`, `return`; `Math`; whole
+powers `x ** 2`; calls of imported kernels; `table(n)` for a uniform array of `vec4`. It refuses everything else and says
+where. A number is a float everywhere, only `Int` is an integer. Between tuples choose with `if`, not `?:`. Names of GLSL
+functions are taken (`sin`, `mix`, `step`, `half` …).
+
+On graphics cards: a power of a negative number is undefined, `atan2(0, 0)` too; 32 bits lose differences of nearly equal
+numbers, so write differences exactly; double precision by pairs of floats is destroyed by Apple's compiler.
+
+## Pictures
+
+The stage (`gpu/stage.ts`) calls `draw(frame)` for one sample in linear light into `frame.target`; it averages samples while the
+picture rests, blends them while only time runs, and lowers the resolution if the machine cannot keep up. Do not touch
+the canvas. `step(dt)` moves time on and returns whether anything moves; at rest nothing is drawn. `look` sets exposure,
+halo and curve: `light` for glowing things, `paint` for bodies, `data` where colour stands for numbers.
+
+- Rays: `Pass` with a shader that includes `gpu/lens.glsl` (`place()`: the free space is 2 across) or `gpu/eye.glsl`
+  (`eyeRay()` for the camera of `gpu/eye.ts`).
+- The hand: `grab(at)` returns a function that follows the hand, or nothing, and then the camera of the control `camera`
+  turns. `Eye.nearest`, `Eye.project` and `Eye.onto` find and move things in space. `tap(at)` is a touch without a move.
+- State lives in the store. `store.set({…})` from the picture, and `set(state, changed)` comes back. Never keep a second copy.
+- Dispose of every texture, pass, geometry and worker in `dispose()`.
+
+## Texts
+
+Plain British English, short sentences, active verbs, for a theoretical physicist of another field. Say what is to be
+seen and done, then why it matters, then what is open today with arXiv numbers in brackets: `[2407.07962]`. No praise of
+the picture, no exclamation marks, no "simply". `about` has three to five short paragraphs. `cheats` is two to four sentences.
+Open every source that you cite and check title and authors (`https://export.arxiv.org/api/query?id_list=…`).
+
+## Seeing it
+
+```sh
+npm run dev                                                      # port 5311; another: npx vite --port 5321 --strictPort
+node scripts/shot.mjs out.jpg 'black-hole?spin=0.5' --port 5311  # a picture at rest, with the readings and every complaint
+node scripts/measure.mjs 'black-hole' --port 5311                # cost of a sample in three engines
+npx vitest run src/views/<view>                                  # its tests, in Node and on the card
+PORT=4421 npx playwright test -g <view>                          # the contract and its tour
+npm run lint && npx tsc -b && npm run build
+```
+
+Look at the picture at rest and moving, at the extremes of every control, at 1440 × 900 and on a phone (`--size 390x844
+--touch`). A sample at 2880 × 1800 should cost less than 12 ms on an Apple M4 Pro; up to 60 is acceptable for a picture that
+rests, since the stage lowers the resolution while it moves.
+
+## A view is finished when
+
+1. its oracles pass in Node, in three engines and in its own drawer;
+2. every claim has a status and a source that has been opened;
+3. the picture has been measured against theory at least once;
+4. a second program, written from the literature by somebody who has not seen our code, agrees;
+5. contract and tour pass in three engines and at phone size;
+6. it holds its budgets;
+7. it has been looked at, and is beautiful;
+8. nothing in it can be deleted.
