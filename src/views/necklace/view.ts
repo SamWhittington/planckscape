@@ -70,9 +70,9 @@ A space of three dimensions glued from tetrahedra has no shape that one could dr
 
     **Let it live.** A computer proposes changes and accepts them so that each triangulation comes as often as its weight $e^{-S}$ asks. Only the number of all tetrahedra is held, and yet the beads order themselves into one universe that swells and shrinks, closed by a thin thread. (Even from equal beads it forms, but only after some 20 000 sweeps.) Its volume, averaged over long runs, follows $\cos^2 t$, as for a round sphere: de Sitter space in imaginary time. In our runs with 16 000 tetrahedra this curve misses the mean by 0.6 % of its height and a bell curve by 1.7 %; with 8000 one cannot decide. The run you see is too short to show it.
 
-    **Take a bead and pull it outwards**, and gravity becomes weaker. At $k_0\approx5.55$ the ties drop at once to almost none, the moments forget one another, and the universe falls apart into loose beads of any size. The transition is of first order [hep-th/0011276], [2208.12718].
+    **Take a bead and pull it outwards**, and gravity becomes weaker. At $k_0\approx5.55$ the ties drop at once to almost none, the moments forget one another, and the universe falls apart into loose beads of any size. This number is ours; that the transition is of first order was found in [hep-th/0011276] and [2208.12718].
 
-    With three dimensions of space the model has further phases, and lines of second order where a limit of ever finer triangles may exist [1108.3932]. What curvature means in so rough a space [2407.18120], and whether that limit is the one of asymptotic safety [2408.07808], is being worked out now; [2604.05641] is a recent review.
+    With three dimensions of space the model has further phases, and a line of second order where a limit of ever finer triangles may exist [1108.3932]. What curvature means in so rough a space is studied first in two dimensions [2407.18120]; whether that limit is the one of asymptotic safety [2408.07808], is being worked out now; [2604.05641] is a recent review.
   `,
   controls,
   actions: {
@@ -117,7 +117,7 @@ Up to $k_0\approx5.55$ there is one extended universe, beyond it loose moments; 
       `,
       'numerical',
       md`
-[hep-th/0011276]; 6.24 in [2208.12718]. The program published with [2310.16744] accepts new vertices half as often as its eq. 26 says, so its $k_0$ is ours $+\ln2$
+Our runs. [2208.12718] found 6.24, and [hep-th/0011276] with another program 6.64, which we cannot explain. The program published with [2310.16744] accepts new vertices half as often as its eq. 26 says, so its $k_0$ is ours $+\ln2$
       `,
     ),
     claim(
