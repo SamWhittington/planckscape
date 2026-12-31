@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import gold from '../../../oracles/charged.json';
 import { horizonAt, radius, raysOf, type Cut, type Hole } from './charged';
+import { holesOf, timeOf } from './picture';
 
 const sets = gold.sets.map((s) => ({ ...s, holes: s.holes as unknown as Hole[] }));
 const TETRAHEDRON = sets[0].holes;
@@ -123,6 +124,42 @@ test('the area grows all the time, up to that of the last hole', () => {
         ).toBeGreaterThan(0.99),
       );
     expect(areas.at(-1)! / last).toBeCloseTo(1, 2);
+  }
+});
+
+test('no horizon is larger than the last one or shrinks, wherever the holes are and whenever it is asked for', () => {
+  for (const [list, mass, shrink] of [
+    [
+      [0.577, 0.577, 0.577, 0.577, -0.577, -0.577, -0.577, 0.577, -0.577, -0.577, -0.577, 0.577],
+      3,
+      0.08,
+    ],
+    [[0, 0.4, 0, 0, -0.4, 0], 2, 0.1],
+    [[0.05, 0, 0, -0.05, 0, 0], 0.4, 0.02],
+    [[1.4, 1.4, 1.4, -1.4, -1.4, -1.4, 0, 0, 0, 1.4, -1.4, 0, 0.3, 0.2, 1.1], 2, 0.11],
+    [[1.2, 0, 0, 0.4, 0.15, 0.1, -0.4, -0.15, 0.1, -1.2, 0, 0], 2, 0.1],
+  ] as const) {
+    const state = { holes: [...list], mass, shrink };
+    const holes = holesOf(state);
+    const rays = raysOf(holes, shrink, timeOf({ ...state, time: 0 }), 4);
+    const areas = Array.from({ length: 26 }, (_, i) => {
+      const { area } = horizonAt(rays, holes, shrink, timeOf({ ...state, time: i / 25 }));
+      return area / radius(mass, shrink) ** 2;
+    });
+    const all = areas.map((x) => x.toFixed(3)).join(' ');
+    expect(Math.max(...areas), all).toBeLessThan(1.005);
+    // So rough a net knows the area to a few per cent while the creases are long.
+    areas.slice(1).forEach((a, i) => expect(a / areas[i], all).toBeGreaterThan(0.94));
+  }
+});
+
+test('four holes in a plane, or nearly so, stay four until a saucer appears between them', () => {
+  for (const z of [0, 0.1]) {
+    const holes = [[1, 0, z, 0.5], [0, -1, -z, 0.5], [0, 1, -z, 0.5], [-1, 0, z, 0.5]] as const; // prettier-ignore
+    const rays = raysOf(holes, 0.1, 21, 5);
+    expect([20, 17, 15, 14.2, 13.6, 13.2, 12, 10].map((s) => count(rays, [...holes], s))).toEqual([
+      4, 4, 4, 4, 4, 1, 1, 1,
+    ]);
   }
 });
 

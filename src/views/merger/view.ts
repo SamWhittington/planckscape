@@ -71,17 +71,17 @@ export default view({
     'the spacetimes are exact; rays to 10⁻³, the moments at which creases end to half a per cent',
   physics: 'established',
   standing: md`
-Both are exact solutions of general relativity, or its limit when one mass is negligible. No hole in the sky carries as much charge as mass.
+Both are exact solutions of general relativity, or its limit when one mass is negligible. No hole in the sky is known to carry as much charge as mass.
   `,
   cheats: md`
-An event horizon is not a thing. It is the border of what can ever be seen from outside, set by the whole future, and nothing happens to anybody where a piece of it is born or two pieces touch. When a piece appears depends on how one cuts spacetime into moments. The charged holes stay in place here while space shrinks around them, so their horizons seem to grow.
+An event horizon is not a thing. It is the border of what can ever be seen from outside, set by the whole future, and nothing happens to anybody where a piece of it is born or two pieces touch. When a piece appears, and even whether it appears apart from the others, depends on how one cuts spacetime into moments. The charged holes stay in place here while space shrinks around them, so their horizons seem to grow.
   `,
   about: md`
-    The event horizon is spun from light: rays that will never escape and never fall in. Followed back in time, each ray leaves the horizon where it meets another. There the surface has a {gold|crease}, and where three or more meet, a corner.
+    The event horizon is spun from light: rays that will never escape and never fall in. Followed back in time, a ray either stays for ever on one of the old holes or leaves the horizon where it meets another. There the surface has a {gold|crease}, and where three or more meet, a corner.
 
-    _Charged holes_ with as much charge as mass neither attract nor repel. In a universe that shrinks they are driven together, and the exact solution is as simple as it can be, for any number of holes in any places [hep-th/9212035]. Drag them. Two holes grow points towards each other and join. Between three, a flat saucer appears in the middle and joins them almost at once. Between four that are not in a plane, a tetrahedron is **born in empty space**, and the holes join through its corners.
+    _Charged holes_ with as much charge as mass neither attract nor repel. In a universe that shrinks they are driven together, and the exact solution is as simple as it can be, for any number of holes in any places [hep-th/9212035]. Drag them. Two holes grow points towards each other and join. Between three, a flat saucer appears in the middle and joins them almost at once. Between four at the corners of a regular tetrahedron, or nearly so, a small tetrahedron is **born in empty space**, and the holes join through its corners.
 
-    That it must be so follows from symmetry: the last light from the middle has four equally good ways out, so just after that moment the middle is dark and its surroundings are not. The possible events were classified in 2023 [2303.15512]. We found no paper that shows this one in an exact solution.
+    That it must be so follows from symmetry: the last light from the middle has four equally good ways out, so just after that moment the middle is dark and its surroundings are not. The points at which rays meet were classified in 2004 [gr-qc/0405056], the events in 2023 [2303.15512], this birth among them. We found no paper that shows this one in an exact solution.
 
     _A hole and a wall_ is the merger with a hole so much larger that its horizon is flat [1603.00712]. If the small hole spins, the crease is a thin strip, and for a moment after contact two short seams remain. The first description had them in the wrong place; it was put right in 2024 [2407.07962].
   `,
@@ -109,7 +109,7 @@ An event horizon is not a thing. It is the border of what can ever be seen from 
       holes: THREE,
       mass: 2.1,
       shrink: 0.1,
-      time: 0.325,
+      time: 0.313,
       camera: [-0.9, 0.5, 4.6],
     },
     Two: {
@@ -150,7 +150,7 @@ Kastor and Traschen 1993, [hep-th/9212035]
     ),
     claim(
       md`
-At the middle of a regular tetrahedron of equal holes a separate piece of horizon must appear
+At the middle of a regular tetrahedron of equal holes a separate piece of horizon must appear, in every cut into moments that shares the symmetry
       `,
       'theorem',
       md`

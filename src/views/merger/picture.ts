@@ -109,7 +109,14 @@ export default function merger(stage: Stage, store: Store<S>): ViewPicture<S> {
     };
     if (s.room === 'charged')
       void work
-        .ask('charged', holesOf(s), s.shrink, timeOf(s), moving ? 'rough' : 'fine')
+        .ask(
+          'charged',
+          holesOf(s),
+          s.shrink,
+          timeOf(s),
+          timeOf({ ...s, time: 0 }),
+          moving ? 'rough' : 'fine',
+        )
         .then((c) => {
           ({ pieces, area, creases } = c);
           horizon.shape = c.index.length ? c : NOTHING;
@@ -208,7 +215,7 @@ export default function merger(stage: Stage, store: Store<S>): ViewPicture<S> {
         },
         {
           name: 'Area',
-          value: `${(100 * area).toFixed(1)} % of the last`,
+          value: `${sure(100 * area, 0.5)} % of the last`,
           hint: 'It never shrinks',
         },
       ];

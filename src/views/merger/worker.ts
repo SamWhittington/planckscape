@@ -2,8 +2,6 @@ import { serve } from '../../worker/serve';
 import { horizonAt, radius, raysOf, type Cut, type Hole, type Rays } from './charged';
 import { endsOf, frontAt, type Ends, type Front, type Setting } from './wall';
 
-/** The earliest moment that can be asked for, as a time s before the end. */
-const FROM = 30;
 /** How often the sphere of rays is divided: while the holes move, and once they rest. */
 const TIMES = { rough: 3, fine: 5 };
 
@@ -13,10 +11,13 @@ const KEPT = 4;
 let ends: { key: string; value: Ends } | null = null;
 
 const work = {
-  /** The horizon of charged holes at the time s before the end, its area as a share of the last. */
-  charged(holes: Hole[], h: number, s: number, how: 'rough' | 'fine'): Cut {
-    const key = JSON.stringify([holes, h, how]);
-    const known = rays.get(key) ?? raysOf(holes, h, FROM, TIMES[how]);
+  /**
+   * The horizon of charged holes at the time s before the end, its area as a share of the last. Light is followed
+   * back to `from`, the earliest moment that will be asked for.
+   */
+  charged(holes: Hole[], h: number, s: number, from: number, how: 'rough' | 'fine'): Cut {
+    const key = JSON.stringify([holes, h, from, how]);
+    const known = rays.get(key) ?? raysOf(holes, h, from, TIMES[how]);
     rays.delete(key);
     rays.set(key, known);
     if (rays.size > KEPT) rays.delete(rays.keys().next().value!);

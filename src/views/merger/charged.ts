@@ -300,8 +300,10 @@ function findEnds({ way, end, other, triangles, net }: Rays, holes: readonly Hol
           way[c + NODE + s],
         );
         if (most < low[s] || least > high[s]) outside = true;
-        from[s] = cellOf(least - 0.1 * (most - least), s);
-        to[s] = cellOf(most + 0.1 * (most - least), s);
+        // Whoever looks for it does so from the middle of a step: half of one is added.
+        const more = 0.1 * (most - least) + 0.55 * way[a + 6];
+        from[s] = cellOf(least - more, s);
+        to[s] = cellOf(most + more, s);
       }
       if (outside) continue;
       for (let r = from[2]; r <= to[2]; r++)
