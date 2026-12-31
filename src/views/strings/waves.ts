@@ -15,7 +15,8 @@ export function towards(
   const n: Place = [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)];
   const e: Place = [-Math.sin(lon), Math.cos(lon), 0];
   const f: Place = [-Math.sin(lat) * Math.cos(lon), -Math.sin(lat) * Math.sin(lon), Math.cos(lat)];
-  const [U, V] = [a, b].map((p) => {
+  // The wave of a runs the other way: u = s - t, and its integral is that of a run through backwards.
+  const [U, V] = [[...a].reverse(), b].map((p) => {
     const sum = [0, 0, 0, 0];
     const d = 1 / (p.length - 1);
     for (let i = 0; i + 1 < p.length; i++) {
@@ -48,6 +49,16 @@ export function radiated(a: readonly Place[], b: readonly Place[], m: number, ro
       sum += towards(a, b, m, ((j + 0.5) * Math.PI) / rows, Math.asin(z));
     }
   return (sum * 4 * Math.PI) / (2 * rows * rows);
+}
+
+/** Two circles: with the sense 1 a circle that collapses and opens again, with -1 a doubled rod that turns. */
+export function circles(sense: number, n: number): [Place[], Place[]] {
+  const round = (sense: number) =>
+    Array.from({ length: n + 1 }, (_, i): Place => {
+      const u = (LENGTH * i) / n;
+      return [Math.cos(u), sense * Math.sin(u), 0];
+    });
+  return [round(1), round(sense)];
 }
 
 /** The string of Allen, Casper and Ottewill: a runs up and down a line, b round a circle. */

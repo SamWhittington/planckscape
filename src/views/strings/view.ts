@@ -1,6 +1,6 @@
 import { camera, choice, claim, numbers, oracle, slider, view } from '../../app/view';
 import { balance, curve, loopOf } from './loop';
-import { lineAndCircle, radiated } from './waves';
+import { circles, lineAndCircle, radiated } from './waves';
 
 /** A closed curve on the sphere from its places in space, as longitudes and latitudes by turns. */
 const laid = (n: number, f: (t: number) => readonly [number, number, number]) =>
@@ -65,16 +65,16 @@ export default view({
 This is the classical string of Nambu and Goto in flat space: the limit of a highly excited string in string theory, and the usual model of a cosmic string. No cosmic string has been seen.
   `,
   cheats: md`
-The string is drawn with a thickness that it does not have, and its past in {blue|blue}. It does not feel the gravitational waves that it sends out, and it runs through itself, where a real one might split. Your curves are used as an observer sees them for whom the string as a whole is at rest; that is why they move a little when you let go.
+The string is drawn with a thickness that it does not have, and its past in {blue|blue}. It does not feel the gravitational waves that it sends out, and it runs through itself, where a real one might split. Two curves drawn at will belong to no closed string: each is changed, as by the aberration of starlight, until its mean is in the middle. That is why they move when you let go, and if they lay far off, it can make or undo a crossing. A drawn line does not say how much of the string runs in each direction either; we share it out evenly along the line.
   `,
   about: md`
-    A string moves in waves that run round it with the speed of light, some one way, some the other. At each place on the string each wave has a direction. All the directions of one wave together make a closed curve on a sphere, and so do those of the other. The **two curves are the whole motion**, exactly and for ever: there is nothing to simulate.
+    A string moves in waves that run round it with the speed of light, some one way, some the other. At each place on the string each wave has a direction. All the directions of one wave together make a closed curve on a sphere, and so do those of the other. The **two curves are the whole motion**, if one also knows how fast each is run through, exactly and for ever: there is nothing to simulate.
 
-    Draw a new curve on the glass with the pen that you choose, or pull at one that is there. Any curve will do. A string at rest needs curves that balance round the middle of the sphere; one that does not is only a string in flight, and the aberration of starlight brings it to rest.
+    Draw a new curve on the glass with the pen that you choose, or pull at one that is there. A closed string at rest needs two curves that each balance round the middle of the sphere. Yours need not: each is moved, as by the aberration of starlight, until it balances.
 
-    Where the {blue|blue} curve crosses the {red|red} one, two waves run in the same direction, and one point of the string moves with the **speed of light**. The string folds back on itself there and cracks like a whip, twice in each round. Two curves that divide the sphere usually cross, but they need not: with the seam of a tennis ball and its neighbour the string never cracks.
+    Where the {blue|blue} curve crosses the {red|red} one, two waves run in the same direction, and one point of the string moves with the **speed of light**. The string folds back on itself there and cracks like a whip, once in each period. Two curves that divide the sphere usually cross, but they need not: with the seam of a tennis ball and its neighbour the string never cracks.
 
-    The glow on the glass is where the string sends its gravitational waves. In the low tones it shines almost everywhere. Turn to a high tone, and what is left are narrow beams from the cracks. They are searched for in the data of gravitational-wave detectors [gr-qc/0004075]. How a crack survives its own radiation was computed in 2024: it becomes weaker [2411.10366].
+    The glow on the glass is where the string sends its gravitational waves. In the low tones it shines almost everywhere. Turn to a high tone, and what is left are beams from the cracks [gr-qc/0004075], and from places where the curves nearly meet; those die out in still higher tones. Such bursts are searched for in the data of gravitational-wave detectors [2101.12248]. Loops from simulations begin with kinks. Their own radiation rounds these off into cracks, but in 2024 such cracks were found to be very weak [2411.10366].
   `,
   controls,
   scenes: {
@@ -92,7 +92,7 @@ The string is drawn with a thickness that it does not have, and its past in {blu
   claims: [
     claim(
       md`
-Two closed curves on a sphere, both with their mean in its middle, give every motion of a closed string at rest
+Two closed curves on a sphere, each run through at a given pace and with its mean in the middle, give every motion of a closed string at rest that has no kinks
       `,
       'theorem',
       md`
@@ -166,6 +166,20 @@ the doubled rod; Goddard, Goldstone, Rebbi and Thorn 1973, [doi:10.1016/0550-321
       0,
       0.5,
       'they do not cross',
+    ),
+    oracle(
+      'Waves of a circle that collapses and opens again, in its second tone',
+      () => radiated(...circles(1, 128), 2),
+      1.426683,
+      0.01,
+      'Bessel functions, and an integral over the world sheet',
+    ),
+    oracle(
+      'Waves of a doubled rod that turns, in its second tone',
+      () => radiated(...circles(-1, 128), 2),
+      13.904485,
+      0.05,
+      'the same',
     ),
     oracle(
       'Waves of the string of Allen, Casper and Ottewill in its lowest tone',

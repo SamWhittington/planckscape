@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import { expect, test } from 'vitest';
 import gold from '../../../oracles/strings.json';
 import { balance, COUNT, curve, cuspsOf, LENGTH, loopOf, place, speed, type Place } from './loop';
-import { lineAndCircle, radiated } from './waves';
+import { circles, lineAndCircle, radiated, towards } from './waves';
 
 /** Closed curves through a dozen places on the sphere, as a hand might draw them. */
 const drawn = fc
@@ -87,6 +87,19 @@ test('it cracks at the speed of light, there and only there', async () => {
     }),
     { numRuns: 40 },
   );
+});
+
+test('the waves of a circle that collapses, and of a doubled rod', () => {
+  // From Bessel functions, and by an integral over the world sheet itself: they tell the two senses apart.
+  for (const [sense, m, power] of [
+    [1, 1, 1.978374],
+    [1, 2, 1.426683],
+    [-1, 1, 37.79386],
+    [-1, 2, 13.904485],
+  ])
+    expect(radiated(...circles(sense, 256), m, 60) / power, `${sense} ${m}`).toBeCloseTo(1, 2);
+  // Nothing leaves along the axis of the circle that collapses.
+  expect(towards(...circles(1, 256), 1, 0, Math.PI / 2)).toBeLessThan(1e-9);
 });
 
 test('the waves of the string of Allen, Casper and Ottewill', () => {
