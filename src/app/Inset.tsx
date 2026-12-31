@@ -1,7 +1,7 @@
 import type { Figure } from './view';
 
 /** A small drawing beside the picture. */
-export function Inset({ figure }: { figure: Figure }) {
+export default function Inset({ figure }: { figure: Figure }) {
   const [w, h] = figure.box;
   const path = (points: Figure['lines'][number]['points'], closed?: boolean) =>
     points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)} ${(h - y).toFixed(2)}`).join('') +

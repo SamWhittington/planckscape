@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { fromAddress, readState, toAddress } from './address';
 import { ATLAS, entry, type Entry } from './atlas';
-import { Gallery } from './Gallery';
 import { Panel } from './Panel';
-import { Inset } from './Inset';
 import { Show, type Report } from './show';
 import { Store } from './store';
 import type { Controls, StateOf, View } from './view';
+
+const Gallery = lazy(() => import('./Gallery'));
+const Inset = lazy(() => import('./Inset'));
 
 interface Open {
   card: Entry;
@@ -240,12 +241,14 @@ export function App() {
           ☰
         </button>
       </section>
-      {report.figure && <Inset figure={report.figure} />}
+      <Suspense>
+        {report.figure && <Inset figure={report.figure} />}
+        {gallery && (
+          <Gallery current={open?.card.id ?? ''} onOpen={go} onClose={() => setGallery(false)} />
+        )}
+      </Suspense>
       {comparing && compare && <p className="comparing">{compare.name}</p>}
       {trouble && <Trouble what={trouble} card={open?.card} />}
-      {gallery && (
-        <Gallery current={open?.card.id ?? ''} onOpen={go} onClose={() => setGallery(false)} />
-      )}
     </div>
   );
 }

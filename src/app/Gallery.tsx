@@ -3,7 +3,7 @@ import { ATLAS } from './atlas';
 import { WINGS } from './view';
 
 /** All views, wing by wing. */
-export function Gallery({
+export default function Gallery({
   current,
   onOpen,
   onClose,

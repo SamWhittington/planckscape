@@ -1,10 +1,10 @@
-import { useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import { entry, type Entry } from './atlas';
 import { Field } from './controls';
 import type { Store } from './store';
-import { Trust } from './Trust';
 import { WINGS, type Controls, type Fact, type State, type StateOf, type View } from './view';
 
+const Trust = lazy(() => import('./Trust'));
 const PAGES = { play: 'Play', explain: 'Explain', trust: 'Trust' } as const;
 type Page = keyof typeof PAGES;
 
@@ -68,7 +68,11 @@ export function Panel({
           <Play card={card} view={view} store={store} facts={facts} onAct={onAct} />
         )}
         {page === 'explain' && <Explain view={view} onOpen={onOpen} />}
-        {page === 'trust' && <Trust view={view} />}
+        {page === 'trust' && (
+          <Suspense>
+            <Trust view={view} />
+          </Suspense>
+        )}
       </div>
     </>
   );

@@ -580,6 +580,7 @@ input[type='range']::-moz-range-thumb {
   width: 250px;
   margin: 0;
   padding: 8px 12px 10px;
+  pointer-events: none;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--panel);

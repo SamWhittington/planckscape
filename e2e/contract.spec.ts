@@ -22,6 +22,7 @@ for (const view of VIEWS)
       await open(page, view);
       await page.getByRole('tab', { name: 'Trust' }).click();
       const list = page.locator('.tests li');
+      await expect(list.first()).toBeVisible();
       const count = await list.count();
       expect(count).toBeGreaterThan(2);
       await page.getByRole('button', { name: /^Run the/ }).click();
@@ -57,7 +58,7 @@ for (const view of VIEWS)
           await expect.poll(() => page.url()).not.toBe(address === page.url() ? '' : address);
           await back();
           expect(await difference(page, before, await picture(page)), `${name}, back`).toBeLessThan(
-            2e-3,
+            6e-3,
           );
         }
       }

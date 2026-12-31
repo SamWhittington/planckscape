@@ -12,7 +12,7 @@ const shown = (x: number, o: Oracle) => {
 };
 
 /** Why believe this? The labels, the claims with their sources, and the tests, run here and now. */
-export function Trust({ view }: { view: View }) {
+export default function Trust({ view }: { view: View }) {
   const [results, setResults] = useState<Result[]>([]);
   const run = async () => {
     const found: Result[] = view.oracles.map(() => 'runs');

@@ -1,41 +1,21 @@
-import { afterEach, expect, test } from 'vitest';
-import { initial, Store } from '../../app/store';
+import { expect, test } from 'vitest';
+import { onStage } from '../../app/onstage';
 import type { StateOf } from '../../app/view';
-import { Stage } from '../../gpu/stage';
 import { shadow } from '../../light/orbits';
 import blackHole from './picture';
 import { controls } from './view';
 
 const [WIDTH, HEIGHT] = [500, 300];
-const host = document.createElement('div');
-host.style.cssText = `width: ${WIDTH}px; height: ${HEIGHT}px; position: fixed; left: 0; top: 0`;
-document.body.append(host);
-let stage: Stage | undefined;
-afterEach(() => stage?.dispose());
-
-/** Draws the view in a state, and gives the light in one row or column through a place. */
-async function draw(state: Partial<StateOf<typeof controls>>, samples = 12) {
-  stage?.dispose();
-  stage = new Stage(host);
-  stage.playing = false;
-  await expect.poll(() => stage!.width).toBe(WIDTH);
-  const store = new Store({ ...initial(controls), ...state });
-  stage.show((s) => {
-    const p = blackHole(s, store);
-    p.set(store.get(), new Set(Object.keys(store.get()) as never));
-    return p;
+async function draw(state: Partial<StateOf<typeof controls>>, samples: number) {
+  const it = await onStage(blackHole, controls, state, {
+    width: WIDTH,
+    height: HEIGHT,
+    samples: 1,
   });
   // The files of the sky arrive in their time.
-  await expect
-    .poll(() => stage!.renderer.info.memory.textures, { timeout: 5000 })
-    .toBeGreaterThan(5);
-  await new Promise((next) => setTimeout(next, 300));
-  const frame = stage.settle(samples);
-  const light = (x: number, y: number, w: number, h: number) =>
-    Array.from({ length: w * h }, (_, i) => i).map(
-      (i) => stage!.read(x + (i % w), y + Math.floor(i / w), 1, 1)[1],
-    );
-  return { frame, light, unit: 2 / (2 * HEIGHT) };
+  await new Promise((next) => setTimeout(next, 400));
+  it.draw(samples);
+  return it;
 }
 
 test.each([
@@ -46,23 +26,17 @@ test.each([
   'the shadow in the picture is as wide as theory says: spin %f, charge %f',
   async (spin, charge, th) => {
     const distance = 20;
-    const { light, unit } = await draw({
-      spin,
-      charge,
-      gas: 'none',
-      camera: [0.4, Math.PI / 2 - th, distance],
-    });
-    const row = light(0, HEIGHT, 2 * WIDTH, 1);
-    const middle = Math.round(
-      WIDTH + shadow(distance, th, spin, charge ** 2, 3).middle / 0.38 / unit,
-    );
-    expect(row[middle]).toBe(0);
-    // The edge of the dark, to a part of a pixel: how much light the last pixel still has.
-    let [west, east] = [middle, middle];
+    const camera = [0.4, Math.PI / 2 - th, distance];
+    const { light } = await draw({ spin, charge, gas: 'none', camera }, 12);
+    const row = light(0, HEIGHT, 2 * WIDTH);
+    // A tangent of 0.38 is half the height of the picture.
+    const { middle, rims } = shadow(distance, th, spin, charge ** 2, 3);
+    const at = Math.round(WIDTH + (middle / 0.38) * HEIGHT);
+    expect(row[at]).toBe(0);
+    let [west, east] = [at, at];
     while (row[west] === 0) west--;
     while (row[east] === 0) east++;
-    const { rims } = shadow(distance, th, spin, charge ** 2, 3);
-    const expected = (rims[0][1] + rims[2][1]) / 0.38 / unit;
+    const expected = ((rims[0][1] + rims[2][1]) / 0.38) * HEIGHT;
     expect(Math.abs(east - west - 1 - expected)).toBeLessThan(2);
   },
 );

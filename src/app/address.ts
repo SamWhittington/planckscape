@@ -26,12 +26,13 @@ export function readState(controls: Controls, query: string): State {
   );
 }
 
-const short = (x: number) => String(Number(x.toPrecision(5)));
+/** A slider may stand at an exact value; what the hand has moved is not so exact. */
+const short = (x: number, digits = 5) => String(Number(x.toPrecision(digits)));
 const write = (v: State[string]): string =>
   typeof v === 'number'
-    ? short(v)
+    ? short(v, 9)
     : typeof v === 'object'
-      ? v.map(short).join(',')
+      ? v.map((x) => short(x)).join(',')
       : typeof v === 'boolean'
         ? v
           ? 'yes'
