@@ -2,7 +2,7 @@
    order and nothing is sorted. */
 #include "../../gpu/eye.glsl"
 #include "../../polytope/walk.glsl"
-#include "soap.glsl"
+#include "../../look/soap.glsl"
 
 uniform int start;              /* the bubble in which the eye is */
 uniform float clock;

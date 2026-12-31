@@ -6,7 +6,7 @@ import { Eye } from '../../gpu/eye';
 import { Stage } from '../../gpu/stage';
 import { lens, type Quadric } from '../../polytope/universe';
 import foam from './picture';
-import { newton } from './soap';
+import { newton } from '../../look/soap';
 import view, { controls } from './view';
 
 const [WIDTH, HEIGHT] = [400, 400];

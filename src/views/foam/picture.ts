@@ -11,7 +11,7 @@ import { light, shown, type Universe } from '../../polytope/universe';
 import { plumbing } from '../../recoupling/surgery';
 import { remote } from '../../worker/remote';
 import shader from './picture.glsl';
-import { soapUniforms } from './soap';
+import { soapUniforms } from '../../look/soap';
 import { UNIVERSES } from './universes';
 import type { controls } from './view';
 import type { solve } from './worker';
