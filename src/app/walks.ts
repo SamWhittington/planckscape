@@ -49,6 +49,7 @@ export const WALKS: readonly Walk[] = [
       ['loom', 'surfaces from pants'],
       ['chords', 'a disc of chords'],
       ['trees', 'a sphere from two trees'],
+      ['gem', 'one as the skin of a stone'],
       ['necklace', 'a universe of tetrahedra'],
     ],
   },
