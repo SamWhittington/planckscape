@@ -70,19 +70,19 @@ export default view({
   mathematics: 'exact',
   physics: 'contested',
   standing: md`
-The solutions belong to supergravity, the limit of string theory at low energies. That the microstates of a black hole look like this is the fuzzball proposal [hep-th/0502050], [2204.13113]. Its critics find that typical states of these charges are not smooth geometries [1408.4798], and that quantum fluctuations blur the difference from a hole [1804.10616].
+The solutions belong to supergravity, the limit of string theory at low energies. That the microstates of a black hole look like this is the fuzzball proposal [hep-th/0502050], [2204.13113]. Its critics find that, without angular momentum, the typical states of these charges are not smooth geometries [1408.4798], and that quantum fluctuations blur the difference from a hole [1804.10616].
   `,
   cheats: md`
-Dark means late, not swallowed: light that needs longer than your patience is left out, and light that runs along the string for very long is shown as the mean of the sky. The gold and the thickness of the string are ours, and later echoes of it are drawn fainter. You see three of the four dimensions of space. A drawn curve is lifted out of its plane, or it would cut itself.
+Dark means late, not swallowed: light that needs longer than your patience is left out, and light that runs along the string for very long is shown as the mean of the sky. The gold and the thickness of the string are ours, and later echoes of it are drawn fainter. You see three of the four dimensions of space. The two charges are equal here, and the light does not move round the small circle. A drawn curve is lifted out of its plane, or it would cut itself.
   `,
   about: md`
     One closed curve in space is a complete spacetime. It is the shape of a string that is wound on a small circle and carries waves; seen in another way, it is a bound state of D1- and D5-branes. For every curve the solution is exact [hep-th/0109154], and no curve gives a horizon [hep-th/0212210]. _Draw_ one, or pull at the {gold|string}, and see its light.
 
-    The charges fix the length of the curve. The more it winds, the smaller the ball in which it must fit, and the deeper light sinks before it comes out again. A circle is transparent. An intricate curve with the same charges sends nearly all light back late and scrambled: hide the {gold|string} and there is a dark disc, as large as the shadow of the black hole with these charges, whose radius is $\sqrt{Q_1} + \sqrt{Q_5}$. _Compare_ the two.
+    The charges fix the length of the curve, if it is run through evenly, as here. The more it winds, the smaller the ball in which it must fit, and the deeper light sinks before it comes out again. A circle is transparent. An intricate curve with the same charges sends nearly all light back late and scrambled: hide the {gold|string} and there is a dark disc, as large as the shadow of the black hole with these charges, whose radius is $\sqrt{Q_1} + \sqrt{Q_5}$. _Compare_ the two.
 
     That is the fuzzball proposal in one picture: a black hole would be the average over a huge number of such states, none of which has a horizon, and nothing that falls in would be lost. How far this holds is disputed. The state that you draw is a coherent and untypical one, and the hole with these two charges alone has a horizon of no area.
 
-    Open today: smooth states with the charges of a hole of finite size, and what a telescope would see of them [2103.12075], [2212.06837].
+    For holes of finite size, smooth states are known too [1607.03908], and pictures of some have been computed [2103.12075]. Open today is whether there are enough of them, and whether typical states look like this.
   `,
   controls,
   actions: { draw: ['Draw a curve', 'Then draw a closed curve in the picture with one stroke'] },
@@ -152,7 +152,7 @@ Without angular momentum, the smooth geometries do not describe typical states
     ),
     claim(
       md`
-Other horizonless solutions of string theory cast shadows much like those of black holes, because light strays on long chaotic orbits
+Other horizonless solutions of string theory cast shadows much like those of black holes, because light strays on long chaotic orbits and is strongly reddened
       `,
       'numerical',
       md`
