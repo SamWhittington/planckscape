@@ -16,7 +16,7 @@ export const controls = {
     1,
     0.3,
     'Quantum grain, b',
-    'Its square is about four times Newton’s constant, in units of the radius of curvature',
+    'For a fine grain, its square is about four times Newton’s constant, in units of the radius of curvature',
     { step: 0.01 },
   ),
   thick: slider(
@@ -63,13 +63,13 @@ No direction in this space is time. It is a saddle of the path integral, not a w
   about: md`
     You float in a space that has a volume but no edge. All its matter is **one particle**, whose {gold|way} is knotted as a figure eight and closes on itself. The forest of {gold|golden rods} is this one knot, seen again and again along all the ways that light can take round the universe.
 
-    In three dimensions a mass does not pull. It takes a wedge out of the space around it: once round the particle is not $360°$ but $\gold{\alpha}=2\pi(1-4Gm)$. Einstein's equations then settle everything else. Take hold of the particle and move it up or down, and its mass changes. If it is heavy, all of space must curve like a saddle. At $Gm=\frac16$ space is exactly **flat**. If it is lighter, space is curved like a sphere. Nothing tears on the way.
+    In three dimensions a mass does not pull. It takes a wedge out of the space around it: once round the particle is not $360°$ but $\gold{\alpha}=2\pi(1-4Gm)$. Keep the volume, and Einstein's equations settle the rest, even which cosmological constant such a universe needs. Take hold of the particle and move it up or down, and its mass changes. If it is heavy, the constant is negative, and all of space curves like a saddle. At $Gm=\frac16$ there is none, and space is exactly **flat**. If it is lighter, the constant is positive, and space is curved like a sphere. Nothing tears on the way.
 
     The {violet|films} are not matter. They are a surface that the knot spans, and who goes through one has gone round the particle once.
 
-    The curve is this universe in **quantum gravity**: its exact amplitude for every mass, not only the shape that weighs most. It dies away where space is a saddle and swings where space is a sphere, like the wave of an electron at the place where it must turn back. As a function of the mass it obeys a difference equation, which is the constraint of quantum gravity in this small world [0903.2472].
+    The curve is this universe in **quantum gravity** with negative cosmological constant: an exact function whose square is the amplitude, with all shapes and not only the one that weighs most. Below $Gm=\frac16$ it is the same function carried on, where that theory has no such space. If the grain is fine, it dies away where space is a saddle and swings where space is a sphere, like the wave of an electron at the place where it must turn back. As a function of the mass it obeys a difference equation, which is the constraint of quantum gravity in this small world [0903.2472].
 
-    Whether the same function also describes universes with positive cosmological constant, as our own has, was proposed in 2026 for just this family [2610.30247].
+    In 2026 it was proposed that a product of two such functions, with $b^2$ continued to opposite imaginary values, describes universes with positive cosmological constant, as our own has. This family is one of the examples [2610.30247].
   `,
   controls,
   scenes: {
@@ -93,7 +93,7 @@ No direction in this space is time. It is a saddle of the path integral, not a w
   claims: [
     claim(
       md`
-For every angle between 0 and $2\pi/3$ there is one such universe with curvature −1, and one with curvature 1 for each angle from there to $4\pi/3$
+For every angle between 0 and $2\pi/3$ there is one such universe with curvature −1, and one with curvature 1 for each angle from there to $\pi$; they go on to $4\pi/3$
       `,
       'theorem',
       md`
@@ -136,7 +136,7 @@ Gukov [hep-th/0306165]; Dimofte, Gukov, Lenells and Zagier [0903.2472]; checked 
     ),
     claim(
       md`
-With $b^2$ imaginary it describes universes with positive cosmological constant
+The product of two such amplitudes, with $b^2$ imaginary and of opposite sign, describes universes with positive cosmological constant
       `,
       'conjecture',
       md`
@@ -179,7 +179,7 @@ Chandra, Liska and Post [2610.30247]
       0.5367896187979,
       1e-9,
       md`
-Garoufalidis and Kashaev [1411.6062]: $2\sqrt{2/3}\,\sinh(V/2\pi)$
+$2\sqrt{2/3}\,\sinh(V/2\pi)$: Garoufalidis and Kashaev [1411.6062], eq. 2, times $\sqrt2$ from eq. 4.10 of [2401.13900]
       `,
     ),
     oracle(

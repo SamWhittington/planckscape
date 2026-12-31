@@ -216,7 +216,7 @@ export default function knot(stage: Stage, store: Store<S>): ViewPicture<S> {
           hint: 'Times the volume to the power 2/3',
         },
         {
-          name: 'Volume',
+          name: 'Volume, at curvature ±1',
           value: flat ? 'as you like' : sure(volume, 5e-9),
           hint: 'In units of the radius of curvature',
         },
