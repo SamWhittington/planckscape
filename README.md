@@ -49,8 +49,8 @@ _Topology_
 
 _Holography_
 
-- **Space from chords.** Thousands of chords thrown into a disc: those between two points are a distance.
-- **The carpentry of a wormhole.** Planes cut a glass hyperboloid, and a kick lets a message through.
+- **Space from chords.** Hundreds of chords thrown into a disc: those between two points are a distance.
+- **The carpentry of a wormhole.** A plane cuts a glass hyperboloid, and a kick lets a message through.
 
 _Chance and the beginning_
 
