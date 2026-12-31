@@ -27,7 +27,7 @@ export const controls = {
     1,
     0,
     'Cosmological constant',
-    'Its size, of the greatest that these spins allow: it bends the grain',
+    'Its size, of that at which the largest face makes half a turn: it bends the grain',
   ),
   sharp: choice(
     { shape: 'Shape', volume: 'Volume', angles: 'Angles' },
@@ -69,11 +69,11 @@ The tetrahedron beside the egg has a crisp shape, and no quantum state has one: 
   about: md`
     In loop quantum gravity space is made of grains. The simplest has four faces, and four spins fix their areas. Its shape is still free, and two numbers tell it: so all shapes together form a surface, this egg. Slide the {green|light} along it, and the grain beside it changes its shape while its faces keep their areas.
 
-    Height on the egg is the square of the volume, upwards for one handedness and downwards for the other. Quantum theory allows only the {gold|gold rings}. The {green|light} is a quantum state and shows how likely each shape is; no state is much sharper. Make the _volume_ sharp, and the light runs round a ring. Make _angles_ sharp, {red|the first} in one state and {violet|the second} in another, and you see two belts: no state has both angles, because they do not commute.
+    Height on the egg is the square of the volume, upwards for one handedness and downwards for the other. Quantum theory allows only the {gold|gold rings}. The {green|light} is a quantum state and shows how likely each shape is; no state is much sharper. Make the _volume_ sharp, and the light runs round a ring. Make _angles_ sharp, {red|the first} in one state and {violet|the second} in another, and you see two belts: no state has both angles sharp, for they do not commute.
 
     In the shadow of the egg lies a {blue|sea}. The sparks on it are the **6j symbols** $\{j_1\,j_2\,\red{k};\,j_3\,j_4\,\violet{l}\}$, the overlaps of the two kinds of state, and the thread hangs from the crossing of two belts to their number. At the shore the tetrahedra are flat, and there the waves break. In three dimensions these numbers are quantum gravity: the phase of each wave is Einstein's action, in the form that Regge gave it, of a tetrahedron with the six spins as edges. Hold C to put the formula of Ponzano and Regge in the place of the numbers.
 
-    With a _cosmological constant_ the grain bends, into a sphere above the shore and into hyperbolic space below it [1506.03053], and the sea holds the 6j symbols of a quantum group. Near the shore no such grain closes. How to quantise curved grains, and how to glue them into a spacetime, is worked out now [2407.03242], [2504.06427].
+    With a _cosmological constant_ the grain bends, into a sphere above the shore and into hyperbolic space below it [1506.03053], and the sea holds the 6j symbols of a quantum group. Near the shore no such grain closes, and the larger the constant, the wider this gap: at the greatest, most of the egg has no grain. How to quantise curved grains, and how to glue them into a spacetime, is worked out now [2407.03242], [2504.06427].
   `,
   controls,
   scenes: {
@@ -97,7 +97,7 @@ The tetrahedron beside the egg has a crisp shape, and no quantum state has one: 
   claims: [
     claim(
       md`
-All shapes of a tetrahedron with four given areas form a sphere with an area of its own: $2\pi$ for each quantum state
+All shapes of a tetrahedron with four given areas form a sphere with an area of its own: $2\pi$ for each quantum state, if the faces have the areas $j+\tfrac12$
       `,
       'theorem',
       md`
@@ -106,7 +106,7 @@ Kapovich and Millson 1996, [doi:10.4310/jdg/1214459218](https://doi.org/10.4310/
     ),
     claim(
       md`
-The egg is a cubic surface, and with a cosmological constant the cubic of Fricke, which holds all flat connections on a sphere with four holes
+The egg is a cubic surface, and with a cosmological constant the cubic of Fricke, which holds all flat connections on a sphere with four holes whose turns round the holes are given; the egg is its part for rotations
       `,
       'theorem',
       md`
@@ -151,7 +151,7 @@ Roberts, [math-ph/9812013]; Taylor and Woodward, [math/0305113]
     ),
     claim(
       md`
-Four rotations that make no rotation together are those around the faces of one curved tetrahedron, once the paths around the faces are chosen: with other paths spherical and hyperbolic change places
+Four rotations that make no rotation together are, but for degenerate cases, those around the faces of one curved tetrahedron, once the paths around the faces and its handedness are chosen. It may have to run through infinity into a second sheet, or have the rest of a great sphere for a face: those we do not draw. With other paths spherical and hyperbolic change places
       `,
       'theorem',
       md`
@@ -198,7 +198,7 @@ Racah's sum in whole numbers, [doi:10.1103/PhysRev.62.438](https://doi.org/10.11
       `,
     ),
     oracle(
-      'A symbol of the quantum group at r = 30: k = 2, l = 11, spins 6, 6, 6, 7',
+      'The overlap of two sharp angles for the quantum group at r = 30, √([2k+1][2l+1]) times its 6j symbol: k = 2, l = 11, spins 6, 6, 6, 7',
       () => sixJs([6, 6, 6, 7], 30).all[10 * 12 + 1],
       0.357852269774526,
       1e-14,
