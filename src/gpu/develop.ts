@@ -46,6 +46,7 @@ export class Developer {
     });
     this.shrink = new Pass(glow, uniforms(false));
     this.grow = new Pass(glow, uniforms(true), true);
+    this.grow.weight = 0.5;
     this.last = new Pass(develop, {
       mean: { value: null },
       glow: { value: this.levels[0].texture },

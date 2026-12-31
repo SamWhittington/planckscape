@@ -1,15 +1,15 @@
 import {
   BufferGeometry,
   Camera,
+  ConstantAlphaFactor,
   CustomBlending,
   Float32BufferAttribute,
   GLSL3,
   Mesh,
   NoBlending,
-  OneMinusSrcAlphaFactor,
+  OneMinusConstantAlphaFactor,
   RawShaderMaterial,
   Scene,
-  SrcAlphaFactor,
   type IUniform,
   type WebGLRenderer,
   type WebGLRenderTarget,
@@ -23,7 +23,10 @@ const TRIANGLE = new BufferGeometry().setAttribute(
 );
 const vertexShader = 'in vec3 position; void main() { gl_Position = vec4(position, 1.0); }';
 
-/** A fragment shader run on every pixel of a target. With `blend` its alpha is the weight. */
+/**
+ * A fragment shader run on every pixel of a target. With `mean` the target keeps a mean, in which what
+ * is drawn has the share `weight`.
+ */
 export class Pass<U extends Record<string, IUniform> = Record<string, IUniform>> {
   private readonly material: RawShaderMaterial;
   private readonly scene = new Scene();
@@ -31,7 +34,7 @@ export class Pass<U extends Record<string, IUniform> = Record<string, IUniform>>
   constructor(
     fragmentShader: string,
     readonly uniforms: U,
-    blend = false,
+    mean = false,
   ) {
     this.material = new RawShaderMaterial({
       glslVersion: GLSL3,
@@ -40,13 +43,17 @@ export class Pass<U extends Record<string, IUniform> = Record<string, IUniform>>
       uniforms,
       depthTest: false,
       depthWrite: false,
-      blending: blend ? CustomBlending : NoBlending,
-      blendSrc: SrcAlphaFactor,
-      blendDst: OneMinusSrcAlphaFactor,
+      blending: mean ? CustomBlending : NoBlending,
+      blendSrc: ConstantAlphaFactor,
+      blendDst: OneMinusConstantAlphaFactor,
     });
     const mesh = new Mesh(TRIANGLE, this.material);
     mesh.frustumCulled = false;
     this.scene.add(mesh);
+  }
+
+  set weight(share: number) {
+    this.material.blendAlpha = share;
   }
 
   draw(renderer: WebGLRenderer, target: WebGLRenderTarget | null): void {

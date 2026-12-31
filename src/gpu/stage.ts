@@ -94,7 +94,7 @@ export class Stage {
       depthBuffer: false,
       minFilter: LinearFilter,
     });
-    this.add = new Pass(add, { sampled: { value: null }, weight: { value: 1 } }, true);
+    this.add = new Pass(add, { sampled: { value: null } }, true);
     this.developer = new Developer(this.renderer);
     canvas.style.cssText = 'display: block; touch-action: none';
     host.appendChild(canvas);
@@ -252,7 +252,7 @@ export class Stage {
     renderer.clear();
     this.picture!.draw(frame);
     this.add.uniforms.sampled.value = sampled.texture;
-    this.add.uniforms.weight.value = weight;
+    this.add.weight = weight;
     this.add.draw(renderer, mean);
     this.samples++;
     return frame;

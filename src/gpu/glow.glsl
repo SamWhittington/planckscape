@@ -12,5 +12,5 @@ void main() {
     ? (at(uv + vec2(-2, 0) * d) + at(uv + vec2(2, 0) * d) + at(uv + vec2(0, 2) * d) + at(uv + vec2(0, -2) * d)
       + 2.0 * (at(uv + d) + at(uv - d) + at(uv + vec2(d.x, -d.y)) + at(uv + vec2(-d.x, d.y)))) / 12.0
     : (4.0 * at(uv) + at(uv + 2.0 * d) + at(uv - 2.0 * d) + at(uv + vec2(2.0 * d.x, -2.0 * d.y)) + at(uv + vec2(-2.0 * d.x, 2.0 * d.y))) / 8.0;
-  colour = vec4(c, 0.5);
+  colour = vec4(c, 1);
 }
