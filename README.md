@@ -52,6 +52,8 @@ _Topology_
 
 _Holography_
 
+- **The holographic camera.** A globe carries the ripples of a quantum system. Hold a lens to it, and the ring of light
+  round a black hole appears inside.
 - **Entanglement films.** Lay regions on a table, and films of least area rise over them into hyperbolic space. Near enough,
   they snap into one; threads of light can prove one the least.
 - **Space from chords.** Hundreds of chords thrown into a disc: those between two points are a distance.
@@ -66,8 +68,6 @@ _Chance and the beginning_
 - **The necklace.** A universe of tetrahedra fluctuates, and falls apart into loose beads as gravity weakens.
 - **Atoms of spacetime.** A lattice of events betrays who is at rest, a random cloud does not; and random orders that
   freeze.
-
-More are being built.
 
 ## How it is made
 
