@@ -1,0 +1,8 @@
+import type { Card } from '../../app/view';
+
+export default {
+  order: 8,
+  wing: 'strings',
+  name: 'Twenty-four branes',
+  line: 'Type IIB strings on a sphere need exactly 24 seven-branes. Drag them, and the sphere takes its true shape; brought together it is a cube.',
+} satisfies Card;
