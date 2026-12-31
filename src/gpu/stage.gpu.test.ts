@@ -75,6 +75,25 @@ test('a picture comes to rest, and time moves it on', async () => {
   await expect.poll(() => stage.canvas.hasAttribute('data-still'), { timeout: 3000 }).toBe(true);
 });
 
+test('what a person has set going runs also while all else is paused', async () => {
+  const more = { step: () => true, urged: true };
+  await start(picture('colour = vec4(1.);', more));
+  stage.playing = false;
+  const before = stage.time;
+  await expect.poll(() => stage.time).toBeGreaterThan(before + 0.1);
+});
+
+test('a picture that waits for numbers is not at rest', async () => {
+  let busy = true;
+  const make = picture('colour = vec4(1.);');
+  await start((s) => Object.defineProperty(make(s), 'busy', { get: () => busy }));
+  await new Promise((r) => setTimeout(r, 1500));
+  expect(stage.canvas.hasAttribute('data-still')).toBe(false);
+  busy = false;
+  stage.invalidate();
+  await expect.poll(() => stage.canvas.hasAttribute('data-still'), { timeout: 3000 }).toBe(true);
+});
+
 test('fifty pictures leave nothing behind', async () => {
   await start(picture('colour = vec4(1.);'));
   stage.settle(1);

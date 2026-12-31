@@ -61,9 +61,10 @@ export default function Gallery({
       <footer>
         By Sam Whittington. Free software (AGPL-3.0):{' '}
         <a href="https://github.com/SamWhittington/planckscape">source</a>. Sister of the{' '}
-        <a href="https://samwhittington.github.io/km-atlas/">Kac-Moody Atlas</a>. The sky: Milky Way
-        by <a href="https://www.eso.org/public/images/eso0932a/">ESO/S. Brunier</a> (CC BY 4.0),
-        stars of the Yale Bright Star Catalogue.
+        <a href="https://samwhittington.github.io/Extended-Kac-Moody-Atlas/">Kac-Moody Atlas</a>.
+        The sky: Milky Way by{' '}
+        <a href="https://www.eso.org/public/images/eso0932a/">ESO/S. Brunier</a> (CC BY 4.0), stars
+        of the Yale Bright Star Catalogue.
       </footer>
     </dialog>
   );

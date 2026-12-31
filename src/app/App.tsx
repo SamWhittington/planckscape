@@ -104,7 +104,8 @@ export function App() {
       show.current?.stage.cover(covered, Math.min(below, window.innerHeight * 0.55));
     };
     place();
-    const watch = new ResizeObserver(place);
+    // In the next frame: a layout that changes while it is being observed makes WebKit complain.
+    const watch = new ResizeObserver(() => requestAnimationFrame(place));
     if (panel.current) watch.observe(panel.current);
     window.addEventListener('resize', place);
     return () => {

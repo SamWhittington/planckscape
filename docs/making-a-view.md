@@ -64,6 +64,8 @@ halo and curve: `light` for glowing things, `paint` for bodies, `data` where col
   turns. `Eye.nearest`, `Eye.project` and `Eye.onto` find and move things in space. `tap(at)` is a touch without a move.
 - State lives in the store. `store.set({…})` from the picture, and `set(state, changed)` comes back. Never keep a second copy.
 - Dispose of every texture, pass, geometry and worker in `dispose()`.
+- While a worker computes, `get busy()` is true: only then does the picture not count as at rest.
+- What a button sets going runs also for those who have switched motion off: `get urged()` is true meanwhile.
 
 ## Texts
 

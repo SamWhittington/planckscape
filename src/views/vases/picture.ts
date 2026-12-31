@@ -169,6 +169,9 @@ export default function vases(stage: Stage, store: Store<S>): ViewPicture<S> {
       eye.turn([s.camera[0], s.camera[1], s.camera[2] * size()]);
       if ([...changed].some((k) => k !== 'camera')) form();
     },
+    get busy() {
+      return work.busy;
+    },
     draw: (frame) => bodies.draw(frame),
     grab(at) {
       const bead = new Vector3(0, 0, closed?.z ?? s.height);

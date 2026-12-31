@@ -30,6 +30,10 @@ export interface Picture {
   bodies?: boolean;
   /** Time goes on by dt seconds. True while something moves of itself. */
   step?(dt: number): boolean;
+  /** Something that a person has set going: it runs also while all other motion is paused. */
+  readonly urged?: boolean;
+  /** Numbers are still to come, and with them another picture. */
+  readonly busy?: boolean;
   draw(frame: Frame): void;
   dispose(): void;
 }
@@ -199,7 +203,7 @@ export class Stage {
     this.last = now;
     const { pace, changed } = this;
     this.changed = false;
-    const moves = this.running && Boolean(this.picture.step?.(dt));
+    const moves = (this.running || this.picture.urged) && Boolean(this.picture.step?.(dt));
     if (moves) this.time += dt;
     if (changed || moves) {
       if (!pace.calibrated) pace.calibrate(this.software ? this.probe() : 0);
@@ -229,7 +233,7 @@ export class Stage {
     this.sample(1 / (this.samples + 1));
     if (this.samples >= Math.min(FEW, enough)) this.develop();
     if (this.samples < enough) this.request = requestAnimationFrame(this.refine);
-    else this.canvas.toggleAttribute('data-still', true);
+    else this.canvas.toggleAttribute('data-still', !this.picture?.busy);
   };
 
   /** Adds one sample to the mean, with this weight. */
