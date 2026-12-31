@@ -86,7 +86,7 @@ export function penrose(space: Space, time: number): Figure | null {
     words: [
       { at: [108, 30], text: 'this side' },
       { at: [108, 138], text: 'the other' },
-      { at: [84, 84], text: 'not known', colour: '#ff8a70' },
+      { at: [84, 84], text: 'left open', colour: '#ff8a70' },
       { at: [16, 20], text: 'star', colour: '#e9c46a' },
     ],
   };
