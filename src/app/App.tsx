@@ -9,13 +9,15 @@ import {
 } from 'react';
 import { fromAddress, readState, toAddress } from './address';
 import { ATLAS, entry, type Entry } from './atlas';
-import Inset from './Inset';
 import { Panel } from './Panel';
 import { Show, type Report } from './show';
 import { Store } from './store';
 import type { Controls, StateOf, View } from './view';
 
 const Gallery = lazy(() => import('./Gallery'));
+const Inset = lazy(() => import('./Inset'));
+// Even if the optional poster cannot load, keep the explanation of what went wrong.
+const Poster = lazy(() => import('./Poster').catch(() => ({ default: () => null })));
 
 interface Open {
   card: Entry;
@@ -185,7 +187,11 @@ export function App() {
 
   const compare = open?.view.compare;
   const narrow = useSyncExternalStore(onWidth, () => NARROW.matches);
-  const drawing = report.figure && <Inset figure={report.figure} />;
+  const drawing = report.figure && (
+    <Suspense>
+      <Inset figure={report.figure} />
+    </Suspense>
+  );
   return (
     <div className="app" data-bare={bare} data-folded={folded}>
       <main ref={host} className="stage" />
@@ -284,7 +290,11 @@ function Trouble({ what, card }: { what: string; card?: Entry }) {
   };
   return (
     <div className="trouble" role="alert">
-      {card?.poster && <img src={card.poster} alt="" />}
+      {card && (
+        <Suspense>
+          <Poster id={card.id} />
+        </Suspense>
+      )}
       <p>{words[what] ?? 'This view could not be drawn. Loading the page again may help.'}</p>
       {!words[what] && <pre>{what}</pre>}
     </div>
