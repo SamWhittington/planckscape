@@ -58,11 +58,11 @@ Hyperbolic space is a stage on which the surface can be shown without distortion
   about: md`
     A random surface cannot be drawn on paper without bending or stretching it. This one can be shown as it is. It is the skin of a **cut stone**, and by a theorem of Rivin there is no other convex stone with the same skin [math/0005234].
 
-    The surface is a sphere, curved everywhere like a saddle, that runs out to infinity at each {gold|corner}. Every facet is the same triangle: its corners are infinitely far away, and yet its area is just $\pi$. The {gold|golden circles} are all of one size. They look small where hyperbolic space is far from the middle. Where two of them do not touch at an edge, the triangles are glued with a shift, and **these shifts are all that there is** to the shape of the surface.
+    The surface is a sphere, curved everywhere like a saddle, that runs out to infinity at each {gold|corner}. Every facet is the same triangle: its corners are infinitely far away, and yet its area is just $\pi$. The {gold|golden circles} are all of one size. They look small where hyperbolic space is far from the middle. Where two of them do not touch at an edge, the triangles are glued with a shift, and **these shifts are all that there is** to the shape of the surface, once it is known which triangles are neighbours.
 
     **Drag a corner**, and you move through the space of all such shapes. _Let it grow_ cuts one corner after another. Turn the stone and come closer: you travel through hyperbolic space, and crowds of tiny facets open up into large ones.
 
-    Which shape comes up is left to chance, by the measure of Weil and Petersson. It is the one over which **quantum gravity in two dimensions** integrates, in the model of Jackiw and Teitelboim [1903.11115]. Budd and Curien found in 2025 that this measure is as simple as can be: cut the surface open along all places that have two shortest ways to one corner, and what falls out is a tree with angles, all equally likely [2508.18792]. So we can draw a surface exactly. Then a convex problem has to be solved to find its stone, and the reading _Solver misses by_ says how well that went.
+    Which shape comes up is left to chance, by the measure of Weil and Petersson. It is the one over which **quantum gravity in two dimensions** integrates, in the model of Jackiw and Teitelboim [1903.11115]. Budd and Curien found in 2025 that this measure is as simple as can be: the places that have two shortest ways to one corner form a tree with angles, and all angles that are allowed are equally likely [2508.18792]. So we can draw a surface exactly. Then a convex problem has to be solved to find its stone, and the reading _Solver misses by_ says how well that went.
 
     In the same work they proved what the surface becomes when its corners are many: seen from far away it is the **Brownian sphere**, the same random space that comes out of gravity without matter in the neighbouring view.
   `,
@@ -129,7 +129,7 @@ Budd and Curien [2508.18792], Theorem 3
     ),
     claim(
       md`
-With distances divided by $n^{1/4}$, the surface with $n$ cusps becomes the Brownian sphere
+With distances divided by $n^{1/4}$ and the cusps cut off, the surface with $n$ cusps becomes the Brownian sphere, up to a fixed scale
       `,
       'theorem',
       md`
@@ -145,7 +145,7 @@ Saad, Shenker and Stanford [1903.11115]
     ),
     claim(
       md`
-With up to 200 corners the solver always came to an end. Its median error in a shift is below $10^{-8}$; but with 100 corners or more, about one throw in twenty misses by $10^{-4}$ or worse, because corners crowd so closely that 64 bits hardly tell them apart
+With up to 200 corners the solver always came to an end. Its median error in a shift is below $10^{-8}$; but with 100 corners or more, about one throw in twenty misses by $10^{-4}$ or worse, because corners crowd so closely that 64 bits hardly tell them apart. About one in a hundred is off by a tenth or more: then the stone is not that surface
       `,
       'numerical',
       'Counted here over 9 692 throws with 5 to 200 corners, 2026; the reading shows the error of each',
@@ -160,7 +160,7 @@ With up to 200 corners the solver always came to an end. Its median error in a s
       'Milnor 1982: eight times Lobachevsky’s function of 45°',
     ),
     oracle(
-      'Volume of the regular icosahedron',
+      'Volume of the regular icosahedron with corners at infinity',
       () => volumeOf(ICOSAHEDRON.flat()),
       13.529628198,
       1e-6,
