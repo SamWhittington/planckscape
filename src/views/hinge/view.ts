@@ -49,9 +49,9 @@ The body has four dimensions; you see its shadow in three, laid out flat, with i
 
     What is porcelain is given, the boundary. What is gold is summed over. The area of the hinge is a hidden spin $b$, and each value of it adds one term to the amplitude: a {gold|bar}, up or down. The thick bar at the end is their sum. The {white|bead} marks the value that geometry expects.
 
-    With three atoms and a flat boundary, much is left over. Bend, and the bars cancel ever better, though none of them gets small. The small drawing says why: the bars are the Fourier components of a wave, and their sum is its height where one comes back unturned from a way round the hinge. Bending moves the wave away from there.
+    With three atoms, spin 14 and a flat boundary, 40 % is left over. Bend far, and the bars cancel almost completely, though none of them gets small. (For small spins it is not yet so: try spin 2.) The small drawing says why: the bars are the Fourier components of a wave, and their sum is its height where one comes back unturned from a way round the hinge. Bending moves the wave away from there.
 
-    That is as it should be in this theory, which knows only flat space. But the leading models of quantum gravity sum over the same hidden spin. Whether they too suppress curvature is their **flatness problem**. Some find curved space where the angles are small [2004.07013], [2110.10670]; some say that a condition is missing [2609.37179]; a recent calculation finds the action of Regge with corrections in the angle [2611.25033].
+    That is as it should be in this theory, which knows only flat space. But the leading models of quantum gravity sum over the same hidden spin. Whether they too suppress curvature is their **flatness problem**. Some find curved space where the angles, or a parameter of the model, are small [2004.07013], [2110.10670]; some say that a condition is missing [2609.37179]; a recent calculation finds the action of Regge with corrections in the angle [2611.25033].
 
     Take _four atoms_, and nothing cancels, however much you bend: all bars point the same way. An amplitude counts each atom also turned inside out, and two forward and two backward are flat again. This is the other old trouble of these models [2601.23162].
   `,
@@ -68,7 +68,7 @@ The body has four dimensions; you see its shadow in three, laid out flat, with i
   claims: [
     claim(
       md`
-The amplitude of a 4-simplex with a sharp boundary oscillates, for large spins, with the action of Regge: a cosine, one half for each orientation
+The amplitude of a 4-simplex with a sharp boundary that fits a Euclidean 4-simplex oscillates, for large spins, with the action of Regge: a cosine, up to a fixed phase, one half for each orientation
       `,
       'theorem',
       md`
@@ -81,7 +81,7 @@ The sum over the spin of the hinge sets the holonomy round it to one, whatever t
       `,
       'exact',
       md`
-The same definition of the amplitude [0912.4907]; the set-up with a common triangle is that of [2611.38304]
+The same definition of the amplitude [0912.4907]; the set-up with a common triangle is that of [2611.38304], for odd numbers of atoms
       `,
     ),
     claim(
