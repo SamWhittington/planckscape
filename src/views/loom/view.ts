@@ -101,16 +101,16 @@ export default view({
 The numbers are theorems of mathematics. As gravity these are cousins of the real problem: in two dimensions Einstein's equations say nothing, and what is left is to sum over the shapes of space. That such a sum is an average over many quantum theories is proved for the simplest of these models. For Jackiw-Teitelboim gravity it holds order by order in the number of handles, and what completes the sum is not unique.
   `,
   cheats: md`
-**The shape in space is only a carrier.** No closed surface of constant negative curvature fits smoothly into flat space, so the lengths and angles that you see are not those of the hyperbolic surface. True is the pattern painted on it: which seams and altitudes there are, in which proportions their feet divide each cuff, and by how much the feet on both sides are twisted. A longer cuff is drawn thicker, but not in proportion, and where a handle passes over another means nothing. Three of the theories do not look at lengths at all.
+**The shape in space is only a carrier.** No closed surface of constant negative curvature fits smoothly into flat space of three dimensions, so the lengths and angles that you see are not those of the hyperbolic surface. True is the pattern painted on it: which seams and altitudes there are, in which proportions their feet divide each cuff, and by how much the feet on both sides are twisted. A longer cuff is drawn thicker, but not in proportion, and where a handle passes over another means nothing. Three of the theories do not look at lengths at all.
   `,
   about: md`
     Every compact orientable surface, except the sphere, disc, annulus and torus, can be cut into pairs of pants, and most in many ways. Pull an {gold|open cuff} to another one, and they are sewn together. Touch a {gold|ring}, and it opens; drag the ring sideways, and you twist it. **The number below** is what a theory says of the surface. _Cut it another way_ and the number stays, for it belongs to the surface and not to the cuts.
 
     _Blocks_ are the states of $SU(2)$ Chern-Simons theory, two copies of which have the equations of Euclidean gravity in three dimensions with a positive $\Lambda$: each cuff carries a spin, and each pair of pants allows some triples. _Group_ counts the ways to give each closed path an element of a finite group, so that paths in turn multiply. With $D_4$ and $Q_8$ you get the same numbers on every surface, though the groups differ.
 
-    _Universes_ is the model of Marolf and Maxfield. A surface is a history of small universes that part and join, and each handle costs a factor $e^{-2S_0}$. The sum over **all surfaces** with $n$ ends is the mean of $d^n$, as if one had drawn a theory with $d$ states by lot. No surface knows of $d$, and yet it comes out a whole number [2002.08950].
+    _Universes_ is the model of Marolf and Maxfield. A surface is a history of small universes that part and join, and each handle costs a factor $e^{-2S_0}$. The sum over **all surfaces** with $n$ ends, divided by that over closed ones, is the mean of $d^n$, as if one had drawn a theory with $d$ states by lot. No surface knows of $d$, and yet it comes out a whole number [2002.08950].
 
-    _Gravity_ gives the volume of all hyperbolic shapes that the surface can have: every length and every twist of every cuff. This is the path integral of Jackiw-Teitelboim gravity, which describes charged black holes close to zero temperature [1903.11115]. Mirzakhani found how to compute it by taking off one pair of pants after another. Here a new cut keeps the shape: the new cuff gets the length and the twist that it has on the same hyperbolic surface.
+    _Gravity_ gives the volume of all hyperbolic shapes that the surface can have: every length and every twist of every cuff, but each shape counted once, though infinitely many lengths and twists describe it. This is the heart of the path integral of Jackiw-Teitelboim gravity [1903.11115], which describes charged black holes close to zero temperature [2412.09537]. Mirzakhani found how to compute it by taking off one pair of pants after another. Here a new cut keeps the shape: the new cuff gets the length and the twist that it has on the same hyperbolic surface.
 
     What a sum over shapes of space averages over is an open question in higher dimensions; for three see [2601.07906].
   `,
@@ -173,7 +173,7 @@ The number of labellings that the pants allow does not depend on how the surface
       `,
       'theorem',
       md`
-Verlinde 1988, [doi:10.1016/0550-3213(88)90603-7](<https://doi.org/10.1016/0550-3213(88)90603-7>); here both are computed
+Conjectured by Verlinde 1988, [doi:10.1016/0550-3213(88)90603-7](<https://doi.org/10.1016/0550-3213(88)90603-7>), and proved since, see Beauville [alg-geom/9405001]; here both are computed
       `,
     ),
     claim(
@@ -187,7 +187,7 @@ Mednykh's formula, proved by cutting: [math/0703073]
     ),
     claim(
       md`
-All surfaces with $n$ ends together weigh as much as the mean of $d^n$, where $d$ is drawn after Poisson with the mean $\lambda=e^{2S_0}/(1-e^{-2S_0})$
+All surfaces with $n$ ends together, divided by all closed ones, weigh as much as the mean of $d^n$, where $d$ is drawn after Poisson with the mean $\lambda=e^{2S_0}/(1-e^{-2S_0})$
       `,
       'theorem',
       md`
@@ -196,7 +196,7 @@ Marolf and Maxfield [2002.08950], eqs. 3.9 to 3.19, with their choice $S_\partia
     ),
     claim(
       md`
-The lengths and twists of the cuffs are coordinates for all hyperbolic shapes, and the volume $\prod d\ell\,d\tau$ is the same for every way to cut
+The lengths and twists of the cuffs describe every hyperbolic shape, each many times over, and the volume $\prod d\ell\,d\tau$, with the twist $\tau$ as a length along the cuff, is the same for every way to cut
       `,
       'theorem',
       md`
@@ -209,7 +209,7 @@ Mirzakhani's recursion gives these volumes. Tori with one end and closed surface
       `,
       'theorem',
       md`
-Mirzakhani 2006, [doi:10.1007/s00222-006-0013-2](https://doi.org/10.1007/s00222-006-0013-2); the half: [1903.11115], after eq. 59
+Mirzakhani 2006, [doi:10.1007/s00222-006-0013-2](https://doi.org/10.1007/s00222-006-0013-2); the half: [1903.11115], after eq. 59, for the torus; for genus 2 by the symmetry that turns every such surface over
       `,
     ),
     claim(
