@@ -47,6 +47,8 @@ _Chance and the beginning_
 
 - **The rope.** The birth of the universe as one integral over a landscape. Its path slides, falls apart and hangs over
   passes, and its value does not change.
+- **Atoms of spacetime.** A lattice of events betrays who is at rest, a random cloud does not; and random orders that
+  freeze.
 
 More are being built.
 
