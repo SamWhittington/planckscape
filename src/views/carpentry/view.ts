@@ -25,12 +25,12 @@ export const controls = {
   ),
 };
 const plain = { camera: controls.camera.value, moment: 0.62, early: 1.6, kick: 0.5 } as const;
-/** The threshold, found by trying, for ends very far out. */
-const threshold = (K: number): number => {
+/** The threshold, found by trying. */
+const threshold = (K: number, C = 1e4): number => {
   let [a, b] = [0, 12];
   for (let i = 0; i < 50; i++) {
     const m = (a + b) / 2;
-    if (arrival(-angleOf(m), 1e4, K) === null) a = m;
+    if (arrival(-angleOf(m, C), C, K) === null) a = m;
     else b = m;
   }
   return a;
@@ -43,16 +43,16 @@ export default view({
 Gravity in two dimensions after Jackiw and Teitelboim: no waves, and all of its dynamics is in the motion of the ends. It describes black holes near the greatest charge, close to their throat, and at low energies the quantum system of Sachdev, Ye and Kitaev. No experiment has made a wormhole; one that was announced as such in 2022 is disputed.
   `,
   cheats: md`
-Space has one dimension here. The ends are cut where the glass has a finite width; the wormhole's own lie infinitely far out, and their message would have a little more time. The message is so light that it moves nothing; a heavy one pushes its end away and closes the way again. What happens at the top, beyond the ends of time, is left away.
+Space has one dimension here. The ends are cut where the glass has a finite width; the wormhole's own lie infinitely far out, and there a message must be sent earlier, by 0.42 β/2π. On the hyperboloid time would come back to its beginning; true anti-de Sitter space is wound round it without end. The message is so light that it moves nothing; a heavy one pushes its end away and closes the way again. What happens at the top, beyond the ends of time, is left away.
   `,
   about: md`
-    Two-dimensional gravity can be made **as woodwork**. Its empty space, anti-de Sitter space, is a hyperboloid: time goes round it, space from side to side. The light rays in it are the straight lines that lie on this surface, the {blue|rulings}. Two planes cut it, and what is left between the {gold|golden edges} is a wormhole that joins two black holes, each with its own clock. The four brighter rulings are its horizons.
+    Two-dimensional gravity can be made **as woodwork**. Its empty space, anti-de Sitter space, is a hyperboloid: time goes round it, space from side to side. The light rays in it are the straight lines that lie on this surface, the {blue|rulings}. A plane cuts it in two {gold|golden edges}, and what is left between them is a wormhole that joins two black holes, each with its own clock. The two brighter rulings that cross in the middle are its horizons.
 
-    Send a {white|message} from the right end: it follows a ruling. Without a kick it always comes too late. The other end has already run out to infinity, and the message falls in. As long as energy is positive, no wormhole of this kind can be crossed.
+    Send a {white|message} from the right end: it follows a ruling. Without a kick it always comes too late. The other end has already run out to infinity, and the message falls in. As long as the energy that light meets on its way is not negative on the whole, no wormhole of this kind can be crossed.
 
-    Now **link** the two ends for a moment, as quantum mechanics allows. That sends {red|negative energy} inwards from both sides, and the planes are turned: the cut has a crease. The ends live a little longer, and a message that was sent early enough comes out on the other side. It never passed through the space between the two black holes. For whoever sees only the two quantum systems, a state was teleported [1608.05687], [1704.05333].
+    Now **link** the two ends for a moment, as quantum mechanics allows. That sends {red|negative energy} inwards from both sides, and from then on another, turned plane does the cutting: the edges have a crease. The ends live a little longer. Each horizon parts in two, and whatever runs in the strip between them comes out on the other side, as a message does that was sent early enough. It never passed through the space between the two black holes. For whoever sees only the two quantum systems, a state was teleported [1608.05687], [1704.05333].
 
-    How much can pass before the wormhole closes under the weight of the messages is being worked out now [2606.12528].
+    How much can pass before the wormhole closes under the weight of the messages is limited [1704.05333]. What passes best through a wormhole in four dimensions is being worked out now [2606.12528].
   `,
   controls,
   actions: { play: ['Send it', 'From the beginning of time to its end'] },
@@ -69,7 +69,7 @@ The light rays of two-dimensional anti-de Sitter space are the straight lines on
       `,
       'theorem',
       md`
-[1704.05333], section 4
+A quadric with two families of rulings; worked out here for the space of [1704.05333]
       `,
     ),
     claim(
@@ -78,7 +78,7 @@ The ends of the wormhole are plane cuts; a kick turns the plane
       `,
       'exact',
       md`
-Maldacena, Stanford and Yang [1704.05333], section 4
+Maldacena, Stanford and Yang [1704.05333], section 3, eqs. 3.31 to 3.35
       `,
     ),
     claim(
@@ -119,6 +119,13 @@ Jafferis and others, [doi:10.1038/s41586-022-05424-3](https://doi.org/10.1038/s4
     ),
     oracle('The same for 0.1', () => threshold(0.1), 2.994798, 5e-4, 'the same'),
     oracle(
+      'For 0.5 and the edges as they are drawn',
+      () => threshold(0.5, 2.5),
+      0.941503,
+      1e-5,
+      'the same',
+    ),
+    oracle(
       'The same for 0.3, for ends infinitely far out',
       () => latest(0.3),
       1.88958,
@@ -129,7 +136,7 @@ $-\ln\tan(K/2)$
     ),
     oracle(
       'Without a kick nothing passes, however early',
-      () => Number(arrival(-angleOf(9), 1e4, 0) !== null),
+      () => Number(arrival(-angleOf(9, 1e4), 1e4, 0) !== null),
       0,
       0.5,
       md`

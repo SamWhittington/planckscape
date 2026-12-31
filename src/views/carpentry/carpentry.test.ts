@@ -31,24 +31,37 @@ test('the ends are where the planes cut, and do not jump at the kick', () => {
 
 test('nothing passes the wormhole without a kick, or with one that repels', () => {
   for (const K of [0, -0.1, -0.4])
-    for (const t of [0.1, 1, 3, 8]) expect(arrival(-angleOf(t), 50, K)).toBeNull();
+    for (const t of [0.1, 1, 3, 8]) expect(arrival(-angleOf(t, 50), 50, K)).toBeNull();
 });
 
-test('with a kick a message passes if it is sent early enough: the threshold for ends far out', () => {
-  // From a separate program that follows rays between the planes: 4.605137, 2.994898, 1.889580.
-  for (const [K, t] of [
-    [0.02, 4.605137],
-    [0.1, 2.994898],
-    [0.3, 1.88958],
+test('with a kick a message passes if it is sent early enough', () => {
+  // From separate programs that follow rays between the planes.
+  for (const [K, C, t] of [
+    [0.02, 1e4, 4.605037],
+    [0.1, 1e4, 2.994798],
+    [0.3, 1e4, 1.88948],
+    [0.3, 2.5, 1.465931],
+    [0.5, 2.5, 0.941503],
+    [0.5, 1.5, 0.560433],
   ]) {
-    expect(latest(K)).toBeCloseTo(t, 6);
+    expect(latest(K, C)).toBeCloseTo(t, 5);
     let [a, b] = [0, 10];
     for (let i = 0; i < 50; i++) {
       const m = (a + b) / 2;
-      if (arrival(-angleOf(m), 1e4, K) === null) a = m;
+      if (arrival(-angleOf(m, C), C, K) === null) a = m;
       else b = m;
     }
-    expect(Math.abs(a - t)).toBeLessThan(2e-3);
+    expect(a).toBeCloseTo(t, 5);
+  }
+});
+
+test('the clock of an end is its proper time', () => {
+  // Steps of the clock against the length of the cut: sqrt(C^2 - 1) for each unit.
+  const C = 2.5;
+  const at = (t: number) => place(angleOf(t, C), end(angleOf(t, C), C, 0));
+  for (const t of [-1.7, -0.6, 0.4]) {
+    const d = at(t + 1e-4).map((x, i) => (x - at(t - 1e-4)[i]) / 2e-4);
+    expect(d[0] ** 2 + d[1] ** 2 - d[2] ** 2).toBeCloseTo(C * C - 1, 5);
   }
 });
 

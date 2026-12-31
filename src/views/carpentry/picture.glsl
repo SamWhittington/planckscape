@@ -34,14 +34,16 @@ vec4 pane(vec3 p, vec3 v, float t) {
   float hides = 0.;
   if (inside >= 0.) {
     float su = length(dT + dx), sv = length(dT - dx);
-    /* Rulings: light that runs to the left and to the right. The four from the middle are the horizons. */
+    /* Rulings: light that runs to the left and to the right. Through the middle go the horizons; a kick parts
+       each in two, and what runs between them comes through. */
     float rule = max(line(periodic(T + x, 8. / 3.14159265), su, .0035, pixel), line(periodic(T - x, 8. / 3.14159265), sv, .0035, pixel));
-    float wall = max(line(periodic(T + x, 1. / 3.14159265), su, .007, pixel), line(periodic(T - x, 1. / 3.14159265), sv, .007, pixel));
+    float wall = max(line(min(abs(T + x), abs(T + x - K)), su, .007, pixel), line(min(abs(T - x), abs(T - x - K)), sv, .007, pixel));
+    float open = step(0., min(T + x, K - T - x)) + step(0., min(T - x, K - T + x));
     vec3 r = reflect(v, n * -sign(dot(n, v)));
     float graze = pow(1. - facing, 4.);
     light = studio(r, .03) * (.045 + .5 * graze) + vec3(.004, .010, .022) * (1. + 5. * graze);
     hides = .16 + .5 * graze;
-    light += rule * vec3(.05, .15, .42) + wall * vec3(.35, .5, .9);
+    light += open * vec3(.05, .03, .004) + rule * vec3(.05, .15, .42) + wall * vec3(.35, .5, .9);
     /* The kick: light that leaves the ends at T = 0, red. */
     float e0 = end(0., C, 0.);
     if (abs(K) > 1e-4 && p.z >= -.02 && p.x > 0.) {

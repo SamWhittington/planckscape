@@ -36,7 +36,7 @@ export default function carpentry(stage: Stage, store: Store<S>): ViewPicture<S>
   let running = false;
   let own = false;
   let there: number | null = null;
-  const sent = () => -angleOf(s.early);
+  const sent = () => -angleOf(s.early, CUT);
   /** A place on the end at the right, as the eye sees space. */
   const at = (T: number): readonly [number, number, number] => {
     const [a, b, c] = place(T, end(T, CUT, s.kick));
@@ -80,7 +80,7 @@ export default function carpentry(stage: Stage, store: Store<S>): ViewPicture<S>
         let [best, least] = [s.early, Infinity];
         for (let i = 0; i <= 120; i++) {
           const early = 0.1 + (3.4 * i) / 120;
-          const { x, y } = eye.project(at(-angleOf(early)));
+          const { x, y } = eye.project(at(-angleOf(early, CUT)));
           const d = Math.hypot(x - to.x, y - to.y);
           if (d < least) [best, least] = [early, d];
         }
@@ -94,7 +94,7 @@ export default function carpentry(stage: Stage, store: Store<S>): ViewPicture<S>
       },
     },
     facts() {
-      const limit = latest(s.kick);
+      const limit = latest(s.kick, CUT);
       return [
         {
           name: 'The message',
@@ -109,7 +109,7 @@ export default function carpentry(stage: Stage, store: Store<S>): ViewPicture<S>
         {
           name: 'It takes at least',
           value: Number.isFinite(limit) ? `${sure(limit, 0.005)} β/2π` : 'it never passes',
-          hint: 'For ends that lie very far out: −ln tan(K/2)',
+          hint: '−ln tan(K/2) − arcoth 2.5 for the edges as they are drawn; without the last term for ends infinitely far out',
         },
         {
           name: 'The kick turns the cut by',

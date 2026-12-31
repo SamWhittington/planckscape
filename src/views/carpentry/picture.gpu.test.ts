@@ -6,6 +6,7 @@ import { onCard } from '../../gpu/compute';
 import { Eye } from '../../gpu/eye';
 import { end, kept, place } from './kernel';
 import source from './kernel.ts?glsl';
+import { angleOf } from './message';
 import carpentry, { CUT } from './picture';
 import { controls } from './view';
 
@@ -59,7 +60,7 @@ test('the place of sending is pulled along the end', async () => {
   const eye = new Eye(0.3, new Vector3(0, 0, 0.12));
   eye.turn(store.get().camera);
   const at = (t: number) => {
-    const T = -2 * Math.atan(Math.tanh(t / 2));
+    const T = -angleOf(t, CUT);
     const [a, b, c] = place(T, end(T, CUT, 0));
     return eye.project([a, c, b]) as never;
   };

@@ -1,6 +1,6 @@
 /**
  * Two-dimensional anti-de Sitter space as a hyperboloid, a^2 + b^2 - c^2 = 1, with a towards the eye, time b
- * upwards and space c to the right (Maldacena, Stanford and Yang 1704.05333, section 4). Its light rays are
+ * upwards and space c to the right (Maldacena, Stanford and Yang 1704.05333, section 3). Its light rays are
  * straight lines that lie on it. With the angles T (time) and x (space) its places are
  *
  *     a = cos T / cos x,   b = sin T / cos x,   c = tan x,
