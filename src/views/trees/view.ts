@@ -94,7 +94,7 @@ export default view({
 Gravity in two dimensions has no waves and no force, and we do not live in it. But here the sum over all shapes of space has been made rigorous, and the world sheet of a string is such a surface. Its matter enters only through one number, $c$.
   `,
   cheats: md`
-A finite number of squares stands for a limit, and the ball is only a map: in that limit its angles mean something, its size and curvature nothing. It is fixed by our choice that the edges have their mean in the middle. Of each tree 64 branches are drawn, and edges without current, which hang on the rest by one point, have no square. Colours, wires and the slight tilt of the tiles are ours.
+A finite number of squares stands for a limit, and the ball is only a map: in that limit its angles mean something, its size and curvature nothing. It is fixed by our choice that the edges have their mean in the middle. Of each tree 64 branches are drawn, and edges without current have no square: nearly all of them hang on the rest by one point, and a few join points of equal voltage. Colours, wires and the slight tilt of the tiles are ours.
   `,
   about: md`
     Take two random trees and zip them together along their outlines. What comes out is a **sphere**. Press _Sew it_ and watch: the {gold|golden tree} and the {white|silver tree} grow towards each other, and the seam between them fills the ball. The colours follow the seam, so that neighbours in colour were sewn at neighbouring times.
@@ -133,7 +133,7 @@ A finite number of squares stands for a limit, and the ball is only a map: in th
   claims: [
     claim(
       md`
-The wires of a flat network between two poles are squares that tile a cylinder without gap or overlap
+The wires of a network between two poles, drawn on the sphere without crossings, are squares that tile a cylinder without gap or overlap
       `,
       'theorem',
       md`
@@ -141,7 +141,7 @@ Brooks, Smith, Stone and Tutte 1940, [doi:10.1215/S0012-7094-40-00718-9](https:/
       `,
     ),
     claim(
-      'Two plane trees sewn along their outlines are a map on the sphere with a spanning tree, and each such map comes from one pair',
+      'Two plane trees and an order in which to sew their outlines give a map on the sphere with a root and a spanning tree, and each such map comes in exactly one way',
       'theorem',
       md`
 Mullin, Canad. J. Math. 19 (1967) 174; Bernardi [math/0612003]
@@ -153,7 +153,7 @@ Two continuous random trees, linked as here, sewn together are the sphere of Lio
       `,
       'theorem',
       md`
-Duplantier, Miller and Sheffield [1409.7055]
+Duplantier, Miller and Sheffield [1409.7055]; for finite spheres Miller and Sheffield [1506.03804]
       `,
     ),
     claim(
@@ -210,7 +210,7 @@ A metric exists for every matter below 1 [1905.00383], and shortest ways to a po
       'Duijvestijn 1978, side 112',
     ),
     oracle(
-      'Maps with four edges, counted by sewing all pairs of trees',
+      'Maps with four edges, counted by sewing all pairs of trees in all ways',
       () => rootedMaps(4),
       378,
       1e-9,
