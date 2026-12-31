@@ -2,13 +2,27 @@ import react from '@vitejs/plugin-react';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 import { shaders } from './src/kernel/plugin.ts';
+import { prose } from './src/kernel/prose.ts';
 import { CARD, firefoxHome } from './e2e/browsers.ts';
 
 export default defineConfig({
   base: './',
-  plugins: [shaders(), react()],
+  plugins: [shaders(), prose(), react()],
   worker: { format: 'es', plugins: () => [shaders()] },
-  build: { target: 'es2023', chunkSizeWarningLimit: 600 },
+  build: {
+    target: 'es2023',
+    manifest: true,
+    // What a view shares with the page has long been loaded: only its styles are fetched ahead.
+    modulePreload: {
+      resolveDependencies: (_, files, { hostType }) =>
+        hostType === 'html' ? files : files.filter((f) => f.endsWith('.css')),
+    },
+    // three.js alone is this large; compressed it is a quarter. The budget is in scripts/budgets.mjs.
+    chunkSizeWarningLimit: 1000,
+    rolldownOptions: {
+      output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three/ }] } },
+    },
+  },
   test: {
     projects: [
       {

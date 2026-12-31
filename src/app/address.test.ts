@@ -1,0 +1,75 @@
+import { describe, expect, test } from 'vitest';
+import { fromAddress, readState, toAddress } from './address';
+import { initial, Store } from './store';
+import { camera, choice, numbers, slider, toggle } from './view';
+
+const controls = {
+  spin: slider(0, 0.998, 0.94, 'Spin', ''),
+  disc: choice({ none: 'None', thin: 'Thin' }, 'thin', 'Disc', ''),
+  rings: toggle(false, 'Rings', ''),
+  camera: camera([0, 0.2, 26], [3, 100]),
+  holes: numbers([1, 2, 3], [[-5, 5]], [3, 6]),
+};
+const start = initial(controls);
+
+test('an address says only what is unusual, and gives it back', () => {
+  expect(toAddress('hole', controls, start)).toBe('#/hole');
+  const state = {
+    ...start,
+    spin: 0.5,
+    disc: 'none' as const,
+    rings: true,
+    camera: [1, -0.5, 50],
+    holes: [1, 1, 1, 2, 2, 2],
+  };
+  const address = toAddress('hole', controls, state);
+  expect(address).toBe('#/hole?spin=0.5&disc=none&rings=yes&camera=1,-0.5,50&holes=1,1,1,2,2,2');
+  const { view, query } = fromAddress(address);
+  expect(view).toBe('hole');
+  expect(readState(controls, query)).toEqual(state);
+});
+
+describe('addresses typed by hand', () => {
+  test.each([
+    ['spin=7', { spin: 0.998 }],
+    ['spin=-1', { spin: 0 }],
+    ['spin=fast', {}],
+    ['spin=', {}],
+    ['spin=NaN', {}],
+    ['spin=Infinity', {}],
+    ['disc=toString', {}],
+    ['disc=__proto__', {}],
+    ['rings=1', {}],
+    ['camera=0,9,1', { camera: [0, 1.55, 3] }],
+    ['camera=0,1', {}],
+    ['camera=0,x,2', {}],
+    ['holes=9,9,9', { holes: [5, 5, 5] }],
+    ['holes=1,1,1,1,1,1,1', {}],
+    ['&&&=&spin', {}],
+    ['%%%', {}],
+  ])('%s', (query, changed) =>
+    expect(readState(controls, query)).toEqual({ ...start, ...changed }),
+  );
+
+  test.each(['', '#', '#/', '#/no such view?', '#x?y?z', '#/a/b'])(
+    '%s names no view of ours',
+    (hash) => expect(fromAddress(hash).view).toMatch(/^[\w-]*$/),
+  );
+});
+
+test('the store tells what has changed, once, and repairs what cannot be', () => {
+  const store = new Store<{ a: number; b: number; list: readonly number[] }>(
+    { a: 1, b: 2, list: [1] },
+    (s) => ({ ...s, b: Math.max(s.a, s.b) }),
+  );
+  const seen: string[] = [];
+  const stop = store.subscribe((_, changed) => seen.push([...changed].join()));
+  store.set({ a: 1 });
+  store.set({ list: [1] });
+  store.set({ a: 3 });
+  store.set({ list: [2] });
+  stop();
+  store.set({ a: 5 });
+  expect(seen).toEqual(['a,b', 'list']);
+  expect(store.get()).toEqual({ a: 5, b: 5, list: [2] });
+});

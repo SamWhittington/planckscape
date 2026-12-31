@@ -11,6 +11,7 @@
     "src/kernel/generate.ts",
     "src/kernel/plugin.ts",
     "src/kernel/js32.ts",
+    "src/kernel/prose.ts",
     "src/**/*.test.ts",
     "src/**/*.spec.ts"
   ]
