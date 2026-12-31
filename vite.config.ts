@@ -14,6 +14,7 @@ export default defineConfig({
     manifest: true,
     // What a view shares with the page has long been loaded: only its styles are fetched ahead.
     modulePreload: {
+      polyfill: false,
       resolveDependencies: (_, files, { hostType }) =>
         hostType === 'html' ? files : files.filter((f) => f.endsWith('.css')),
     },
