@@ -174,9 +174,9 @@ the tests below; [math/9801088]
     ),
   ],
   threads: [
-    ['k3', 'a K3 surface with its Ricci-flat metric, before anything shrinks'],
-    ['egg', 'all shapes of a tetrahedron, as grains of space'],
-    ['threads', 'branes on another Calabi-Yau space, as threads'],
+    ['k3', 'is a K3 surface with its Ricci-flat metric, before anything shrinks'],
+    ['egg', 'has all shapes of a tetrahedron, as grains of space'],
+    ['threads', 'draws branes on another Calabi-Yau space, as threads'],
   ],
   picture: () => import('./picture'),
 });

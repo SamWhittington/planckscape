@@ -188,7 +188,7 @@ What happens after the turn: a white hole, or a shock wave
     ),
   ],
   threads: [
-    ['black-hole', 'as astronomers see it, and the fall into it'],
+    ['black-hole', 'shows a hole as astronomers see it, and the fall into it'],
     ['hinge', 'asks whether the atoms behind such models allow curved space at all'],
   ],
   picture: () => import('./picture'),

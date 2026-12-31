@@ -220,8 +220,8 @@ Budd and Curien [2508.18792]; the critical point
     ),
   ],
   threads: [
-    ['trees', 'another random surface with the same limit, laid on a ball'],
-    ['chords', 'counts the same surfaces with an edge, by a random matrix'],
+    ['trees', 'is another random surface with the same limit, laid on a ball'],
+    ['loom', 'gives the volume of all such surfaces, by the same measure'],
     ['knot', 'is about whole universes with the curvature of this stone'],
   ],
   picture: () => import('./picture'),

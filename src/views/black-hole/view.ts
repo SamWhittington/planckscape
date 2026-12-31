@@ -248,7 +248,7 @@ Bardeen, Press and Teukolsky 1972, [doi:10.1086/151796](https://doi.org/10.1086/
     ['vases', 'shows surfaces inside this hole'],
     ['company', 'sets two holes side by side'],
     ['merger', 'lets one swallow the other'],
-    ['fuzzball', 'has no horizon and looks the same'],
+    ['fuzzball', 'has no horizon, and can look much the same'],
   ],
   picture: () => import('./picture'),
 });

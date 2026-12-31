@@ -170,8 +170,8 @@ our calculation, by integrals of Dirichlet's kind: the file oracles/k3.py, 2026;
     ),
   ],
   threads: [
-    ['branes', 'what remains of a K3 when the torus in it shrinks'],
-    ['threads', 'spheres that vanish in another Calabi-Yau space'],
+    ['branes', 'is what remains of a K3 when the torus in it shrinks'],
+    ['threads', 'has spheres that vanish in another Calabi-Yau space'],
   ],
   picture: () => import('./picture'),
 });

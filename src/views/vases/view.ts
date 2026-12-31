@@ -148,7 +148,7 @@ When two holes merge, an outer and an inner common horizon appear together, and 
     oracle('And from 0.7304755', () => miss(0.7304755), 0, 1e-4, 'the same'),
   ],
   threads: [
-    ['black-hole', 'from outside, and the fall into it'],
+    ['black-hole', 'shows the hole from outside, and the fall into it'],
     ['merger', 'shows the event horizon of two holes that become one'],
   ],
   picture: () => import('./picture'),

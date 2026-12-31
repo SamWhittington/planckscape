@@ -244,7 +244,7 @@ KPZ for $c=0$ and a line: $1-\Delta=(5-\sqrt{13})/4$
       'gem',
       'draws another random surface that becomes the Brownian sphere, without any distortion',
     ],
-    ['chords', 'glues random surfaces of another gravity in two dimensions'],
+    ['loom', 'sums over the surfaces of another gravity in two dimensions'],
     ['strings', 'is about world sheets, on which this gravity lives'],
   ],
   picture: () => import('./picture'),
