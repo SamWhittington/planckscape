@@ -18,6 +18,8 @@ export interface Card {
   name: string;
   /** One sentence: what one does here, and what happens. */
   line: string;
+  /** The state that the poster in the gallery shows, as in an address; without it that in which the view opens. */
+  poster?: string;
 }
 
 export const MATHEMATICS = {
