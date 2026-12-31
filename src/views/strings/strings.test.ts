@@ -1,0 +1,82 @@
+import * as fc from 'fast-check';
+import { expect, test } from 'vitest';
+import gold from '../../../oracles/strings.json';
+import { balance, COUNT, curve, cuspsOf, LENGTH, loopOf, place, speed, type Place } from './loop';
+import { lineAndCircle, radiated } from './waves';
+
+/** Closed curves through a dozen places on the sphere, as a hand might draw them. */
+const drawn = fc
+  .array(fc.tuple(fc.integer({ min: -314, max: 314 }), fc.integer({ min: -120, max: 120 })), {
+    minLength: 5,
+    maxLength: 12,
+  })
+  .map((l) => l.flatMap(([a, b]) => [a / 100, b / 100]))
+  .filter((k) => new Set(k).size > 6);
+const mean = (p: readonly Place[]) =>
+  Math.hypot(...[0, 1, 2].map((k) => p.reduce((s, q) => s + q[k], 0) / p.length));
+
+test('any drawing is balanced by a flight, and stays on the sphere', async () => {
+  await fc.assert(
+    fc.property(drawn, (knots) => {
+      const p = balance(curve(knots));
+      expect(p.length).toBe(COUNT);
+      expect(mean(p)).toBeLessThan(1e-9);
+      for (const q of p) expect(Math.hypot(...q)).toBeCloseTo(1, 12);
+    }),
+    { numRuns: 40 },
+  );
+});
+
+test('the string obeys the wave equation and its constraints, closes, and repeats after half its length', async () => {
+  await fc.assert(
+    fc.property(
+      drawn,
+      drawn,
+      fc.integer({ min: 0, max: 99 }),
+      fc.integer({ min: 0, max: 99 }),
+      (one, two, i, j) => {
+        const loop = loopOf(one, two);
+        const [t, s] = [(i / 100) * LENGTH, (j / 100) * LENGTH];
+        const h = LENGTH / COUNT;
+        const at = (dt: number, ds: number) => place(loop, t + dt, s + ds);
+        const [n, e, w, o] = [at(h, 0), at(0, h), at(0, -h), at(-h, 0)];
+        const minus = (p: Place, q: Place) => p.map((x, k) => x - q[k]);
+        // X(t + h) + X(t - h) = X(s + h) + X(s - h): d'Alembert, exact for polygons too.
+        for (let k = 0; k < 3; k++) expect(n[k] + o[k]).toBeCloseTo(e[k] + w[k], 9);
+        const [p, q] = [
+          minus(at(h / 2, h / 2), at(-h / 2, -h / 2)),
+          minus(at(h / 2, -h / 2), at(-h / 2, h / 2)),
+        ];
+        // Its two waves run at the speed of light: nothing is ever longer than one of its pieces.
+        expect(Math.hypot(...p)).toBeLessThanOrEqual(h + 1e-9);
+        expect(Math.hypot(...q)).toBeLessThanOrEqual(h + 1e-9);
+        at(0, LENGTH).forEach((x, k) => expect(x).toBeCloseTo(at(0, 0)[k], 9));
+        at(LENGTH / 2, LENGTH / 2).forEach((x, k) => expect(x).toBeCloseTo(at(0, 0)[k], 9));
+        expect(loop.spin).toBeLessThanOrEqual(1 + 1e-9);
+      },
+    ),
+    { numRuns: 60 },
+  );
+});
+
+test('it cracks at the speed of light, there and only there', async () => {
+  await fc.assert(
+    fc.property(drawn, drawn, (one, two) => {
+      const loop = loopOf(one, two);
+      for (const { t, s } of loop.cusps) expect(speed(loop, t, s)).toBeGreaterThan(0.999);
+    }),
+    { numRuns: 40 },
+  );
+  // Closed curves on a sphere cross an even number of times.
+  await fc.assert(
+    fc.property(drawn, drawn, (one, two) => {
+      expect(cuspsOf(loopOf(one, two).curves).length % 2).toBe(0);
+    }),
+    { numRuns: 40 },
+  );
+});
+
+test('the waves of the string of Allen, Casper and Ottewill', () => {
+  for (const { m, power } of gold.tones.filter((x) => x.m < 13))
+    expect(radiated(...lineAndCircle(128), m, 60) / power, `${m}`).toBeCloseTo(1, 2);
+});

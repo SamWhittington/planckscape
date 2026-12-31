@@ -25,6 +25,8 @@ _Black holes_
 
 _Strings_
 
+- **Two curves, one string.** Draw two closed curves on a sphere: they are the exact motion of a string, and where they
+  cross it cracks.
 - **The fuzzball.** Draw a closed curve: it is a string, and its exact spacetime has no horizon.
 - **Counting a black hole.** The exact number of states on every tile of the vacua of the heterotic string.
 - **Threads of a Calabi-Yau.** A particle exists where a thread runs from zero to zero.
