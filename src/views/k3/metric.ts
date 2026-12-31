@@ -359,6 +359,21 @@ function gather(table: Float32Array, forms: number, n: number, c: Float64Array):
   return g11 > 0 && p > 0 ? g11 * g22 - gr * gr - gi * gi : NaN;
 }
 
+/** σ of a metric at points that it was not fitted to: only these tell how good it is. Where it is no metric they count as wrong. */
+export function miss(q: Quartic, { k, c }: Metric, s: Sample): number {
+  const basis = basisOf(k);
+  const table = tabulate(q, basis, s);
+  const eta = Float64Array.from(
+    s.weight,
+    (_, n) => gather(table, basis.forms, n, c) / s.density[n],
+  );
+  const good = (x: number) => Number.isFinite(x);
+  let [mean, all] = [0, 0];
+  eta.forEach((x, n) => good(x) && ((mean += s.weight[n] * x), (all += s.weight[n])));
+  mean /= all;
+  return eta.reduce((sum, x, n) => sum + s.weight[n] * (good(x) ? Math.abs(x / mean - 1) : 1), 0);
+}
+
 /** The metric nearest to Ricci-flat that forms of this degree allow (Gauss and Newton). `from`: where to start. */
 export function solve(q: Quartic, k: number, s: Sample, from?: Metric, rounds = 12): Metric {
   const basis = basisOf(k);

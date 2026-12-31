@@ -32,6 +32,9 @@ const HALF = 2.6;
 /** Cells of the grid for the picture that must be there at once. */
 const QUICK = 32;
 
+/** Beyond this σ a fit is no metric to speak of. */
+const POOR = 0.5;
+
 export default function k3(stage: Stage, store: Store<S>): ViewPicture<S> {
   const eye = new Eye(0.3);
   const bodies = new Bodies(stage, eye);
@@ -167,13 +170,28 @@ export default function k3(stage: Stage, store: Store<S>): ViewPicture<S> {
       const none = !now.places.length;
       const [node] = nodes(s);
       const { metric, bend, euler, curvature } = now;
+      const vanishing = {
+        name: 'Spheres nearest to vanishing',
+        value: `${node.count}, at ${node.by} ${node.change < 0 ? '−' : '+'} ${Math.abs(node.change).toFixed(2)}`,
+        hint: 'So far must this number be changed until so many spheres shrink to points; some of them lie where the coordinates are not real',
+      };
+      // So near to a node, or if the fit has failed, the numbers would mean nothing.
+      if (!Number.isFinite(metric.sigma) || metric.sigma > POOR || Math.abs(node.change) < 0.015)
+        return [
+          {
+            name: 'Not flat by',
+            value: 'too much',
+            hint: 'So near to a node forms of this degree cannot follow the metric',
+          },
+          vanishing,
+        ];
       let [lo, hi] = [Infinity, -Infinity];
       for (const k of curvature) [lo, hi] = [Math.min(lo, k), Math.max(hi, k)];
       return [
         {
           name: 'Not flat by',
           value: `σ = ${power(metric.sigma, 2)}`,
-          hint: 'The mean of |η/⟨η⟩ − 1| over the K3, which is 0 for the Ricci-flat metric',
+          hint: 'The mean of |η/⟨η⟩ − 1| over the K3, at other points than those of the fit; it is 0 for the Ricci-flat metric',
         },
         {
           name: 'Metric',
@@ -195,11 +213,7 @@ export default function k3(stage: Stage, store: Store<S>): ViewPicture<S> {
           value: `${(bend / 2 / Math.PI).toFixed(2)} × 2π; exact: ${euler}`.replace(/-/g, '−'),
           hint: 'By Gauss and Bonnet it is 2π times the Euler number',
         },
-        {
-          name: 'Spheres nearest to vanishing',
-          value: `${node.count}, at b ${node.off > 0 ? '−' : '+'} ${Math.abs(node.off).toFixed(2)}`,
-          hint: 'So far must b be changed until so many spheres shrink to points',
-        },
+        vanishing,
       ];
     },
     words: () =>

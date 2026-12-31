@@ -1,5 +1,5 @@
 import { serve } from '../../worker/serve';
-import { sample, solve, type Metric, type Quartic, type Sample } from './metric';
+import { miss, sample, solve, type Metric, type Quartic, type Sample } from './metric';
 import { geodesic, shaped } from './shape';
 import { gradient, mesh, onto } from './surface';
 
@@ -32,10 +32,12 @@ const work = {
       ? solve(q, k, last.sample, level === 'moving' ? moving : undefined)
       : solve(q, 1, last.sample, STUDY, 0);
     if (flat && level === 'moving') moving = metric;
+    const sigma =
+      flat && level !== 'moving' ? miss(q, metric, sample(q, 2 * lines, 2)) : metric.sigma;
     const surface = mesh(q, cells);
     // What goes over is gone here, and the next fit starts from this one.
     return {
-      metric: { ...metric, c: metric.c.slice() },
+      metric: { ...metric, sigma, c: metric.c.slice() },
       ...surface,
       ...shaped(q, metric, surface),
       thread: threadOf(q, metric, thread, surface.places),

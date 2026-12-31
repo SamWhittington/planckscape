@@ -27,17 +27,34 @@ export function reach(q: Quartic): number {
   return square > 0 ? Math.sqrt(square) : 0;
 }
 
-/** Where quartics of this family have nodes: how far away, by b, and how many spheres shrink to nothing there. */
+/** Where quartics of this family have nodes: how many spheres shrink to nothing there, and by how much which number must change. */
 export interface Node {
-  /** 6 on the axes, 12 between two of them, 8 between three. */
   count: number;
-  off: number;
+  by: 'a' | 'b' | 'c';
+  change: number;
 }
-/** The nodes that show on the real surface: at b² = 4 A c in the three kinds of directions. */
+/**
+ * All nodes, the nearest first. With 1, 2 or 3 coordinates of equal squares and the others 0 they lie at b² = 4 A c, 6, 12
+ * and 8 of them (real ones for b < 0); one lies in the middle at c = 0; and four at infinity at a = -1.
+ */
 export const nodes = (q: Quartic): Node[] =>
-  share(q)
-    .map((A, i) => ({ count: [6, 12, 8][i], off: q.b + 2 * Math.sqrt(Math.max(0, A * q.c)) }))
-    .sort((x, y) => Math.abs(x.off) - Math.abs(y.off));
+  [
+    { count: 1, by: 'c' as const, change: -q.c },
+    { count: 4, by: 'a' as const, change: -1 - q.a },
+    ...share(q).flatMap((A, i) =>
+      [-1, 1].flatMap((sign) =>
+        q.c > 0
+          ? [
+              {
+                count: [6, 12, 8][i],
+                by: 'b' as const,
+                change: sign * 2 * Math.sqrt(A * q.c) - q.b,
+              },
+            ]
+          : [],
+      ),
+    ),
+  ].sort((x, y) => Math.abs(x.change) - Math.abs(y.change));
 
 /** Moves a point to the surface, along the slope. */
 export function onto(q: Quartic, p: readonly number[], times = 12): [number, number, number] {

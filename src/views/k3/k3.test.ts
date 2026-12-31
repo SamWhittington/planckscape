@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import { expect, test } from 'vitest';
 import gold from '../../../oracles/k3.json';
 import { gauss, localAt, square } from './curvature';
-import { basisOf, sample, solve, type Metric, type Quartic } from './metric';
+import { miss, basisOf, sample, solve, type Metric, type Quartic } from './metric';
 import { geodesic, shaped } from './shape';
 import { gradient, height, mesh, nodes, onto, reach, through } from './surface';
 
@@ -86,8 +86,13 @@ test('the surface has the shape that the nodes say', () => {
       expect(Math.abs(height(q, m.places[i], m.places[i + 1], m.places[i + 2]))).toBeLessThan(1e-6);
   }
   // Between b = −2 and −√2 twelve necks join eight corners.
-  expect(nodes({ a: 0, b: -1.45, c: 1 })[0]).toMatchObject({ count: 12 });
-  expect(nodes({ a: 0, b: -1.45, c: 1 })[0].off).toBeCloseTo(-1.45 + Math.SQRT2, 12);
+  const [first] = nodes({ a: 0, b: -1.45, c: 1 });
+  expect(first).toMatchObject({ count: 12, by: 'b' });
+  expect(first.change).toBeCloseTo(1.45 - Math.SQRT2, 12);
+  // Nodes need not be real: those for b > 0 count too, and below c = 0 only that in the middle is left.
+  expect(nodes({ a: 0, b: 1.6, c: 2 })[0]).toMatchObject({ count: 8, by: 'b' });
+  expect(nodes({ a: 0, b: 1.6, c: 2 })[0].change).toBeCloseTo(4 / Math.sqrt(6) - 1.6, 12);
+  expect(nodes({ a: 0.5, b: 1, c: -0.3 })[0]).toMatchObject({ count: 1, by: 'c', change: 0.3 });
 });
 
 test('geodesics: of fourth order, and in a mirror of the surface they stay', () => {
@@ -120,4 +125,17 @@ test('a pull takes the surface to the hand by the least change', async () => {
     }),
   );
   expect(reach({ a: 0, b: 0, c: 1 })).toBe(0);
+});
+
+test('σ at other points than those of the fit is about the same where the surface is smooth, and no less', () => {
+  for (const [q, most] of [
+    [{ a: 0, b: 0, c: -1 }, 1.3],
+    [{ a: 0, b: -1.5, c: 1 }, 1.6],
+  ] as const) {
+    // prettier-ignore
+    const metric = fit(q, 4, 500);
+    const there = miss(q, metric, sample(q, 1000, 2));
+    expect(there / metric.sigma).toBeGreaterThan(0.9);
+    expect(there / metric.sigma).toBeLessThan(most);
+  }
 });
