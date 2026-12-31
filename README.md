@@ -42,6 +42,9 @@ _Topology_
 
 - **The knotted universe.** A closed space whose only matter is one knotted particle, from saddle through flat to
   sphere, with its exact quantum amplitude.
+- **Bubbles of an instanton.** Between golden beads hang real spheres of a four-dimensional space. Let two touch, and one
+  vanishes.
+- **The loom.** Sew surfaces from pairs of pants, and read what four theories count on them, however they are cut.
 
 _Holography_
 
