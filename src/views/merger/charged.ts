@@ -432,26 +432,23 @@ export function horizonAt(rays: Rays, holes: readonly Hole[], h: number, s: numb
     return Math.sqrt(Math.max(0, (1 - dot(node.subarray(3), q.subarray(3))) / 2));
   });
   /**
-   * New points, where a side of a triangle leaves the horizon: on the crease, between the places at
-   * which its two rays leave. (Rays that have left are soon far away, and tell nothing.)
+   * New points, where a side of a triangle leaves the horizon: between the ray that is still on it and
+   * the place at which the other one left. (Rays that have left are soon far away, and tell nothing.)
+   * Towards rays that never leave the time grows like a logarithm: its exponential is even.
    */
   const made = new Map<number, number>();
-  const [here, there] = [new Float64Array(NODE), new Float64Array(NODE)];
+  const there = new Float64Array(NODE);
+  const share = (step: number): number => Math.exp(-0.12 * (step - k));
   const cut = (i: number, j: number): number => {
     const key = i * n + j;
     const old = made.get(key);
     if (old !== undefined) return old;
-    const until = Math.min(end[i], STEPS);
-    const t = until > end[j] ? Math.min(1, (until - k) / (until - end[j])) : 1;
-    place(way, i, until, here);
+    const t = (1 - share(end[i])) / (share(end[j]) - share(end[i]));
     place(way, j, end[j], there);
     const node = new Float64Array(NODE);
-    node.set([0, 1, 2].map((a) => (1 - t) * here[a] + t * there[a]));
-    const out = [3, 4, 5].map((a) => (1 - t) * here[a] + t * there[a]);
-    node.set(
-      out.map((x) => x / Math.hypot(...out)),
-      3,
-    );
+    for (let a = 0; a < 6; a++) node[a] = (1 - t) * nodes[i][a] + t * there[a];
+    const long = Math.hypot(node[3], node[4], node[5]);
+    for (let a = 3; a < 6; a++) node[a] /= long;
     sharp.push((1 - t) * sharp[i] + t * sharp[j]);
     made.set(key, nodes.push(node) - 1);
     return nodes.length - 1;

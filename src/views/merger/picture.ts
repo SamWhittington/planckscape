@@ -74,7 +74,11 @@ export default function merger(stage: Stage, store: Store<S>): ViewPicture<S> {
   /** Gold along the creases, as thick as it looks good from here; where a crease fades, so does the gold. */
   const gild = () => {
     const thick = 0.0035 * eye.distance;
-    const lines = creases.map(({ line, sharp }) => {
+    const lines = creases.map(({ line: rough, sharp: fades }) => {
+      // The creases of charged holes are closed; between the triangles of the surface they are evened out.
+      const [line, sharp] = fades.length
+        ? [even(even(rough)), even(even(fades.map((x) => [x]))).flat()]
+        : [rough, fades];
       // Never so thick that it hides the tip that it frames.
       const wide = Math.max(...line.map((p) => Math.hypot(...p.map((x, a) => x - line[0][a]))));
       const most = Math.min(thick, 0.06 * wide);
@@ -214,6 +218,9 @@ export default function merger(stage: Stage, store: Store<S>): ViewPicture<S> {
   };
 }
 
+/** Each place of a closed line halfway to the middle of its neighbours. */
+const even = (l: number[][]) =>
+  l.map((p, i) => p.map((x, a) => x / 2 + (l.at(i - 1)![a] + l[(i + 1) % l.length][a]) / 4));
 const circle = (p: readonly number[], r: number, axis: number) =>
   Array.from({ length: 40 }, (_, i) => {
     const f = (i * Math.PI) / 20;

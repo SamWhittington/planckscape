@@ -8,14 +8,14 @@ const T = 0.57735;
 const FOUR = [T, T, T, T, -T, -T, -T, T, -T, -T, -T, T];
 const THREE = [0, 1, 0, 0.866, -0.5, 0, -0.866, -0.5, 0];
 export const controls = {
-  camera: camera([-0.9, 0.35, 4.6], [1.5, 12]),
+  camera: camera([-0.9, 0.35, 4.2], [1.5, 12]),
   room: choice(
     { charged: 'Charged holes', wall: 'A hole and a wall' },
     'charged',
     'Who merges',
     'Several holes with as much charge as mass; or a small spinning one and one so large that its horizon is flat',
   ),
-  time: slider(0, 1, 0.24, 'Time', 'From long before the merger until the last hole is round', {
+  time: slider(0, 1, 0.3, 'Time', 'From long before the merger until the last hole is round', {
     step: 0.001,
   }),
   holes: numbers(FOUR, [[-1.4, 1.4]], [6, 15]),
@@ -39,7 +39,7 @@ export const controls = {
     'The angle between the spin and the direction in which the wall comes',
     { step: 1, unit: '°', when: wall },
   ),
-  seam: toggle(false, 'Look at the seam', 'Enlarged a hundred times, where the horizons touch', {
+  seam: toggle(false, 'Look at the seam', 'Enlarged, where the horizons touch', {
     when: wall,
   }),
 };
@@ -93,8 +93,8 @@ An event horizon is not a thing. It is the border of what can ever be seen from 
       holes: FOUR,
       mass: 2,
       shrink: 0.1,
-      time: 0.24,
-      camera: [-0.9, 0.35, 4.6],
+      time: 0.3,
+      camera: [-0.9, 0.35, 4.2],
     },
     'Four: joined': {
       room: 'charged',
@@ -102,14 +102,14 @@ An event horizon is not a thing. It is the border of what can ever be seen from 
       mass: 2,
       shrink: 0.1,
       time: 0.36,
-      camera: [-0.9, 0.35, 4.6],
+      camera: [-0.9, 0.35, 4.2],
     },
     'Three: a saucer': {
       room: 'charged',
       holes: THREE,
       mass: 2.1,
       shrink: 0.1,
-      time: 0.3,
+      time: 0.325,
       camera: [-0.9, 0.5, 4.6],
     },
     Two: {
@@ -132,7 +132,7 @@ An event horizon is not a thing. It is the border of what can ever be seen from 
       room: 'wall',
       spin: 0.99,
       tilt: 90,
-      time: 0.2475,
+      time: 0.253,
       seam: true,
       camera: [-1.05, 0.22, 4.1],
     },
