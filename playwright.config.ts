@@ -6,6 +6,7 @@ const PORT = Number(process.env.PORT ?? 4411);
 const CI = Boolean(process.env.CI);
 /** Without a graphics card, as on CI's Linux machines, Chromium draws by software. */
 const SOFT = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+const SLOW = { timeout: 240_000, expect: { timeout: 90_000 } };
 const chromium = {
   channel: 'chromium',
   launchOptions: { args: process.platform === 'darwin' ? CARD : SOFT },
@@ -15,8 +16,8 @@ export default defineConfig({
   testMatch: ['e2e/*.spec.ts', 'src/views/*/*.spec.ts'],
   // Other checkouts lie in hidden folders of this one.
   testIgnore: `${import.meta.dirname}/.*/**`,
-  timeout: CI ? 240_000 : 90_000,
-  expect: { timeout: CI ? 90_000 : 20_000 },
+  timeout: CI ? SLOW.timeout : 90_000,
+  expect: CI ? SLOW.expect : { timeout: 20_000 },
   fullyParallel: true,
   forbidOnly: CI,
   retries: CI ? 1 : 0,
@@ -34,10 +35,13 @@ export default defineConfig({
     { name: 'firefox', use: { browserName: 'firefox', launchOptions: { env: firefoxHome() } } },
     {
       name: 'phone',
+      ...SLOW,
       use: {
         ...devices['iPhone 15'],
-        ...chromium,
+        channel: 'chromium',
         browserName: 'chromium',
+        // Always without a graphics card, so that this way of drawing is tested everywhere.
+        launchOptions: { args: SOFT },
         reducedMotion: 'reduce',
       },
     },
