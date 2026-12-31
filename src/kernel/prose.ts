@@ -5,7 +5,7 @@ const COLOURS = ['gold', 'blue', 'red', 'green', 'violet', 'white'];
 
 /**
  * Text of the views, written as md`…`, becomes HTML when the tool is built, formulas included, so
- * that nothing has to be typeset in the browser. The language: paragraphs, *stress*, **strong**,
+ * that nothing has to be typeset in the browser. The language: paragraphs, *stress* or _stress_, **strong**,
  * [text](address), $formula$, and {gold|words} in the colour of what they name; in a formula
  * \gold{…}. An arXiv number in brackets, [2407.07962] or [hep-th/9212035], is a link.
  */
@@ -54,6 +54,8 @@ export function render(text: string): string {
     )
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+    // Prettier writes stress in this way.
+    .replace(/(?<![\w/])_([^_]+)_(?!\w)/g, '<em>$1</em>')
     .trim()
     .split(/\n\s*\n/)
     .map((p) => p.replace(/\s+/g, ' ').trim());

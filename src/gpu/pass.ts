@@ -56,8 +56,9 @@ export class Pass<U extends Record<string, IUniform> = Record<string, IUniform>>
     this.material.blendAlpha = share;
   }
 
-  draw(renderer: WebGLRenderer, target: WebGLRenderTarget | null): void {
-    renderer.setRenderTarget(target);
+  /** Draws on a target, or on one layer of a target in three dimensions. */
+  draw(renderer: WebGLRenderer, target: WebGLRenderTarget | null, layer = 0): void {
+    renderer.setRenderTarget(target, layer);
     renderer.render(this.scene, CAMERA);
   }
 

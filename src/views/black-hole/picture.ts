@@ -8,7 +8,7 @@ import { floats } from '../../gpu/textures';
 import { eye, horizon } from '../../light/kerr';
 import { circle, drift, echo, flux, lastStable, shadow, thinning } from '../../light/orbits';
 import { path } from '../../light/path';
-import { skyUniforms } from '../../look/sky';
+import { heaven, skyUniforms } from '../../look/sky';
 import shader from './picture.glsl';
 import type { controls } from './view';
 
@@ -21,14 +21,6 @@ const OUTER = 17;
 const WIDE = 0.38;
 /** The fall begins this far away. */
 const START = 30;
-
-/** Where the hole stands in the sky is our choice: towards the galaxy's centre and its north pole. */
-const heaven = () => {
-  const centre = new Vector3(-1, -0.42, 0.13).normalize();
-  const north = new Vector3(-0.1, 0.75, 0.7).projectOnPlane(centre).normalize();
-  const east = new Vector3().crossVectors(north, centre);
-  return new Matrix3().set(...centre.toArray(), ...east.toArray(), ...north.toArray());
-};
 
 /** How deep the fall can be followed: to the inner horizon, or close to the singularity. */
 const floor = (a: number, q2: number) =>
@@ -55,7 +47,8 @@ export default function blackHole(stage: Stage, store: Store<S>): ViewPicture<S>
     heat: { value: 5600 },
     orders: { value: false },
     clock: { value: 0 },
-    heaven: { value: heaven() },
+    // Where the hole stands in the sky is our choice: towards the galaxy's centre and its north pole.
+    heaven: { value: heaven([-1, -0.42, 0.13], [-0.1, 0.75, 0.7]) },
   });
   const u = pass.uniforms;
   const replace = (old: { value: DataTexture }, rows: number[][]) => {

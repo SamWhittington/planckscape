@@ -3,6 +3,7 @@ import { render } from './prose';
 
 test('one paragraph stays inline, more become paragraphs', () => {
   expect(render('a *b* **c**')).toBe('a <em>b</em> <strong>c</strong>');
+  expect(render('a _b\nc_ d_e_f')).toBe('a <em>b c</em> d_e_f');
   expect(render('\n  one\n  line\n\n  two\n')).toBe('<p>one line</p><p>two</p>');
 });
 

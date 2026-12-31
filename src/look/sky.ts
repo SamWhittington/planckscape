@@ -2,10 +2,12 @@ import {
   DataTexture,
   FloatType,
   LinearFilter,
+  Matrix3,
   NearestFilter,
   RepeatWrapping,
   RGBAFormat,
   Texture,
+  Vector3,
 } from 'three';
 import { planckTable } from './planck';
 import glowUrl from './sky/glow.webp';
@@ -92,4 +94,12 @@ export function skyUniforms(ready: () => void) {
       ready();
     });
   return uniforms;
+}
+
+/** From the axes of a picture to those of the galaxy, whose centre and north pole lie in these directions of the picture. */
+export function heaven(centre: readonly number[], pole: readonly number[]): Matrix3 {
+  const c = new Vector3(...centre).normalize();
+  const north = new Vector3(...pole).projectOnPlane(c).normalize();
+  const east = new Vector3().crossVectors(north, c);
+  return new Matrix3().set(...c.toArray(), ...east.toArray(), ...north.toArray());
 }
