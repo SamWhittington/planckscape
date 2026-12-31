@@ -6,7 +6,7 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --port 5311 --strictPort",
     "build": "tsc -b && vite build && node scripts/budgets.mjs",
     "preview": "vite preview",
     "test": "vitest run --project node",
