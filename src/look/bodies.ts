@@ -6,7 +6,6 @@ import {
   DoubleSide,
   FloatType,
   GLSL3,
-  HalfFloatType,
   Matrix4,
   Mesh,
   NearestFilter,
@@ -20,6 +19,7 @@ import {
   Vector4,
   WebGLRenderTarget,
   type IUniform,
+  type TextureDataType,
   type WebGLRenderer,
 } from 'three';
 import type { Eye } from '../gpu/eye';
@@ -94,6 +94,7 @@ export class Body {
   constructor(
     shape: Shape,
     readonly paint: Paint,
+    private readonly blends: TextureDataType,
     private readonly changed: () => void,
   ) {
     const { front, back = front, metal = 0, rough = 0.4, coat = 0, glow = 0 } = paint;
@@ -147,7 +148,8 @@ export class Body {
     if (this.light.height !== 2 * height || this.light.width !== WIDTH) {
       this.light.dispose();
       this.light = new WebGLRenderTarget(WIDTH, 2 * height, {
-        type: HalfFloatType,
+        // In 16 bits a mean of hundreds of small shares rounds down, by 8 %.
+        type: this.blends,
         depthBuffer: false,
         minFilter: NearestFilter,
         magFilter: NearestFilter,
@@ -220,7 +222,7 @@ export class Bodies {
   }
 
   add(shape: Shape, paint: Paint): Body {
-    const body = new Body(shape, paint, this.relight);
+    const body = new Body(shape, paint, this.stage.blends, this.relight);
     this.list.add(body);
     this.scene.add(body.mesh);
     return body;

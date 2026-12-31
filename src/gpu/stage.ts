@@ -5,6 +5,7 @@ import {
   Vector3,
   WebGLRenderer,
   WebGLRenderTarget,
+  type TextureDataType,
 } from 'three';
 import add from './add.glsl';
 import { Developer, LOOK, type Look } from './develop';
@@ -28,6 +29,8 @@ export interface Picture {
   readonly look?: Partial<Look>;
   /** Drawn as bodies with depth, whose edges the card smooths. */
   bodies?: boolean;
+  /** Pixels per CSS pixel at full resolution, where a sample at the usual two would cost too much. */
+  readonly density?: number;
   /** Time goes on by dt seconds. True while something moves of itself. */
   step?(dt: number): boolean;
   /** Something that a person has set going: it runs also while all other motion is paused. */
@@ -57,6 +60,8 @@ export class Stage {
   readonly renderer: WebGLRenderer;
   /** Whether pictures are drawn without a graphics card, and so slowly. */
   readonly software: boolean;
+  /** The most precise numbers in which this card can keep a mean: 32 bits, or on some phones 16. */
+  readonly blends: TextureDataType = HalfFloatType;
   /** CSS pixels, of the canvas and of what the panel covers at the right and at the bottom. */
   width = 1;
   height = 1;
@@ -91,10 +96,10 @@ export class Stage {
     const { canvas } = this;
     const gl = this.renderer.getContext();
     this.software = SOFTWARE.test(nameOf(gl));
-    const precise =
-      gl.getExtension('EXT_float_blend') && gl.getExtension('OES_texture_float_linear');
+    if (gl.getExtension('EXT_float_blend') && gl.getExtension('OES_texture_float_linear'))
+      this.blends = FloatType;
     this.mean = new WebGLRenderTarget(1, 1, {
-      type: precise ? FloatType : HalfFloatType,
+      type: this.blends,
       depthBuffer: false,
       minFilter: LinearFilter,
     });
@@ -169,7 +174,7 @@ export class Stage {
     cancelAnimationFrame(this.request);
     clearTimeout(this.rest);
     this.samples = 0;
-    this.density = DENSITY;
+    this.density = this.full;
     let frame!: Frame;
     for (let i = 0; i < samples; i++) frame = this.sample(1 / (i + 1));
     this.develop();
@@ -185,6 +190,10 @@ export class Stage {
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.canvas.remove();
+  }
+
+  private get full(): number {
+    return this.picture?.density ?? DENSITY;
   }
 
   private wake(): void {
@@ -207,7 +216,7 @@ export class Stage {
     if (moves) this.time += dt;
     if (changed || moves) {
       if (!pace.calibrated) pace.calibrate(this.software ? this.probe() : 0);
-      const scale = DENSITY * pace.moving;
+      const scale = this.full * pace.moving;
       if (changed || scale !== this.density) this.samples = 0;
       this.density = scale;
       this.sample(1 / Math.min(this.samples + 1, MEMORY));
@@ -223,7 +232,7 @@ export class Stage {
   /** The picture rests: it is drawn afresh, at full resolution, from many samples. */
   private settling = (): void => {
     this.samples = 0;
-    this.density = DENSITY * this.pace.still;
+    this.density = this.full * this.pace.still;
     this.refine();
   };
   private refine = (): void => {
@@ -278,7 +287,7 @@ export class Stage {
 
   /** What a small frame costs (ms), waited for; the first compiles the shaders and does not count. */
   private probe(): number {
-    this.density = DENSITY * Pace.PROBE;
+    this.density = this.full * Pace.PROBE;
     const gl = this.renderer.getContext();
     const [, ...times] = [0, 1, 2].map(() => {
       const started = performance.now();
