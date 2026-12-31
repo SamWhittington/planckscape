@@ -20,7 +20,7 @@ vec4 pane(vec3 p, vec3 v, float t) {
   float T = at.x, x = at.y;
   float inside = kept(p.x, p.z, C, K);
   vec3 n = normalize(vec3(p.x, -p.y, p.z));
-  float facing = abs(dot(n, v)), pixel = .75 * t * eyePixel() / max(facing, .12);
+  float facing = min(1., abs(dot(n, v))), pixel = .75 * t * eyePixel() / max(facing, .12);
   float rim2 = p.x * p.x + p.z * p.z;
   vec3 dT = vec3(-p.z, 0, p.x) / rim2, dx = vec3(0, 1. / (1. + p.y * p.y), 0);
   /* The ends: thick golden edges, which are seen from outside too. */
@@ -52,7 +52,8 @@ vec4 pane(vec3 p, vec3 v, float t) {
     if (p.x > -.3) {
       float way = line(T + x - message.x, su, .009, pixel);
       float gone = smoothstep(message.y - .01, message.y + .01, T) * smoothstep(message.z + .02, message.z - .02, T);
-      float pulse = exp(-pow((T - message.z) / .035, 2.)) * line(T + x - message.x, su, .03, pixel);
+      float off = (T - message.z) / .06;
+      float pulse = exp(-off * off) * line(T + x - message.x, su, .05, pixel);
       light += way * vec3(1, .9, .7) * (.10 + 1.1 * gone) + pulse * vec3(9, 7.6, 5.6);
     }
   }
