@@ -132,7 +132,9 @@ export function trace(
 ): Light {
   const [start, speed, keep] = ray;
   const g = law(a, q2, keep);
-  const h = 0.16 / fine / Math.sqrt(g[0] + g[1] + keep[0] * keep[0]);
+  // In a time in which neither the direction turns far nor 1/r changes much, nor its own force on it.
+  const pull = start[3] * (2 * Math.abs(g[3]) + 3 * Math.abs(g[4]) * start[3]);
+  const h = 0.16 / fine / Math.sqrt(g[0] + g[1] + keep[0] * keep[0] + speed[3] * speed[3] + pull);
   const hole = horizon(a, q2);
   let y = start;
   let v = speed;
@@ -181,7 +183,8 @@ export function trace(
       return [radii, angles, [c * x - s * u, s * x + c * u, z, 1], count];
     }
     if (y1[3] < 0.9995 * hole) outside = true;
-    else if (outside) return [radii, angles, [0, 0, 0, 0], count];
+    // Whoever goes inwards again, be it from hardly outside, came out of the hole's past.
+    else if (outside || v1[3] > 0) return [radii, angles, [0, 0, 0, 0], count];
     phase += gain(1, h, y[3], y1[3], v[3], v1[3], w0, a, q2, keep, fall);
     y = y1;
     v = v1;

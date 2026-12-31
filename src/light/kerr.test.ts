@@ -157,3 +157,37 @@ describe('published numbers', () => {
     expect(light[2][3]).toBe(1);
   });
 });
+
+test('inside the hole no fate depends on the step, and nothing shines in the dark ahead', () => {
+  let other = 0;
+  for (const [a, depth] of [
+    [0.8, 1.565],
+    [0.94, 1.2],
+    [0.5, 1.4],
+  ]) {
+    const inner = 1 - Math.sqrt(1 - a * a);
+    for (let i = 0; i < 400; i++) {
+      const z = 1 - (2 * i + 1) / 400;
+      const s = Math.sqrt(1 - z * z);
+      const ray = eye(
+        Math.max(depth, 1.2 * inner),
+        1.5,
+        a,
+        0,
+        [z, s * Math.cos(2.4 * i), s * Math.sin(2.4 * i)],
+        true,
+      );
+      const fate = (fine: number) =>
+        trace(ray, a, 0, 1e9, 1e9, false, true, fine, 400 * fine)[2][3];
+      if (fate(1) !== fate(8)) other++;
+    }
+  }
+  expect(other).toBeLessThan(4);
+  // Rays that turn hardly outside the horizon once came back through the hole as light.
+  for (let j = -15; j <= 15; j++)
+    for (let i = -30; i <= 10; i++) {
+      const m = Math.hypot(1, i / 200, j / 200);
+      const ray = eye(1.565, 1.51, 0.8, 0, [-1 / m, -j / 200 / m, i / 200 / m], true);
+      expect(trace(ray, 0.8, 0, 1e9, 1e9, false, true, 1, 400)[2][3]).not.toBe(1);
+    }
+});

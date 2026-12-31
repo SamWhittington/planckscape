@@ -123,7 +123,7 @@ The hole has stood alone for ever; a real one is a collapsed star. The colours a
       spin: 0.8,
       charge: 0,
       depth: 0.66,
-      gaze: [2.2, 0.35],
+      gaze: [-0.32, 0.03],
     },
   },
   repair: (s) => ({
