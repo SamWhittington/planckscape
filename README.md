@@ -35,6 +35,8 @@ _Loops and foams_
 
 - **The egg and the ocean.** All shapes of a quantum tetrahedron, its quantised volumes, and its 6j symbols.
 - **The spin foam.** Soap bubbles that fill a closed universe, and a sum over spins that does not feel them move.
+- **Around a hinge.** Atoms of spacetime round one triangle: the sum over its hidden spin cancels as space bends.
+- **Collapse and bounce.** Fall with a star that turns instead of ending, and leave through a white hole.
 
 _Topology_
 
