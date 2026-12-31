@@ -4,5 +4,5 @@ export default {
   order: 10,
   wing: 'strings',
   name: 'Counting a black hole',
-  line: 'Walk through the vacua of a string theory. On every tile stands the exact index of one black hole; at each wall a pair flies apart, and the number changes.',
+  line: 'Walk through the vacua of a string theory. On every tile stands the exact index of all states with the same charges; at a wall a pair of holes flies apart.',
 } satisfies Card;

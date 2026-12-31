@@ -55,18 +55,18 @@ export default view({
 The formula follows from counting branes in string theory, and agrees with supergravity wherever both can be computed. It holds for charges of unit torsion: the numbers $Q_iP_j-Q_jP_i$ have no common factor. Our world does not have this much supersymmetry.
   `,
   cheats: md`
-The number is an index: states count with a sign, and pairs that cancel are not seen. The plane is not the space of all vacua, but the one combination of their 134 moduli that the index feels. Where the two halves stand on their wall is our choice, further apart the nearer you are; the reading gives their true distance. The engraving below the glass is ornament.
+The number is an index: states count with a sign, and pairs that cancel are not seen. The plane is not the space of all vacua, but the one combination of their 134 moduli that the index feels. Where the two halves stand on their wall is our choice, further apart the nearer you are; the reading gives their distance, in a unit that the other moduli set. The engraving below the glass is ornament.
   `,
   about: md`
-    Each point of this plane is a vacuum of the heterotic string on a six-torus. You are the {white|pearl}: drag it, touch a tile to go there, or drag the map. On every tile stands an exact whole number, the index of all states that have the electric charge $Q$ and the magnetic charge $P$ and keep a quarter of the supersymmetry.
+    Each point of this plane stands for many vacua of the heterotic string on a six-torus: all that this index cannot tell apart. You are the {white|pearl}: drag it, touch a tile to go there, or drag the map. On every tile stands an exact whole number, the index of all states that have the electric charge $Q$ and the magnetic charge $P$ and keep a quarter of the supersymmetry.
 
-    At a {gold|wall} this number changes. There a bound pair falls apart into two smaller holes, each of which keeps half of the supersymmetry. As you come near, its two {gold|beads} run to the ends of the wall, and their distance in space grows without bound. Beyond the wall they are gone, and with them $|Q'\!\cdot P'|\;d(Q'^2/2)\;d(P'^2/2)$ states.
+    At a {gold|wall} this number changes, unless $Q'\!\cdot P'=0$: then there is no pair, and the stone itself lies on that wall. A bound pair falls apart there into two smaller holes, each of which keeps half of the supersymmetry. As you come near, its two {gold|beads} run to the ends of the wall, and their distance in space grows without bound. Beyond the wall they are gone, and with them $|Q'\!\cdot P'|\;d(Q'^2/2)\;d(P'^2/2)$ states.
 
     The thin {gold|thread} is the way that the moduli take as one falls into the black hole. It ends at the black stone, in the tile where no pair is left. The number there counts the black hole alone, which exists in every vacuum. If $Q\cdot P$ is even, pairs count negative; tiles with a negative index are {red|garnet}.
 
     The tiles are the Weyl chambers of a hyperbolic Kac-Moody algebra, and to cross a wall is to reflect in one of its roots [0806.2337]. The [Kac-Moody Atlas](https://samwhittington.github.io/Extended-Kac-Moody-Atlas/) shows such algebras themselves.
 
-    How does gravity know these whole numbers? The pairs have been found as saddles of its path integral, and they vanish at the walls [2507.07166]; between the walls the index does not feel the moduli [2610.02306]. The exact number has come out of gravity for holes with more supersymmetry [2209.13602]. For these it is still being put together [2211.06873].
+    How does gravity know these whole numbers? The pairs have been found as saddles of its path integral, and they vanish at the walls [2507.07166]; between the walls the index does not feel the moduli, which has been shown for each saddle at the classical level [2610.02306]. The exact number has come out of gravity for holes with more supersymmetry [2209.13602]. For these it is still being put together [2211.06873].
   `,
   controls,
   actions: { walk: ['Let the hole draw you in', 'Along the attractor flow, wall after wall'] },
