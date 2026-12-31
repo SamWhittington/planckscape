@@ -52,6 +52,8 @@ _Topology_
 
 _Holography_
 
+- **Entanglement films.** Lay regions on a table, and films of least area rise over them into hyperbolic space. Near enough,
+  they snap into one; threads of light can prove one the least.
 - **Space from chords.** Hundreds of chords thrown into a disc: those between two points are a distance.
 - **The carpentry of a wormhole.** A plane cuts a glass hyperboloid, and a kick lets a message through.
 
