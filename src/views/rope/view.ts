@@ -4,7 +4,7 @@ import { exponent } from './kernel';
 import { exact, integral, LAID, lay, slide, type Way } from './rope';
 
 export const controls = {
-  camera: camera([1.72, 0.74, 13.5], [6, 28]),
+  camera: camera([-1.42, 1.12, 13.5], [6, 28]),
   way: choice(
     { half: 'From 0', above: 'Above 0', below: 'Below 0' },
     'half',
@@ -19,7 +19,7 @@ export const controls = {
     8,
     5,
     'Size of the universe, a²',
-    'At the end, in units of the radius of de Sitter space',
+    'At the end, in units of the radius of de Sitter space squared',
     { step: 0.01 },
   ),
   h: slider(
@@ -48,16 +48,16 @@ export default view({
 The integrals are exact. Whether this is how the universe began nobody knows, and which rope is the right one is disputed to this day. The model keeps one number of all that a universe has, its size.
   `,
   cheats: md`
-The landscape rises as the logarithm of the logarithm of the integrand, so that heights and depths fit in one picture. Its mountains have no top and its abyss has no floor. The drawing of space beside it shows one of infinitely many histories that a pass stands for; that the universe began as half a sphere is a way of speaking.
+The duration $N$ runs on a clock that goes faster the larger space is. The landscape rises as the logarithm of the logarithm of the integrand, so that heights and depths fit in one picture. Its mountains have no top and its abyss has no floor. The drawing of space beside it shows one of infinitely many histories that a pass stands for; that the universe began as half a sphere is a way of speaking.
   `,
   about: md`
     In quantum gravity the beginning of the universe is a sum over all histories that space can have. In the simplest model space is a round sphere and nothing else, and the sum becomes **one integral** over its duration $\gold{N}$, which may be a complex number. The landscape shows how large the integrand is for each $N$. The {gold|rope} is the path of the integral; each {gold|bead} is one turn of its phase.
 
     High up the integrand is large and turns round and round, and nearly everything cancels. Let the rope go: every place slides downhill. By Cauchy's theorem the integral does not change in any digit, while the turns die out. At last the rope hangs over the {white|passes}, and only they count. Each is a classical universe that begins with no size, in imaginary time. You can also take the rope and lay it elsewhere. The number changes only if you pull it across the abyss at $N=0$.
 
-    Which rope is the right one? _From nothing on_ it comes to hang over an upper pass, which weighs $e^{-4\pi^2/\hbar}$: the weight of Vilenkin's universe, which tunnels out of nothing [1703.02076]. _Below the abyss_ it hangs over all four, and the lower two dominate with the inverse weight, that of Hartle and Hawking [1705.05340]. Its square is $e^{S}$, with the entropy $S$ of de Sitter space.
+    Which rope is the right one? _From nothing on_ it comes to hang over an upper pass, which weighs $e^{-4\pi^2/\hbar}$ if the universe grows larger than the radius of de Sitter space: the weight of Vilenkin's universe, which tunnels out of nothing [1703.02076]. _Below the abyss_ it hangs over all four, and the lower two dominate with the inverse weight, that of Hartle and Hawking [1705.05340]. Its square goes as $e^{S}$, with the entropy $S$ of de Sitter space.
 
-    Around the upper passes small ripples of space grow without bound, says one side [1705.00192]; the other answers that the constraints of gravity ask for the lower path [2405.10307]. New boundary conditions [2609.21585] and other dimensions [2609.33452] are being tried now.
+    Around the upper passes large ripples of space are more likely than small ones, says one side [1705.00192]; the other answers that the constraints of gravity ask for the lower path [2405.10307]. Other boundary conditions [2609.21585] and other dimensions [2609.33452] are being tried now.
 
     A universe that begins in a singularity instead is thought to behave there like a ball on a billiard table in hyperbolic space. That table is in the [Kac-Moody Atlas](https://samwhittington.github.io/Extended-Kac-Moody-Atlas/#A1+1/billiard).
   `,
@@ -86,7 +86,7 @@ Halliwell and Louko 1989, [doi:10.1103/PhysRevD.39.2206](https://doi.org/10.1103
     ),
     claim(
       md`
-Its value is a product of Airy functions, which solve the equation of Wheeler and DeWitt
+Its value is made of products of Airy functions, which solve the equation of Wheeler and DeWitt
       `,
       'exact',
       md`
@@ -95,7 +95,7 @@ Derived here from [1703.02076], and compared to 18 digits
     ),
     claim(
       md`
-A rope from 0 on ends over one upper pass alone
+A rope from 0 on ends over one upper pass alone, if the universe at the end is larger than the radius of de Sitter space
       `,
       'exact',
       md`
@@ -113,9 +113,9 @@ For: [1703.02076], [1708.05104]. Against: [1705.05340], [1804.01102], [2405.1030
     ),
     claim(
       md`
-The squared amplitude of the lower passes is $e^{S}$, with $S$ the entropy of de Sitter space
+The squared amplitude of the lower passes goes as $e^{S}$ to leading order, with $S$ the entropy of de Sitter space
       `,
-      'exact',
+      'established',
       md`
 Hartle and Hawking 1983, [doi:10.1103/PhysRevD.28.2960](https://doi.org/10.1103/PhysRevD.28.2960)
       `,
@@ -126,7 +126,7 @@ The square of the amplitude is the probability of a universe
       `,
       'contested',
       md`
-[2602.02682] argues that all closed universes would be about equally likely
+[2602.02682] argues that, with the norms put right, every closed universe has a probability of nearly one
       `,
     ),
   ],
