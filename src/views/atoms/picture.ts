@@ -386,7 +386,7 @@ function drawing(layers: Int32Array): Figure {
   const scale = (H - 16) / Math.max(24, ...count);
   const from = (W - wide * count.length) / 2;
   return {
-    title: 'Atoms in each layer, the earliest at the left. Cold: a quarter, a half and a quarter',
+    title: 'Atoms in each layer, the earliest at the left. Cold: a few thick layers',
     box: [W, H],
     lines: count.map((c, i) => {
       const [x, y] = [from + i * wide, 8 + scale * c];
