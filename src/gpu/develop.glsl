@@ -10,7 +10,7 @@ void main() {
   vec2 uv = gl_FragCoord.xy / size;
   vec2 most = used - 0.5 / vec2(textureSize(mean, 0));
   vec3 c = mix(texture(mean, min(uv * used, most)).rgb, texture(glow, uv * usedGlow).rgb, halo) * exposure;
-  c = encoded(curve == 2 ? agx(c) : curve == 1 ? neutral(c) : c);
+  c = encoded(curve == 2 ? filmic(c) : curve == 1 ? neutral(c) : c);
   /* Noise of one step of the screen's scale hides the steps in dark gradients. */
   float grain = hash(gl_FragCoord.xy) - hash(gl_FragCoord.xy + 71.7);
   colour = vec4(c + grain / 255.0, 1);

@@ -1,6 +1,7 @@
 /** Orbits in the plane of the equator and light that circles, around a hole of spin a >= 0 and charge squared q2. */
 import type { Vec2 } from '../kernel/types';
 import { horizon } from './kerr';
+import { rim, ring } from './ring';
 
 const bisect = (f: (x: number) => number, lo: number, hi: number): number => {
   const sign = Math.sign(f(lo));
@@ -108,4 +109,76 @@ export function echo(
     turn: ((a * (2 * r - q2 - a * L)) / D) * time + half((z2) => L / (1 - z2)),
     delay: ((r * r + a * a) * P * time) / D + a * (L - a) * time + a * a * half((z2) => z2),
   };
+}
+
+/**
+ * The edge of the shadow for an observer who hovers at (r, th): at n polar angles from 0 (east) to pi
+ * (west) round its middle, the radius of the circling light seen there and the distance of the edge,
+ * as a tangent. South of the middle it is the same. Also the middle, east of the hole.
+ */
+export function shadow(
+  r: number,
+  th: number,
+  spin: number,
+  q2: number,
+  n: number,
+): { middle: number; rims: Vec2[] } {
+  // Without spin all circling light has the same radius: a trace of spin tells its orbits apart.
+  const a = Math.max(spin, 1e-3);
+  const [near, far] = lightCircles(a, q2);
+  const lean = (c: number) => {
+    const [L, K] = circling(c, a, q2);
+    return K - (a * Math.sin(th) - L / Math.sin(th)) ** 2;
+  };
+  const polar = bisect((c) => circling(c, a, q2)[0], near, far);
+  const end = (c: number) => (lean(c) >= 0 ? c : bisect(lean, polar, c));
+  const [west, east] = [end(near), end(far)];
+  const at = (c: number) => rim(r, th, a, q2, c, 1);
+  const middle = (at(west)[0] + at(east)[0]) / 2;
+  const angle = (c: number) => Math.atan2(at(c)[1], at(c)[0] - middle);
+  const rims = Array.from({ length: n }, (_, i): Vec2 => {
+    const want = (Math.PI * i) / (n - 1);
+    const c = i === 0 ? east : i === n - 1 ? west : bisect((x) => angle(x) - want, west, east);
+    const [x, y] = at(c);
+    return [c, Math.hypot(x - middle, y)];
+  });
+  return { middle, rims };
+}
+
+/**
+ * By how much each ring of light is thinner than the one before, measured on rays close to the
+ * light that circles at the radius c; the theory of it is exp(echo().growth).
+ */
+export function thinning(r: number, th: number, a: number, q2: number, c: number): number {
+  const reach = (x: number) => ring(r, th, a, q2, c, 1, [0, Math.exp(x)], 1, 1e9, 2, 4000);
+  const found: number[] = [];
+  // The latest passage moves out from the hole to infinity, and then the next one takes its place.
+  let last = reach(-14)[0][0];
+  for (let x = -14; found.length < 2 && x > -27; x -= 0.05) {
+    const next = reach(x)[0][0];
+    if (last < 8 && next >= 8) {
+      let [lo, hi] = [x, x + 0.05];
+      for (let i = 0; i < 30; i++) {
+        const mid = (lo + hi) / 2;
+        if (reach(mid)[0][0] >= 8) lo = mid;
+        else hi = mid;
+      }
+      found.push(lo);
+    }
+    last = next;
+  }
+  return Math.exp(found[0] - found[1]);
+}
+
+/** By how much the azimuth of ingoing light has changed for one who falls from far away to r. */
+export function drift(r: number, a: number, q2: number): number {
+  let sum = 0;
+  const n = 400;
+  // In 1/x, where the integrand is smooth out to infinity.
+  for (let i = 0; i < n; i++) {
+    const x = (r * n) / (i + 0.5);
+    const R2 = x * x + a * a;
+    sum += (a * x * x) / (R2 * (1 + Math.sqrt((2 * x - q2) / R2)));
+  }
+  return -sum / (n * r);
 }

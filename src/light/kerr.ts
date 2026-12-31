@@ -57,7 +57,7 @@ export function law(a: number, q2: number, keep: Vec3): Law {
 }
 
 /** The second rates of (n, w). */
-function force(y: Vec4, g: Law): Vec4 {
+export function force(y: Vec4, g: Law): Vec4 {
   const [x, u, z, w] = y;
   const pull = g[0] + 2 * g[1] * z * z;
   return [-pull * x, -pull * u, (g[1] - pull) * z, w * (g[2] + w * (g[3] + w * g[4]))];

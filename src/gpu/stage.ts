@@ -25,7 +25,7 @@ export interface Frame {
 
 /** What a view shows. It lives outside React, and the stage calls it. */
 export interface Picture {
-  look?: Partial<Look>;
+  readonly look?: Partial<Look>;
   /** Drawn as bodies with depth, whose edges the card smooths. */
   bodies?: boolean;
   /** Time goes on by dt seconds. True while something moves of itself. */
