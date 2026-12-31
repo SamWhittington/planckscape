@@ -29,7 +29,7 @@ for (const view of wanted.length || share ? wanted : views) {
   await page.locator('canvas').waitFor();
   await page.keyboard.press('h');
   await page.waitForTimeout(1500);
-  await page.locator('canvas[data-still]').waitFor({ timeout: 60_000 });
+  await page.locator('canvas[data-still][data-told]').waitFor({ timeout: 60_000 });
   const png = (await page.screenshot()).toString('base64');
   const webp = await page.evaluate(
     async ([text, width, height]) => {

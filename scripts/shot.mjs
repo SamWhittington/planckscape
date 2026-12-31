@@ -56,7 +56,7 @@ for (const [i, view] of views.entries()) {
   if (v.page) await page.getByRole('tab', { name: v.page }).click();
   for (const k of v.keys) await page.keyboard.down(k);
   if (v.at) await page.waitForTimeout(1000 * Number(v.at));
-  else await page.locator('canvas[data-still]').waitFor({ timeout: 40_000 });
+  else await page.locator('canvas[data-still][data-told]').waitFor({ timeout: 40_000 });
   const path = views.length > 1 ? out.replace(/(\.\w+)$/, `-${i}$1`) : out;
   await page.screenshot({ path, type: path.endsWith('png') ? 'png' : 'jpeg' });
   const facts = await page

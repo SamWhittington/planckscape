@@ -95,7 +95,10 @@ export class Show {
   private drawn(): void {
     const now = performance.now();
     clearTimeout(this.read);
+    // Until the readings are told, the page is not at rest: tests and cameras wait for this.
+    const told = this.stage.canvas.dataset;
     const tell = () => {
+      told.told = '';
       this.told = performance.now();
       const p = this.picture;
       this.tell({
@@ -105,7 +108,10 @@ export class Show {
       });
     };
     if (now - this.told > CALM) tell();
-    else this.read = window.setTimeout(tell, CALM);
+    else {
+      delete told.told;
+      this.read = window.setTimeout(tell, CALM);
+    }
   }
 
   private get eye(): Numbers | undefined {

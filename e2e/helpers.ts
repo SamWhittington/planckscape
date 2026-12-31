@@ -22,10 +22,13 @@ export async function open(page: Page, address: string): Promise<void> {
 
 /** Waits until the picture is at rest and hides nothing any more. */
 export async function rest(page: Page): Promise<void> {
-  await page.evaluate(
-    () => new Promise((next) => requestAnimationFrame(() => requestAnimationFrame(next))),
-  );
-  await expect(page.locator('canvas[data-still]')).toBeVisible();
+  const frames = () =>
+    page.evaluate(
+      () => new Promise((next) => requestAnimationFrame(() => requestAnimationFrame(next))),
+    );
+  await frames();
+  await expect(page.locator('canvas[data-still][data-told]')).toBeVisible();
+  await frames();
 }
 
 /** The picture without the panel, as it is once at rest. */
