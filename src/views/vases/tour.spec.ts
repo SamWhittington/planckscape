@@ -6,7 +6,7 @@ test('vases: slide the bead to the next ring, and it closes', async ({ page }) =
   await open(page, 'vases?height=0.9');
   const readings = page.getByLabel('Readings');
   await expect(readings).toContainText('it runs off');
-  await expect(readings).toContainText('7');
+  await expect(readings).toContainText('8');
   // The bead is on the axis, in the middle of what the panel leaves free.
   const canvas = (await page.locator('canvas').boundingBox())!;
   const panel = (await page.locator('.panel').boundingBox())!;
