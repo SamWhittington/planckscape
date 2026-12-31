@@ -64,7 +64,7 @@ test('the hole and the wall make a picture before, at and after contact', async 
   });
   for (const time of [0.05, 0.25, 0.6]) {
     store.set({ time });
-    await new Promise((r) => setTimeout(r, 900));
+    await expect.poll(() => picture.busy, { timeout: 30_000 }).toBe(false);
     draw(8);
     const all = light(100, 100, 400, 400);
     expect(all.every(Number.isFinite)).toBe(true);
