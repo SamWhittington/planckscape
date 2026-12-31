@@ -2,8 +2,11 @@
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
-/** The start: the frame, three.js, the first view, and the name and line of every view. */
-const START = 230;
+/**
+ * The start: the frame, three.js, the first view, and the name and line of every view. The zlib of one
+ * machine makes half a per cent more of it than that of another.
+ */
+const START = 231;
 const NAMED = 0.2;
 const EACH = 60;
 
