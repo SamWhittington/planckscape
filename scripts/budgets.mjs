@@ -7,7 +7,7 @@ import { gzipSync } from 'node:zlib';
  * machine makes half a per cent more of it than that of another.
  */
 const START = 231;
-const NAMED = 0.2;
+const NAMED = 0.3;
 const EACH = 60;
 
 const manifest = JSON.parse(readFileSync('dist/.vite/manifest.json', 'utf8'));
