@@ -1,0 +1,310 @@
+import {
+  FloatType,
+  HalfFloatType,
+  LinearFilter,
+  Vector3,
+  WebGLRenderer,
+  WebGLRenderTarget,
+} from 'three';
+import add from './add.glsl';
+import { Developer, LOOK, type Look } from './develop';
+import { Pace, STILL_MS } from './pace';
+import { Pass } from './pass';
+
+/** One sample of a picture: draw it here, in linear light. */
+export interface Frame {
+  target: WebGLRenderTarget;
+  /** Pixels of the target in use. */
+  width: number;
+  height: number;
+  /** For lens.glsl and for cameras: the middle of the picture in pixels, and its units per pixel. */
+  lens: Vector3;
+  /** How many samples of the same picture came before. */
+  sample: number;
+}
+
+/** What a view shows. It lives outside React, and the stage calls it. */
+export interface Picture {
+  look?: Partial<Look>;
+  /** Drawn as bodies with depth, whose edges the card smooths. */
+  bodies?: boolean;
+  /** Time goes on by dt seconds. True while something moves of itself. */
+  step?(dt: number): boolean;
+  draw(frame: Frame): void;
+  dispose(): void;
+}
+
+/** Pixels per CSS pixel at full resolution, on every screen: on a coarse one they are averaged. */
+const DENSITY = 2;
+/** Samples of a picture at rest; until the first few are there, the picture before stays. */
+const REST = 48;
+const FEW = 4;
+/** While time runs and nothing else changes, frames fade into one another like this many samples. */
+const MEMORY = 6;
+/** The names of renderers that draw without a graphics card. */
+const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+
+/**
+ * The canvas and its one graphics context, for all pictures of the tool. A picture is drawn as
+ * samples, each shifted by a part of a pixel, whose mean is shown: one a frame while it moves, at
+ * the resolution the machine manages, and dozens once it rests. Nothing is drawn after that.
+ */
+export class Stage {
+  readonly renderer: WebGLRenderer;
+  /** Whether pictures are drawn without a graphics card, and so slowly. */
+  readonly software: boolean;
+  /** CSS pixels, of the canvas and of what the panel covers at the right and at the bottom. */
+  width = 1;
+  height = 1;
+  private covered = { right: 0, bottom: 0 };
+  /** Seconds that the picture has run; they pass only while it plays. */
+  time = 0;
+  private running = true;
+
+  private picture: Picture | null = null;
+  private readonly mean: WebGLRenderTarget;
+  private sampled = new WebGLRenderTarget(1, 1);
+  private readonly add: Pass;
+  private readonly developer: Developer;
+  private readonly lens = new Vector3();
+  private readonly pace = new Pace();
+  private readonly observer: ResizeObserver;
+  private samples = 0;
+  private density = DENSITY;
+  private changed = true;
+  private last = 0;
+  private request = 0;
+  private watch = 0;
+  private rest = 0;
+
+  constructor(
+    private readonly host: HTMLElement,
+    /** After every frame: the readings of the picture may have changed. */
+    private readonly drawn: () => void = () => {},
+  ) {
+    this.renderer = new WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    this.renderer.autoClear = false;
+    const { canvas } = this;
+    const gl = this.renderer.getContext();
+    this.software = SOFTWARE.test(nameOf(gl));
+    const precise =
+      gl.getExtension('EXT_float_blend') && gl.getExtension('OES_texture_float_linear');
+    this.mean = new WebGLRenderTarget(1, 1, {
+      type: precise ? FloatType : HalfFloatType,
+      depthBuffer: false,
+      minFilter: LinearFilter,
+    });
+    this.add = new Pass(add, { sampled: { value: null }, weight: { value: 1 } }, true);
+    this.developer = new Developer(this.renderer);
+    canvas.style.cssText = 'display: block; touch-action: none';
+    host.appendChild(canvas);
+    // The observer reports the initial size too, before the first paint.
+    this.observer = new ResizeObserver(() => this.resize());
+    this.observer.observe(host);
+  }
+
+  get canvas(): HTMLCanvasElement {
+    return this.renderer.domElement;
+  }
+
+  /** Shows a picture in place of the one before, which is disposed of. */
+  show(make: ((stage: Stage) => Picture) | null): void {
+    this.picture?.dispose();
+    this.picture = make?.(this) ?? null;
+    this.time = 0;
+    this.pace.reset();
+    this.sampled.dispose();
+    const { bodies = false } = this.picture ?? {};
+    this.sampled = new WebGLRenderTarget(this.mean.width, this.mean.height, {
+      type: HalfFloatType,
+      depthBuffer: bodies,
+      samples: bodies ? 4 : 0,
+    });
+    this.invalidate();
+  }
+
+  /** The picture is no longer true: draw it anew. */
+  invalidate = (): void => {
+    this.changed = true;
+    this.wake();
+  };
+
+  get playing(): boolean {
+    return this.running;
+  }
+  set playing(on: boolean) {
+    this.running = on;
+    this.wake();
+  }
+
+  /** The panel covers this much of the canvas; the picture moves to the middle of the rest. */
+  cover(right: number, bottom: number): void {
+    if (right === this.covered.right && bottom === this.covered.bottom) return;
+    this.covered = { right, bottom };
+    this.invalidate();
+  }
+
+  /** A place on the page, in the units of the picture. */
+  place(clientX: number, clientY: number): { x: number; y: number } {
+    const box = this.canvas.getBoundingClientRect();
+    const { x, y, unit } = this.middle();
+    return { x: (clientX - box.left - x) * unit, y: (box.bottom - clientY - y) * unit };
+  }
+
+  /** The mean light in a rectangle of the picture at rest, for measurements (RGBA, linear). */
+  read(x: number, y: number, w: number, h: number): Float32Array {
+    const out = new Float32Array(4 * w * h);
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    this.renderer.setRenderTarget(this.mean);
+    gl.readPixels(x, y, w, h, gl.RGBA, gl.FLOAT, out);
+    return out;
+  }
+
+  /** Draws and waits until the picture is at rest: for tests and stills. */
+  settle(samples = REST): Frame {
+    cancelAnimationFrame(this.request);
+    clearTimeout(this.rest);
+    this.samples = 0;
+    this.density = DENSITY;
+    let frame!: Frame;
+    for (let i = 0; i < samples; i++) frame = this.sample(1 / (i + 1));
+    this.develop();
+    return frame;
+  }
+
+  dispose(): void {
+    cancelAnimationFrame(this.request);
+    cancelAnimationFrame(this.watch);
+    clearTimeout(this.rest);
+    this.observer.disconnect();
+    for (const x of [this.picture, this.mean, this.sampled, this.add, this.developer]) x?.dispose();
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+    this.canvas.remove();
+  }
+
+  private wake(): void {
+    if (!this.picture || this.width < 2) return;
+    // Whatever was going on, refining or nothing, gives way to a frame.
+    clearTimeout(this.rest);
+    cancelAnimationFrame(this.request);
+    this.canvas.removeAttribute('data-still');
+    this.request = requestAnimationFrame(this.tick);
+  }
+
+  private tick = (now: number): void => {
+    this.request = 0;
+    if (!this.picture) return;
+    const dt = Math.min((now - this.last) / 1000, 0.1);
+    this.last = now;
+    const { pace, changed } = this;
+    this.changed = false;
+    const moves = this.running && Boolean(this.picture.step?.(dt));
+    if (moves) this.time += dt;
+    if (changed || moves) {
+      if (!pace.calibrated) pace.calibrate(this.software ? this.probe() : 0);
+      const scale = DENSITY * pace.moving;
+      if (changed || scale !== this.density) this.samples = 0;
+      this.density = scale;
+      this.sample(1 / Math.min(this.samples + 1, MEMORY));
+      this.develop();
+      // The next frame the browser offers tells whether this one kept up.
+      cancelAnimationFrame(this.watch);
+      this.watch = requestAnimationFrame((next) => pace.took(next - now));
+      if (moves || this.changed) return this.wake();
+      this.rest = window.setTimeout(this.settling, STILL_MS);
+    } else this.settling();
+  };
+
+  /** The picture rests: it is drawn afresh, at full resolution, from many samples. */
+  private settling = (): void => {
+    this.samples = 0;
+    this.density = DENSITY * this.pace.still;
+    this.refine();
+  };
+  private refine = (): void => {
+    this.request = 0;
+    if (this.changed) return this.wake();
+    const enough = this.software ? 1 : REST;
+    this.sample(1 / (this.samples + 1));
+    if (this.samples >= Math.min(FEW, enough)) this.develop();
+    if (this.samples < enough) this.request = requestAnimationFrame(this.refine);
+    else this.canvas.toggleAttribute('data-still', true);
+  };
+
+  /** Adds one sample to the mean, with this weight. */
+  private sample(weight: number): Frame {
+    const { renderer, sampled, mean } = this;
+    const width = Math.ceil(this.width * this.density);
+    const height = Math.ceil(this.height * this.density);
+    const { x, y, unit } = this.middle();
+    // A sequence that fills the pixel evenly, however many samples there will be (Roberts' R2).
+    const shift = (g: number) => ((0.5 + this.samples * g) % 1) - 0.5;
+    this.lens.set(
+      x * this.density + shift(0.7548776662466927),
+      y * this.density + shift(0.5698402909980532),
+      unit / this.density,
+    );
+    sampled.viewport.set(0, 0, width, height);
+    mean.viewport.set(0, 0, width, height);
+    const frame = { target: sampled, width, height, lens: this.lens, sample: this.samples };
+    renderer.setRenderTarget(sampled);
+    renderer.clear();
+    this.picture!.draw(frame);
+    this.add.uniforms.sampled.value = sampled.texture;
+    this.add.uniforms.weight.value = weight;
+    this.add.draw(renderer, mean);
+    this.samples++;
+    return frame;
+  }
+
+  private develop(): void {
+    const width = Math.ceil(this.width * this.density);
+    const height = Math.ceil(this.height * this.density);
+    this.developer.draw(this.mean, width, height, { ...LOOK, ...this.picture!.look });
+    this.drawn();
+  }
+
+  /** The middle of the free space (CSS pixels from the lower left), and units of the picture per pixel. */
+  private middle(): { x: number; y: number; unit: number } {
+    const w = this.width - this.covered.right;
+    const h = this.height - this.covered.bottom;
+    return { x: w / 2, y: this.covered.bottom + h / 2, unit: 2 / Math.min(w, h) };
+  }
+
+  /** What a small frame costs (ms), waited for; the first compiles the shaders and does not count. */
+  private probe(): number {
+    this.density = DENSITY * Pace.PROBE;
+    const gl = this.renderer.getContext();
+    const [, ...times] = [0, 1, 2].map(() => {
+      const started = performance.now();
+      this.sample(1);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      return performance.now() - started;
+    });
+    return Math.min(...times);
+  }
+
+  private resize(): void {
+    const { clientWidth: w, clientHeight: h } = this.host;
+    if (!w || !h || (w === this.width && h === this.height)) return;
+    this.width = w;
+    this.height = h;
+    const [width, height] = [Math.ceil(w * DENSITY), Math.ceil(h * DENSITY)];
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, DENSITY));
+    this.renderer.setSize(w, h);
+    this.mean.setSize(width, height);
+    this.sampled.setSize(width, height);
+    this.developer.resize(width, height);
+    this.pace.reset();
+    this.invalidate();
+  }
+}
+
+/** What draws: some browsers tell it only through an extension, and others warn against that. */
+function nameOf(gl: WebGLRenderingContext | WebGL2RenderingContext): string {
+  const name = String(gl.getParameter(gl.RENDERER));
+  if (name !== 'WebKit WebGL') return name;
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  return info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : name;
+}
