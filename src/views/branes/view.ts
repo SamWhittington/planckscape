@@ -58,9 +58,9 @@ Only distances _on_ the body are physical: the space around it, and so its look 
 
     They cannot be placed at will. Take $y^2 = x^3 + f x + g$, where $f$ has {red|8 zeros} on the sphere and $g$ has {white|12}; the {gold|branes} sit where $4f^3 + 27g^2$ vanishes. Drag the beads, and the branes answer; or drag a brane, and the beads move as little as they must. In all there are 18 complex numbers to choose.
 
-    The shape is not a drawing of ours. By theorems of Alexandrov and Pogorelov a sphere with curvature nowhere negative is the surface of exactly one convex body, and this is it. Gold wires run where $j(\tau)$ is real. They cut the enamel into 24 light and 24 dark triangles, two for each brane: 24 copies of the fundamental domain of SL(2, ℤ).
+    The shape is not a drawing of ours. By theorems of Alexandrov and Pogorelov a sphere with curvature nowhere negative is the surface of exactly one convex body, which may be as flat as a sheet, and this is it. Gold wires run where $j(\tau)$ is real. As the picture opens they cut the enamel into 24 light and 24 dark triangles, two for each brane: 24 copies of the fundamental domain of SL(2, ℤ). Turn the phase, and triangles of one shade run together; the 24 copies remain.
 
-    Let zeros meet, and branes stack up; on a stack lives a gauge theory. When all of $f$ or $g$ is gone, $\tau$ is constant and the faces are flat [hep-th/9606044]. Eight stacks of three make a cube, twelve pairs an icosahedron, six stacks of four an octahedron, four of six a tetrahedron. A dodecahedron cannot be: its corners lack $\pi/5$, and branes come in steps of $\pi/6$.
+    Let a zero of $f$ meet one of $g$, and branes stack up; on a stack of three or more lives a gauge theory in which the order of charges matters. When all of $f$ or $g$ is gone, $\tau$ is constant and the faces are flat [hep-th/9606044]. Eight stacks of three make a cube, twelve pairs an icosahedron, six stacks of four an octahedron, four of six a tetrahedron. A dodecahedron cannot be: its corners lack $\pi/5$, and branes come in steps of $\pi/6$.
 
     These spheres are also limits of K3 surfaces that lose half of their dimensions [math/0008018]. Which spheres arise so, and how they close up the space of all K3 metrics, was settled only recently [2502.18203], [2512.13315].
   `,
@@ -91,7 +91,7 @@ A metric on the sphere without negative curvature is that of exactly one convex 
       `,
       'theorem',
       md`
-Alexandrov 1942, Pogorelov 1952; a proof that is also a way to find the body: [math/0609447]
+Alexandrov 1942, Pogorelov 1952; a proof that is also a way to find the body, for polyhedra: [math/0609447]
       `,
     ),
     claim(

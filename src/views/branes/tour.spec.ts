@@ -6,7 +6,7 @@ test('branes: beads drawn together stack the branes, and solids appear', async (
   await open(page, 'branes');
   const readings = page.getByLabel('Readings');
   await expect(readings).toContainText('24 at 24 places');
-  await expect(readings).toContainText('abelian');
+  await expect(readings).toContainText('u(1)snone');
   // Without g eight stacks of three are left: a cube, exact but for rounding.
   await page.locator('input[name=share]').fill('1');
   await rest(page);

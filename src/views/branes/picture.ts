@@ -216,14 +216,14 @@ export default function branesPicture(stage: Stage, store: Store<S>): ViewPictur
         },
         { name: 'Fibres', value: list(count, ' × '), hint: "Kodaira's names" },
         {
-          name: 'Gauge algebra',
-          value: list(algebra, ' × ') || 'abelian',
-          hint: 'Of the branes that share a place',
+          name: 'Gauge algebra beside u(1)s',
+          value: list(algebra, ' × ') || 'none',
+          hint: 'Of the branes that share a place; the abelian part makes up the rank to 18',
         },
         {
           name: 'Error of the body',
           value: lost
-            ? 'out of reach: this is the one before'
+            ? 'none was found: it may be flat'
             : body?.error == null
               ? '…'
               : body.error < 1e-5
