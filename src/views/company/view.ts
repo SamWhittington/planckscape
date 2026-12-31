@@ -97,10 +97,10 @@ export default view({
   mathematics: 'exact',
   physics: 'established',
   standing: md`
-Holes with as much charge as mass follow from general relativity and electromagnetism alone. The molecule belongs to supergravity with four supersymmetries, the limit of string theory at low energies on a torus of six dimensions, a solvable cousin of our world.
+Holes with as much charge as mass follow from general relativity and electromagnetism alone. The molecule belongs to supergravity with four supersymmetries, the limit of the heterotic string at low energies on a torus of six dimensions, a solvable cousin of our world.
   `,
   cheats: md`
-No hole in the sky is known to carry as much charge as mass. Light that circles for ever never reaches an eye: the gold shows where it runs, as thin dust in its way would, and the flashes are ours. Horizons are black; their colours and degrees are painted on. The molecule with these small charges would measure some Planck lengths, where classical pictures end; with large ones it has the same shape.
+No hole in the sky is known to carry as much charge as mass. Distances are those of the coordinates; measured with a rod, the way to such a horizon is endless. Light that circles for ever never reaches an eye: the gold shows where it runs, as thin dust in its way would, and the flashes are ours. Horizons are black; their colours and degrees are painted on. The molecule with these small charges would measure some Planck lengths, where classical pictures end; with large ones it has the same shape.
   `,
   about: md`
     These holes neither attract nor repel each other: their charge balances their weight. They stay wherever you put them, and the spacetime around any number of them is known exactly. Every point of this picture is one ray of light, followed back through it.
@@ -109,7 +109,7 @@ No hole in the sky is known to carry as much charge as mass. Light that circles 
 
     Bring two equal holes to a distance between 0.770 and 1.089 times the mass of one. Now light can circle on a {gold|ring} between them and stays there for ever, even if it is disturbed. The {gold|glow} tells which share of all directions is caught at each place, at most one in 78. Empty space allows no such cage; it takes an electromagnetic field [1605.07193]. What becomes of waves that gather in one is open [2502.18643], and so is how a pair of holes rings [2612.37551].
 
-    _Twist_ the charges, and each hole carries electric and magnetic charges that the other does not share. Then the two hold each other at one distance, like the atoms of a molecule: you can turn it, but not stretch it. Its length is set by fields that fill empty space in string theory. One of them, an axion $a$, is yours to choose. At $a = 1/2$ the bond breaks and the holes part without end: a wall of marginal stability [hep-th/0005049]. The fields of both together carry angular momentum, which drags light along, so left and right no longer look alike.
+    _Twist_ the charges, and each hole carries electric and magnetic charges that the other does not share. Then the two hold each other at one distance, like the atoms of a molecule: you can turn it, but not stretch it. Its length is set by fields that fill empty space in string theory. One of them, an axion $a$, is yours to choose. At $a = 1/2$, for these charges, the bond breaks and the holes part without end: a wall of marginal stability [hep-th/0005049]. The fields of both together carry angular momentum, which drags light along, so left and right no longer look alike.
   `,
   controls,
   actions: {
