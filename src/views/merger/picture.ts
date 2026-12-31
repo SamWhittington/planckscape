@@ -69,6 +69,8 @@ export default function merger(stage: Stage, store: Store<S>): ViewPicture<S> {
   let creases: Cut['creases'] = [];
   let touch: readonly [number, number, number] = [-3.3, 0.5, 0];
   let running = false;
+  /** Whether the film itself is changing the state. */
+  let own = false;
   let rough = false;
 
   /** Gold along the creases, as thick as it looks good from here; where a crease fades, so does the gold. */
@@ -133,6 +135,8 @@ export default function merger(stage: Stage, store: Store<S>): ViewPicture<S> {
     bodies: true,
     set(state, changed) {
       s = state;
+      // Whoever changes something else than the eye takes the film into their hand.
+      if (!own && [...changed].some((k) => k !== 'camera')) running = false;
       aim();
       if ([...changed].every((k) => k === 'camera')) return gild();
       const holes = holesOf(s);
@@ -157,7 +161,9 @@ export default function merger(stage: Stage, store: Store<S>): ViewPicture<S> {
       if (running) {
         const time = Math.min(1, s.time + dt / LASTS);
         running = time < 1;
+        own = true;
         store.set({ time });
+        own = false;
       }
       return running;
     },
