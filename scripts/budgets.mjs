@@ -2,7 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
-const START = 230;
+/** The start: the frame, three.js, the first view, and the name and line of every view. */
+const START = 229;
+const NAMED = 0.2;
 const EACH = 60;
 
 const manifest = JSON.parse(readFileSync('dist/.vite/manifest.json', 'utf8'));
@@ -36,6 +38,6 @@ const costs = views.map((v) => {
   return [v.split('/')[2], total([...own].filter((k) => !shared.has(k)))];
 });
 const first = costs.find(([name]) => name === 'black-hole')[1];
-report('start', total(shared) + first, START);
+report('start', total(shared) + first, START + NAMED * views.length);
 for (const [name, kB] of costs) report(name, kB, EACH);
 process.exit(good ? 0 : 1);

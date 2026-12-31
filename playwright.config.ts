@@ -13,7 +13,8 @@ const chromium = {
 
 export default defineConfig({
   testMatch: ['e2e/*.spec.ts', 'src/views/*/*.spec.ts'],
-  testIgnore: '**/.*/**',
+  // Other checkouts lie in hidden folders of this one.
+  testIgnore: `${import.meta.dirname}/.*/**`,
   timeout: CI ? 240_000 : 90_000,
   expect: { timeout: CI ? 90_000 : 20_000 },
   fullyParallel: true,
