@@ -21,10 +21,17 @@ export const controls = {
     'You',
     'Held at a distance, or falling from rest far away',
   ),
-  depth: slider(0, 1, 0.45, 'How deep', 'From 30 masses away to the inner horizon', {
-    step: 0.001,
-    when: (s: { observer: string }) => s.observer === 'falls',
-  }),
+  depth: slider(
+    0,
+    1,
+    0.45,
+    'How deep',
+    'From 30 masses away to the inner horizon, or without spin and charge to just before the centre',
+    {
+      step: 0.001,
+      when: (s: { observer: string }) => s.observer === 'falls',
+    },
+  ),
   gas: choice(
     { none: 'None', dense: 'Dense', thin: 'Thin' },
     'dense',
@@ -65,12 +72,12 @@ export default view({
 Outside the horizon this geometry has passed every test, from the orbits of stars to gravitational waves and the images of the Event Horizon Telescope. The inside is theory.
   `,
   cheats: md`
-The hole has stood alone for ever; a real one is a collapsed star. The colours are those of a disc of 5600 K, and its threads are drawn, not simulated. A real disc hides most of the ring. The fall ends at the inner horizon, which nature would not leave intact.
+The hole has stood alone for ever; a real one is a collapsed star. The colours are those of a disc of 5600 K, and its threads are drawn, not simulated. A real disc hides most of the ring. The fall ends at the inner horizon, which nature would not leave intact, or, without spin and charge, just before the centre.
   `,
   about: md`
     Every point of this picture is one ray of light, followed back through the exact spacetime of a rotating, charged black hole to the {gold|gas}, to a star, or into the dark.
 
-    The disc behind the hole appears above and below it, because its light bends over the poles. One side is brighter: there the gas comes towards you at half the speed of light. The dark disc is not the horizon but its **shadow**, two and a half times as wide.
+    The disc behind the hole appears above and below it, because its light bends over the poles. One side is brighter: there the gas comes towards you at up to 0.6 of the speed of light. Take the gas away, and you see the **shadow** of the hole. It is not the horizon but wider, 2.6 times without spin and more with it; the disc in front hides part of it.
 
     At its edge sits a thin {gold|ring}. It is made of light that went round the hole half a turn or more. Within it lies a thinner ring of light that made one more half turn, and so on without end; each is a complete, squeezed picture of the whole sky. _Unfold the ring_ stretches them apart. Theory says by which factor each is thinner than the last, $\gold{e^{\gamma}}$, and the picture measures it. The proposed space telescope BHEX wants to do the same with a real hole [2406.12917].
 
@@ -154,7 +161,7 @@ Page and Thorne 1974, [doi:10.1086/152990](https://doi.org/10.1086/152990)
     ),
     claim(
       md`
-Each ring of light is thinner than the one before by a factor that depends only on the hole and the direction
+Each ring of light is thinner than the one before, far enough in, by a factor that depends only on the hole and the direction
       `,
       'theorem',
       md`
@@ -163,7 +170,7 @@ Each ring of light is thinner than the one before by a factor that depends only 
     ),
     claim(
       md`
-Behind the inner horizon the exact solution goes on, but the smallest disturbance ruins it
+At the inner horizon the smallest disturbance makes the curvature grow without bound, though space and time themselves can still be continued a little
       `,
       'established',
       md`
