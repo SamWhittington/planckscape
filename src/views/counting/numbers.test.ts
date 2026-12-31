@@ -23,6 +23,10 @@ test('a number stands clear of the walls of its tile', async () => {
           for (const wall of walls(tile)) expect(beyond(wall, t)).toBeGreaterThan(-1e-5);
         }
     }),
+    {
+      // A wall that is all but a diameter.
+      examples: [[new Chart([1.0171097613401273e-10, 0.3, 0], 1.4747670871073193), []]],
+    },
   );
 });
 
