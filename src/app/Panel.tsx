@@ -172,29 +172,23 @@ const Cheats = ({ view }: { view: View }) => (
 );
 
 function Explain({ view, onOpen }: { view: View; onOpen: (id: string) => void }) {
-  const threads = view.threads.flatMap(([id, words]) => {
-    const to = entry(id);
-    return to ? [{ to, words }] : [];
-  });
   return (
     <div className="page prose">
       <div dangerouslySetInnerHTML={{ __html: view.about }} />
       <Cheats view={view} />
-      {threads.length > 0 && (
-        <section>
-          <h2>The same thing elsewhere</h2>
-          <ul className="threads">
-            {threads.map(({ to, words }) => (
-              <li key={to.id}>
-                <button type="button" onClick={() => onOpen(to.id)}>
-                  {to.name}
-                </button>{' '}
-                {words}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <section>
+        <h2>The same thing elsewhere</h2>
+        <ul className="threads">
+          {view.threads.map(([id, words]) => (
+            <li key={id}>
+              <button type="button" onClick={() => onOpen(id)}>
+                {entry(id)!.name}
+              </button>{' '}
+              {words}
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

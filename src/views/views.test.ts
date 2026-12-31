@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { WINGS, type Card, type View } from '../app/view';
+import { WALKS } from '../app/walks';
 
 const cards = import.meta.glob<Card>('./*/card.ts', { eager: true, import: 'default' });
 const views = import.meta.glob<View>('./*/view.ts', { eager: true, import: 'default' });
@@ -11,6 +12,21 @@ test('every view has a card and a place of its own', () => {
   expect(Object.keys(cards).map((k) => k.replace('card', 'view'))).toEqual(Object.keys(views));
   const orders = Object.values(cards).map((c) => c.order);
   expect(new Set(orders).size).toBe(orders.length);
+});
+
+test('every thread and every walk leads to a view', () => {
+  const names = Object.keys(views).map((path) => path.split('/')[1]);
+  for (const [path, { threads }] of Object.entries(views)) {
+    expect(threads.length, path).toBeGreaterThan(1);
+    for (const [to] of threads) {
+      expect(names, path).toContain(to);
+      expect(path).not.toContain(`/${to}/`);
+    }
+  }
+  for (const { name, stops } of WALKS) for (const [to] of stops) expect(names, name).toContain(to);
+  // Each view can be reached by a thread from another.
+  const led = new Set(Object.values(views).flatMap((v) => v.threads.map(([to]) => to)));
+  expect(names.filter((n) => !led.has(n))).toEqual([]);
 });
 
 describe.each(Object.entries(views))('%s', (path, view) => {

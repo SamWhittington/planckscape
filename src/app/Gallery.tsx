@@ -66,18 +66,11 @@ export default function Gallery({
             <div key={name}>
               <dt>{name}</dt>
               <dd>
-                {stops
-                  .filter(([id]) => entry(id))
-                  .map(([id, as]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      title={entry(id)!.name}
-                      onClick={() => onOpen(id)}
-                    >
-                      {as}
-                    </button>
-                  ))}
+                {stops.map(([id, as]) => (
+                  <button key={id} type="button" title={entry(id)!.name} onClick={() => onOpen(id)}>
+                    {as}
+                  </button>
+                ))}
               </dd>
             </div>
           ))}
