@@ -6,11 +6,14 @@ export const VIEWS = readdirSync('src/views').filter((v) => existsSync(`src/view
 
 /** Not a fault: a size that changed while sizes were told is told in the next frame, says the specification. */
 const LATER = 'ResizeObserver loop completed with undelivered notifications.';
+/** Nor is this: a hint of Chromium's that to read a pixel means to wait, which is what we read it for. */
+const WAITS = 'GPU stall due to ReadPixels';
 
 /** Collects what the page complains about: there is nothing to complain about. */
 export function complaints(page: Page): string[] {
   const list: string[] = [];
-  const complain = (text: string) => text.includes(LATER) || list.push(text);
+  const complain = (text: string) =>
+    [LATER, WAITS].some((x) => text.includes(x)) || list.push(text);
   page.on('console', (m) => {
     if (m.type() === 'warning' || m.type() === 'error') complain(m.text());
   });

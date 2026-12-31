@@ -289,7 +289,8 @@ export class Stage {
     const [, ...times] = [0, 1, 2].map(() => {
       const started = performance.now();
       this.sample(1);
-      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      // The mean is kept in floating numbers and can only be read as such.
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, new Float32Array(4));
       return performance.now() - started;
     });
     return Math.min(...times);
