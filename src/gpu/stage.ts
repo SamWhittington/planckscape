@@ -7,7 +7,7 @@ import {
   type WebGLRenderTarget,
 } from 'three';
 import { Developer, LOOK, type Look } from './develop';
-import { Pace, STILL_MS } from './pace';
+import { HELD_MS, Pace, STILL_MS } from './pace';
 import { Samples } from './samples';
 
 /** One sample of a picture: draw it here, in linear light. */
@@ -48,6 +48,8 @@ const REST = 48;
 const FEW = 4;
 /** While time runs and nothing else changes, frames fade into one another like this many samples. */
 const MEMORY = 6;
+/** No step of time is longer (s): that the page was hidden is not a part of a film. */
+const LONGEST = 0.5;
 /** The names of renderers that draw without a graphics card. */
 const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 
@@ -83,6 +85,10 @@ export class Stage {
   private watch = 0;
   private rest = 0;
   private lent = false;
+  /** Whether the picture is drawn to stay, and may cost more. */
+  resting = true;
+  /** Told by the picture with each sample: the next will be better lit. */
+  unlit = false;
   /** So many things are still on their way. */
   private coming = 0;
 
@@ -118,6 +124,7 @@ export class Stage {
     this.film =
       this.picture && new Samples(this.renderer, this.blends, this.picture, ...this.pixels());
     this.time = 0;
+    this.resting = true;
     this.pace.reset();
     this.invalidate();
   }
@@ -172,6 +179,7 @@ export class Stage {
   settle(samples = REST): Frame {
     cancelAnimationFrame(this.request);
     clearTimeout(this.rest);
+    this.resting = true;
     this.samples = 0;
     this.density = this.full;
     let frame!: Frame;
@@ -220,8 +228,10 @@ export class Stage {
   private tick = (now: number): void => {
     this.request = 0;
     if (!this.picture) return;
-    const dt = Math.min((now - this.last) / 1000, 0.1);
+    // After a rest time begins anew.
+    const dt = this.resting ? 0 : Math.min((now - this.last) / 1000, LONGEST);
     this.last = now;
+    this.resting = false;
     const { pace, changed } = this;
     this.changed = false;
     const moves = (this.running || this.picture.urged) && Boolean(this.picture.step?.(dt));
@@ -237,12 +247,14 @@ export class Stage {
       cancelAnimationFrame(this.watch);
       this.watch = requestAnimationFrame((next) => pace.took(next - now));
       if (moves || this.changed) return this.wake();
-      this.rest = window.setTimeout(this.settling, STILL_MS);
+      const held = this.software && this.canvas.dataset.held;
+      this.rest = window.setTimeout(this.settling, held ? HELD_MS : STILL_MS);
     } else this.settling();
   };
 
   /** The picture rests: it is drawn afresh, at full resolution, from many samples. */
   private settling = (): void => {
+    this.resting = true;
     this.samples = 0;
     this.density = this.full * this.pace.still;
     this.refine();
@@ -253,6 +265,8 @@ export class Stage {
     const enough = this.software ? 1 : REST;
     this.sample(1 / (this.samples + 1));
     if (this.samples >= Math.min(FEW, enough)) this.develop();
+    // Nothing of a picture in poorer light stays in one of few samples.
+    if (this.unlit && this.samples >= enough) this.samples = 0;
     if (this.samples < enough) this.request = requestAnimationFrame(this.refine);
     else this.canvas.toggleAttribute('data-still', !this.coming && !this.picture?.busy);
   };
@@ -263,6 +277,7 @@ export class Stage {
     const { x, y, unit } = this.middle();
     const [width, height] = [Math.ceil(this.width * d), Math.ceil(this.height * d)];
     const half = [x * unit, (this.height - y) * unit] as const;
+    this.unlit = false;
     return this.film!.take(this.samples++, weight, width, height, [x * d, y * d, unit / d], half);
   }
 
@@ -321,5 +336,7 @@ function nameOf(gl: WebGLRenderingContext | WebGL2RenderingContext): string {
   const name = String(gl.getParameter(gl.RENDERER));
   if (name !== 'WebKit WebGL') return name;
   const info = gl.getExtension('WEBGL_debug_renderer_info');
-  return info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : name;
+  const told = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : name;
+  // Away from Apple's machines WebKit says this too, whatever draws: then the frame that is timed tells.
+  return told === 'Apple GPU' && !/^(Mac|iP)/.test(navigator.platform) ? 'software?' : told;
 }

@@ -35,6 +35,8 @@ const HOLD = 0.2;
 const CATCH = 0.12;
 /** The pants are at rest when nothing moves faster than this. */
 const STILL = 0.012;
+/** They move by steps of time no longer than this (s). */
+const FINE = 0.015;
 /** The glyphs of numbers, fractions and powers of π. */
 const NUMERALS = '0123456789/.π⁰¹²³⁴⁵⁶⁷⁸⁹';
 
@@ -172,8 +174,9 @@ export default function loom(stage: Stage, store: Store<S>): ViewPicture<S> {
       if (settling || held) {
         let { spots } = surface;
         let speed = 0;
-        for (let i = 0; i < 4; i++) {
-          ({ spots, speed } = settle({ ...surface, spots }, Math.min(dt, 0.03) / 2, held?.pants));
+        const steps = Math.max(4, Math.ceil((2 * dt) / FINE));
+        for (let i = 0; i < steps; i++) {
+          ({ spots, speed } = settle({ ...surface, spots }, (2 * dt) / steps, held?.pants));
           if (held) {
             const [p, at] = [held.pants, held.at];
             spots = spots.map((x, k): Spot => (k === p ? [at[0], at[1], x[2]] : x));

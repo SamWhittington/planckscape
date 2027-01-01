@@ -83,6 +83,52 @@ test('what a person has set going runs also while all else is paused', async () 
   await expect.poll(() => stage.time).toBeGreaterThan(before + 0.1);
 });
 
+test('a film lasts as long on a slow machine, and begins at its beginning', async () => {
+  const steps: number[] = [];
+  const film = {
+    get urged() {
+      return steps.length < 4;
+    },
+    step(dt: number) {
+      // So long takes a frame.
+      const until = performance.now() + 250;
+      while (performance.now() < until);
+      return steps.push(dt) < 4;
+    },
+  };
+  await start(picture('colour = vec4(1.);', film));
+  await expect.poll(() => steps.length, { timeout: 5000 }).toBeGreaterThan(3);
+  expect(steps[0]).toBeLessThan(0.05);
+  for (const dt of steps.slice(1, 4)) expect(dt).toBeGreaterThan(0.24);
+});
+
+test('without a card one sample is enough, but not before all light is there', async () => {
+  const samples: number[] = [];
+  let left = 9;
+  const make = picture('colour = vec4(1.);');
+  stage = new Stage(host);
+  Object.defineProperty(stage, 'software', { value: true });
+  stage.show((s) => {
+    const plain = make(s);
+    return {
+      ...plain,
+      draw(frame) {
+        samples.push(frame.sample);
+        if (s.resting && left > 0) left--;
+        s.unlit = left > 0;
+        plain.draw(frame);
+      },
+    };
+  });
+  await expect.poll(() => stage.canvas.hasAttribute('data-still'), { timeout: 5000 }).toBe(true);
+  expect(left).toBe(0);
+  // Each is a picture of its own, the last one like any other.
+  expect(new Set(samples.slice(-9))).toEqual(new Set([0]));
+  const drawn = samples.length;
+  await new Promise((r) => setTimeout(r, 300));
+  expect(samples.length).toBe(drawn);
+});
+
 test('a picture that waits for numbers is not at rest', async () => {
   let busy = true;
   const make = picture('colour = vec4(1.);');

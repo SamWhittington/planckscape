@@ -1,5 +1,7 @@
 /** The picture counts as at rest when no frame was asked for during this time (ms). */
 export const STILL_MS = 140;
+/** Without a card what follows costs so much that a hand which holds something is waited for longer (ms). */
+export const HELD_MS = 1000;
 /** What a frame may cost while the picture moves, and when it is at rest (ms). */
 const MOVING_MS = 14;
 const REST_MS = 260;

@@ -83,6 +83,8 @@ const FIRST = 20;
 const MORE = 8;
 const RESTING = 48;
 const ALL = 640;
+/** In all where no card draws: a mean of fewer is a little less smooth. */
+const SOFT = 192;
 
 /** One body: a mesh with its paint and the light on it. */
 export class Body {
@@ -190,12 +192,14 @@ export class Bodies {
   private readonly shadow: WebGLRenderTarget;
   private readonly depth: RawShaderMaterial;
   private readonly lamp = new OrthographicCamera(-1, 1, 1, -1, 0, 2);
+  private readonly all: number;
   private gathered = 0;
 
   constructor(
     private readonly stage: Stage,
     private readonly eye: Eye,
   ) {
+    this.all = stage.software ? SOFT : ALL;
     this.shadow = new WebGLRenderTarget(SHADOW, SHADOW, {
       depthTexture: new DepthTexture(SHADOW, SHADOW, UnsignedIntType),
     });
@@ -237,7 +241,7 @@ export class Bodies {
 
   draw(frame: Frame): void {
     const { renderer } = this.stage;
-    this.gather(renderer, this.gathered === 0 ? FIRST : frame.sample > 0 ? RESTING : MORE);
+    this.gather(renderer, this.stage.resting ? RESTING : this.gathered === 0 ? FIRST : MORE);
     this.night.uniforms.lens.value.copy(frame.lens);
     this.night.draw(renderer, frame.target);
     renderer.setRenderTarget(frame.target);
@@ -258,7 +262,7 @@ export class Bodies {
   /** Light from `n` more directions, spread evenly over the sphere however many there have been. */
   private gather(renderer: WebGLRenderer, n: number): void {
     const visible = [...this.list].filter((b) => b.visible);
-    if (!visible.length || this.gathered >= ALL) return;
+    if (!visible.length || this.gathered >= this.all) return;
     const { middle, size } = this.reach(visible);
     const u = this.dome.uniforms;
     u.skin.value = size * 0.004;
@@ -293,6 +297,7 @@ export class Bodies {
         this.dome.draw(renderer, body.light);
       }
     }
+    this.stage.unlit = this.gathered < this.all;
   }
 
   /** A ball that holds all bodies. */

@@ -56,7 +56,9 @@ numbers, so write differences exactly; double precision by pairs of floats is de
 The stage (`gpu/stage.ts`) calls `draw(frame)` for one sample in linear light into `frame.target`; it averages samples while the
 picture rests, blends them while only time runs, and lowers the resolution if the machine cannot keep up. Do not touch
 the canvas. A frame may be one tile of a still of 7680 × 4320 pixels: take places from `frame.lens`, the shape of the whole
-from `frame.half`, and nothing from the size of the canvas. `step(dt)` moves time on and returns whether anything moves; at rest nothing is drawn. `look` sets exposure,
+from `frame.half`, and nothing from the size of the canvas. `step(dt)` moves time on, by nothing up to half
+a second at once, and returns whether anything moves; at rest nothing is drawn. Where no card draws (`stage.software`),
+what costs much for every frame waits until `stage.resting`. `look` sets exposure,
 halo and curve: `light` for glowing things, `paint` for bodies, `data` where colour stands for numbers.
 
 - Rays: `Pass` with a shader that includes `gpu/lens.glsl` (`place()`: the free space is 2 across) or `gpu/eye.glsl`
