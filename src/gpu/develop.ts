@@ -59,6 +59,7 @@ export class Developer {
       glow: { value: this.levels[0].texture },
       used: { value: new Vector2() },
       partGlow: { value: new Vector4() },
+      usedGlow: { value: new Vector2() },
       size: { value: new Vector2() },
       exposure: { value: 1 },
       halo: { value: 0 },
@@ -106,6 +107,7 @@ export class Developer {
     const u = this.last.uniforms;
     u.used.value.set(w / mean.width, h / mean.height);
     const [gx, gy] = this.used;
+    u.usedGlow.value.set(gx, gy);
     u.partGlow.value.set(x * gx, y * gy, across * gx, down * gy);
     u.mean.value = mean.texture;
     u.exposure.value = look.exposure;

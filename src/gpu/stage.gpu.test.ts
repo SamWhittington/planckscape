@@ -158,6 +158,39 @@ test('a picture with fewer pixels than the screen keeps its edges', async () => 
   for (const x of [developer, mean, full, bands]) x.dispose();
 });
 
+test('a dark picture of fewer pixels has no light of the bright one before at its edges', async () => {
+  let light = 50;
+  const pass = new Pass(`${PRELUDE} void main() { colour = vec4(vec3(value), 1.); }`, {
+    value: { value: 0 },
+  });
+  await start((s) => ({
+    look: { halo: 0.1 },
+    draw(frame) {
+      pass.uniforms.value.value = light;
+      pass.draw(s.renderer, frame.target);
+    },
+    dispose: () => pass.dispose(),
+  }));
+  stage.settle(1);
+  light = 0;
+  const { renderer } = stage;
+  const gl = renderer.getContext();
+  const { width, height } = stage.canvas;
+  // As while it moves on a slow card: each of these resolutions ends elsewhere within a pixel of the halo.
+  for (const density of [1, 1.1, 1.28, 1.42]) {
+    stage['density'] = density;
+    stage['samples'] = 0;
+    stage['sample'](1);
+    stage['develop']();
+    renderer.setRenderTarget(null);
+    const all = new Uint8Array(4 * width * height);
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, all);
+    // The grain that hides steps of the encoding is one of them at most.
+    const most = all.reduce((m, x, i) => (i % 4 < 3 ? Math.max(m, x) : m), 0);
+    expect(most, `density ${density}`).toBeLessThan(3);
+  }
+});
+
 test('a picture at rest takes the pixels of another screen when the browser tells of it', async () => {
   const ask = window.matchMedia.bind(window);
   const asked: MediaQueryList[] = [];
