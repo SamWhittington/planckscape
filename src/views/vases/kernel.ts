@@ -220,3 +220,12 @@ export function crossings(points: Point[]): number {
     }
   return n;
 }
+
+/** A curve that runs off is drawn as far as this. */
+export const FAR = 3.1;
+/** What there is to see: its middle on the axis, its size, and the piece of the axis that is drawn. */
+export function stageOf(s: { holes: 'one' | 'two'; distance: number }) {
+  const [middle, size] = s.holes === 'one' ? [0, 1] : [s.distance / 2, 0.42];
+  const reach = 0.86 * FAR * size;
+  return { middle, size, axis: [middle - reach, middle + reach] as const };
+}

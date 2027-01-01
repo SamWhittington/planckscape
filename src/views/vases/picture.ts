@@ -7,14 +7,21 @@ import { Bodies, ENAMEL, GOLD, type Paint, type Shape } from '../../look/bodies'
 import { ball, sheet, together, tube } from '../../look/shapes';
 import { remote } from '../../worker/remote';
 import { sure } from '../../app/format';
-import { closedBetween, curveFrom, still, type Closed, type Point, type Space } from './kernel';
+import {
+  closedBetween,
+  curveFrom,
+  FAR,
+  stageOf,
+  still,
+  type Closed,
+  type Point,
+  type Space,
+} from './kernel';
 import type { controls } from './view';
 import type { Work } from './worker';
 
 type S = StateOf<typeof controls>;
 
-/** A curve that runs off is drawn as far as this. */
-const FAR = 3.1;
 /** The cut is a little to the left of the eye as it first stands, so that both sides are seen. */
 const FRONT = -1.75;
 /** Within this distance of a height at which the surface closes, the hand is taken to mean it. */
@@ -84,9 +91,8 @@ export default function vases(stage: Stage, store: Store<S>): ViewPicture<S> {
     });
   };
 
-  /** The middle of what there is to see: the hole, or between the two. */
-  const middle = () => (s.holes === 'one' ? 0 : s.distance / 2);
-  const size = () => (s.holes === 'one' ? 1 : 0.42);
+  const middle = () => stageOf(s).middle;
+  const size = () => stageOf(s).size;
 
   /** Several may start at almost the same height: an exact one means itself, any other the simplest. */
   const meant = () =>
@@ -139,13 +145,10 @@ export default function vases(stage: Stage, store: Store<S>): ViewPicture<S> {
         : [];
     const marks = list.map((c) => ring(0.05 * size(), c.z, 0.006 * size()));
     rim.shape = together([ball([0, 0, closed?.z ?? s.height], 0.045 * size()), ...edges, ...marks]);
-    const top = FAR * size() * 0.86;
+    const ends = stageOf(s).axis;
     faint.shape = together([
       tube(
-        [
-          [0, 0, middle() - top],
-          [0, 0, middle() + top],
-        ],
+        ends.map((z) => [0, 0, z]),
         0.004 * size(),
         false,
         8,

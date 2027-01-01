@@ -1,5 +1,5 @@
 import { camera, choice, claim, oracle, slider, view } from '../../app/view';
-import { closedBetween, curveFrom, type Space } from './kernel';
+import { closedBetween, curveFrom, type Space, stageOf } from './kernel';
 
 const two = (s: { holes: string }) => s.holes === 'two';
 export const controls = {
@@ -70,6 +70,11 @@ The surfaces depend on how one cuts spacetime into moments: here those of observ
     How many there are is open, and so is what they mean. For rotating holes the first were found in 2022 [2210.15685].
   `,
   controls,
+  // The bead stays on the piece of the axis that is there.
+  repair: (s) => {
+    const [low, high] = stageOf(s).axis;
+    return { ...s, height: Math.min(high, Math.max(low, s.height)) };
+  },
   actions: { next: ['Next closed surface', 'Down the axis to the next height at which it closes'] },
   scenes: {
     'One loop': { holes: 'one', height: 1.0374341, cut: 120, camera: [-1.1, 0.3, 5.6] },
