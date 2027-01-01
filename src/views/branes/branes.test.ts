@@ -4,6 +4,7 @@ import gold from '../../../oracles/branes.json';
 import { close, layOut } from '../../surface/alexandrov';
 import { bodyOf, fullness, MIDDLE, ROUGH, solve } from './body';
 import {
+  angles,
   balance,
   distance,
   fibration,
@@ -212,6 +213,29 @@ test('a brane follows the hand', () => {
     if (Math.min(...branes.map((c) => distance(c.at, p))) > 1e-3) slipped++;
   }
   expect(slipped).toBeLessThan(6);
+});
+
+test('a brane goes wherever it is drawn, also from places opposite to one another', () => {
+  // The cube and the icosahedron together look the same from both sides.
+  const s = { f: CUBE, g: ICOSAHEDRON, share: 0.5, phase: 180 };
+  const [f, g] = [placesOf(s.f), placesOf(s.g)];
+  const from = stacks(f, g, fibration(f, g, 0.5, Math.PI));
+  const to = directions(5, 6);
+  let [missed, moved] = [0, 0];
+  for (const { at: start } of from)
+    for (const end of to) {
+      const now = drawn(s, start, end);
+      expect([...now.f, ...now.g].every(Number.isFinite)).toBe(true);
+      const [a, b] = [placesOf(now.f), placesOf(now.g)];
+      const there = stacks(a, b, fibration(a, b, 0.5, Math.PI));
+      if (Math.min(...there.map((c) => distance(c.at, end))) > 1e-3) missed++;
+      moved += distance(start, end);
+    }
+  expect(moved).toBeGreaterThan(100);
+  // Where a zero lies on the way it may slip.
+  expect(missed).toBeLessThan(0.05 * from.length * to.length);
+  // A hand that stays where it is moves nothing.
+  expect(drawn(s, from[0].at, from[0].at)).toEqual({ f: f.flatMap(angles), g: g.flatMap(angles) });
 });
 
 test('what would lie infinitely far away is kept apart', () => {
