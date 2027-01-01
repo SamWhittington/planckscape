@@ -81,12 +81,13 @@ No direction in this space is time. It is a saddle of the path integral, not a w
   },
   repair: (s) => {
     // As many digits as the address keeps: near the cusp the picture magnifies the rest.
-    const m = Math.hypot(...s.gaze);
+    const turn = Math.hypot(...s.gaze) > 1e-3 ? s.gaze : gaze.value;
+    const m = Math.hypot(...turn);
     const short = (x: number) => Number(x.toPrecision(5));
     return {
       ...s,
       place: s.place.map(short),
-      gaze: m > 1e-3 ? s.gaze.map((x) => short(x / m)) : [...gaze.value],
+      gaze: turn.map((x) => short(x / m)),
     };
   },
   compare: { with: { films: false }, name: 'Without the films' },
