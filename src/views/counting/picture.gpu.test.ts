@@ -48,19 +48,25 @@ test('the card folds the plane as 64 bits do', () => {
   const call = `fold(x(0).x, x(0).y, ${f0}., ${f1}., ${fi}.)`;
   const alone = ln(lone([3, 3, 1]));
   const places = onCard(gl, kernels, `vec4(${call}.m0, ${call}.m1, 0, 0)`, input);
+  const ways = onCard(gl, kernels, `vec4(away(${call}.m0, ${call}.m1, ${call}.m3), 0, 0)`, input);
   const sizes = onCard(gl, kernels, `index(${call}.m2, ${alone}, false)`, input);
   let wrong = 0;
   let worst = 0;
+  let lean = 0;
   for (let i = 0; i < items.length; i++) {
-    const [x, y, f] = exact.fold(input[4 * i], input[4 * i + 1], f0, f1, fi);
+    const [x, y, f, turned] = exact.fold(input[4 * i], input[4 * i + 1], f0, f1, fi);
     const [size] = exact.index(f as Vec3, alone, false);
     // Beside a wall rounding may choose either tile.
     if (Math.min(...exact.walls(x, y)) < 1e-3) continue;
     if (Math.hypot(places[4 * i] - x, places[4 * i + 1] - y) / y > 2e-3) wrong++;
     worst = Math.max(worst, Math.abs(sizes[4 * i] / size - 1));
+    const [one, two] = [...exact.walls(x, y)].sort((a, b) => a - b);
+    const [u, v] = exact.away(x, y, turned);
+    if (two - one > 1e-2) lean = Math.max(lean, Math.hypot(ways[4 * i] - u, ways[4 * i + 1] - v));
   }
   expect(wrong).toBe(0);
   expect(worst).toBeLessThan(2e-5);
+  expect(lean).toBeLessThan(5e-3);
 });
 
 test.each([

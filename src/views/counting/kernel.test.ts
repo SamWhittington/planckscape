@@ -34,6 +34,26 @@ test('a point anywhere is folded into the first tile, with the numbers of the ti
   );
 });
 
+test('the direction away from the nearest wall is that in which the distance to it grows', async () => {
+  await fc.assert(
+    fc.property(way, weights, (steps, w) => {
+      const [x, y] = inside(steps.reduce(across, first([1, 1, 1])), w);
+      const at = (a: number, b: number) => exact.fold(a, b, 1, 1, 1);
+      const far = (a: number, b: number) => Math.min(...exact.walls(at(a, b)[0], at(a, b)[1]));
+      // Where two walls are equally near there are two directions.
+      const [p, q, , turned] = at(x, y);
+      const [one, two] = [...exact.walls(p, q)].sort((a, b) => a - b);
+      fc.pre(two - one > 1e-3);
+      const h = 1e-6 * y;
+      const [u, v] = [far(x + h, y) - far(x - h, y), far(x, y + h) - far(x, y - h)];
+      const [a, b] = exact.away(p, q, turned);
+      expect(a).toBeCloseTo(u / Math.hypot(u, v), 5);
+      expect(b).toBeCloseTo(v / Math.hypot(u, v), 5);
+    }),
+    { numRuns: 1000 },
+  );
+});
+
 test('the colour of a tile stands for the number written on it', async () => {
   let worst = 0;
   await fc.assert(

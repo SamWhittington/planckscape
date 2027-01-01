@@ -27,8 +27,10 @@ vec3 enamel(float ln, float sign_) {
 
 vec3 ring(float v, vec2 out_) { return polished(vec3(out_ * v, sqrt(max(0.0, 1.0 - v * v))), GOLD); }
 
+vec2 product(vec2 a, vec2 b) { return vec2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x); }
+
 void main() {
-  vec2 p = place(), t;
+  vec2 p = place(), t, back = vec2(1, 0); /* what turns a direction in the plane into one in the picture */
   float fine; /* the size of a pixel, as a length in the plane */
   vec3 night = vec3(.0085, .011, .019) * (1.0 + 1.6 * exp(-1.2 * dot(p, p)));
   if (disc > 0.0) {
@@ -45,6 +47,8 @@ void main() {
     float far = dot(vec2(1.0 - w.x, w.y), vec2(1.0 - w.x, w.y));
     t = vec2(-2.0 * w.y, (1.0 - r) * (1.0 + r)) / far;
     fine = 2.0 * lens.z / (disc * (1.0 - r) * (1.0 + r));
+    vec2 z = vec2(1.0 - w.x, -w.y);
+    back = product(vec2(map.z, -map.w), product(z, z) / far);
   } else {
     float y = p.y + ground, rim = -y / 0.009 - 1.0;
     if (y <= 0.0) {
@@ -67,7 +71,8 @@ void main() {
   float rise = exp(near.x), u = near.x / RING + 0.55 * cos(WAVES * 6.2831853 * near.y) / (1.0 + 0.25 * rise * rise);
   vec2 up = vec2(dFdx(u), dFdy(u));
   float steep = length(up) + 1e-9, slope = 0.42 * sin(6.2831853 * u) * smoothstep(0.42, 0.14, steep);
-  vec3 n = normalize(vec3(up / steep * slope, 1));
+  /* Where a ring is no wider than a pixel it cannot be seen, and at the rim pixels lack a neighbour. */
+  vec3 n = fine < 0.42 * RING ? normalize(vec3(up / steep * slope, 1)) : vec3(0, 0, 1);
   float metal = bench(vec3(2.0 * n.z * n.xy, 2.0 * n.z * n.z - 1.0));
   vec3 c = base * (0.45 + 1.5 * metal);
 
@@ -77,7 +82,7 @@ void main() {
   /* The glass: it climbs a little up the walls, and mirrors the window. */
   vec3 s = walls(f.m0, f.m1);
   float d = asinh(max(0.0, min(s.x, min(s.y, s.z))));
-  vec2 off = normalize(vec2(dFdx(d), dFdy(d)) + 1e-9);
+  vec2 off = product(back, away(f.m0, f.m1, f.m3));
   float climb = exp(-max(0.0, d - WIRE) / 0.035);
   c *= 1.0 - 0.5 * climb;
   vec3 g = normalize(vec3(off * 0.5 * climb + p * 0.22, 1));

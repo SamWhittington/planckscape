@@ -1,8 +1,11 @@
 /** The half-plane of the vacua, tiled between cusps, and the size of the index in each tile. */
 import type { Vec2, Vec3, Vec4 } from '../../kernel/types';
 
-/** A point x, y in the first tile, and the numbers at its cusps 0, 1 and ∞ (see dyons.ts). */
-export type Folded = readonly [number, number, Vec3];
+/**
+ * A point x, y in the first tile, the numbers at its cusps 0, 1 and ∞ (see dyons.ts), and how the way there
+ * turned the plane about the point: a step v, as a complex number, becomes (c + is) v, or (c + is) v̄ if the last is −1.
+ */
+export type Folded = readonly [number, number, Vec3, Vec3];
 
 /**
  * Brings a point into the tile between 0, 1 and ∞ by reflections in walls, and with it the numbers at
@@ -15,6 +18,9 @@ export function fold(x0: number, y0: number, f0: number, f1: number, fi: number)
   let a = f0;
   let b = f1;
   let c = fi;
+  let c1 = 1;
+  let s1 = 0;
+  let hand = 1;
   for (let i = 0; i < 48; i++) {
     const k = 2 * Math.floor(x / 2);
     const slope = b - a - c;
@@ -24,11 +30,21 @@ export function fold(x0: number, y0: number, f0: number, f1: number, fi: number)
     if (x > 1) {
       x = 2 - x;
       a = 2 * (b + c) - a;
+      c1 = -c1;
+      hand = -hand;
     }
     const r = x * x + y * y;
     if (r >= x) break;
     // Below the wall from 0 to 1: a turn of the tile brings the nearer of these cusps to ∞.
     const old = a;
+    // Both turns are 1/z² times a length, where z is the way from the cusp; for the second it is taken to the left.
+    const p = x < 0.5 ? x : 1 - x;
+    const q = x < 0.5 ? -y : y;
+    const turn = (p * p - q * q) / (p * p + q * q);
+    const lean = (2 * p * q) / (p * p + q * q);
+    const before = c1;
+    c1 = before * turn - s1 * lean;
+    s1 = before * lean + s1 * turn;
     if (x < 0.5) {
       x = 1 - x / r;
       y = y / r;
@@ -44,7 +60,23 @@ export function fold(x0: number, y0: number, f0: number, f1: number, fi: number)
       b = old;
     }
   }
-  return [x, y, [a, b, c]];
+  return [x, y, [a, b, c], [c1, s1, hand]];
+}
+
+/** The direction away from the nearest wall, at a point x, y of the first tile, before the plane was folded so. */
+export function away(x: number, y: number, way: Vec3): Vec2 {
+  const [p, q, r] = walls(x, y);
+  let u = (2 * x - 1) * y;
+  let v = y * y - x * x + x;
+  if (p <= q && p <= r) {
+    u = -y;
+    v = x - 1;
+  } else if (q <= r) {
+    u = y;
+    v = -x;
+  }
+  const size = Math.sqrt(u * u + v * v);
+  return [(way[0] * u + way[1] * v) / size, (way[2] * (way[0] * v - way[1] * u)) / size];
 }
 
 /** The sines (hyperbolic) of the distances to the walls opposite to the cusps 0, 1 and ∞. */
