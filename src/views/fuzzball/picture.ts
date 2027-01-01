@@ -46,10 +46,10 @@ export function world(stage: Stage, eye: Eye) {
   };
   return {
     uniforms,
-    set(c: Curve) {
+    set(c: Curve, share = 1) {
       lay(c);
       corners.forEach((v, i) => uniforms.corners.value[i].set(...v));
-      const { ball, reach } = bake.draw(c);
+      const { ball, reach } = bake.draw(c, share);
       uniforms.ball.value = ball;
       uniforms.reach.value = reach;
       uniforms.size.value = c.size;
@@ -75,6 +75,9 @@ export default function fuzzball(stage: Stage, store: Store<S>): ViewPicture<S> 
   const pass = new Pass(SHADER, u);
   let s = store.get();
   let c: Curve;
+  /** The curve whose field is there, and how fine: without a card the full one costs seconds. */
+  let drawn: Curve | null = null;
+  let fine = 1;
   /** The next stroke of the hand draws a new curve. */
   let pen = false;
 
@@ -148,11 +151,11 @@ export default function fuzzball(stage: Stage, store: Store<S>): ViewPicture<S> 
       u.patience.value = s.patience;
       u.thread.value = s.string && !s.hole;
       u.hole.value = s.hole;
-      if (!changed.has('curve')) return;
-      c = profile(s.curve);
-      space.set(c);
+      if (changed.has('curve')) c = profile(s.curve);
     },
     draw(frame) {
+      const share = stage.software && !stage.resting ? 0.5 : 1;
+      if (c !== drawn || share > fine) space.set((drawn = c), (fine = share));
       u.lens.value.copy(frame.lens);
       pass.draw(stage.renderer, frame.target);
     },

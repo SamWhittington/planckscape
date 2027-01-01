@@ -54,11 +54,13 @@ export class Bake {
     return { in1: a[0], in2: a[1], in3: a[2], runs: a[3], out1: b[0], out2: b[1], out3: b[2] };
   }
 
-  /** Computes the field; how far the box and the near part reach. */
-  draw(curve: Curve): { ball: number; reach: number } {
+  /** Computes the field, with this share of the nodes along each side; how far the box and the near part reach. */
+  draw(curve: Curve, share = 1): { ball: number; reach: number } {
+    for (const [i, n] of [INSIDE, OUTSIDE].entries())
+      this.boxes[i].setSize(n * share, n * share, n * share);
     const u = this.pass.uniforms;
     const ball = 1.45 * curve.size;
-    const reach = (5 * 2 * ball) / INSIDE;
+    const reach = (5 * 2 * ball) / this.boxes[0].width;
     corners.forEach((c, i) => u.corners.value[i].set(...c));
     u.reach.value = reach;
     this.boxes.forEach((box, i) => {

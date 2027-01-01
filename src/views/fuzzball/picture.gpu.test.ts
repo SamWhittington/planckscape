@@ -26,7 +26,10 @@ function ends(name: string) {
   u.lens.value.set(W / 2, H / 2, 1.3 / H);
   u.thread.value = false;
   u.patience.value = 40;
-  space.set(profile(view.scenes[name].curve as number[]));
+  // As on a machine without a card: coarse in the hand, and then as fine as ever.
+  const curve = profile(view.scenes[name].curve as number[]);
+  space.set(curve, 0.5);
+  space.set(curve);
   const answer = 'colour = vec4(to, end == 1 ? delay : float(end) - 1.0);';
   const pass = new Pass(SHADER.replace('colour = vec4(light, 1);', answer), u);
   const target = new WebGLRenderTarget(W, H, { type: FloatType, depthBuffer: false });
