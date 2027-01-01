@@ -226,6 +226,7 @@ built as in [0705.0674] from four spins that point along the normals
   threads: [
     ['foam', 'glues such grains into a universe'],
     ['hinge', 'sets them around a triangle in four dimensions'],
+    ['grain', 'lets the volume of such a grain set it in motion'],
   ],
   picture: () => import('./picture'),
 });
