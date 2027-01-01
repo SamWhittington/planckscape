@@ -42,7 +42,7 @@ test('the stone is where its planes are, and the circles have the radius ½ log 
   const state = { corners: 20, seed: 9 };
   const size = 500;
   const { stage, picture, draw } = await onStage(gem, controls, state, { width: size, height: size, samples: 24 }); // prettier-ignore
-  await expect.poll(() => picture.busy, { timeout: 20_000 }).toBe(false);
+  await expect.poll(() => picture.busy).toBe(false);
   draw();
   const pixels = stage.read(0, 0, 2 * size, 2 * size);
   const stone = stoneOf(state.corners, state.seed);
@@ -73,7 +73,7 @@ test('the stone is where its planes are, and the circles have the radius ½ log 
 
 test('a corner follows the hand, and the stone stays convex', async () => {
   const { picture, store } = await onStage(gem, controls, { corners: 12, seed: 3 });
-  await expect.poll(() => picture.busy, { timeout: 20_000 }).toBe(false);
+  await expect.poll(() => picture.busy).toBe(false);
   let hold: ((to: { x: number; y: number }) => void) | undefined;
   for (let x = -0.9; x < 0.9 && !hold; x += 0.05)
     for (let y = -0.9; y < 0.9 && !hold; y += 0.05) hold = picture.grab!({ x, y });

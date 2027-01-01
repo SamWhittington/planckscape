@@ -15,7 +15,7 @@ test('each bead covers the disc that its triangles ask for, and every browser th
     { camera, age: 60 },
     { width: WIDTH, height: HEIGHT },
   );
-  await expect.poll(() => picture.busy, { timeout: 30000 }).toBe(false);
+  await expect.poll(() => picture.busy).toBe(false);
   draw(8);
   const h = new History(8000, 3, 1);
   h.reach(60);
@@ -49,7 +49,7 @@ test('each bead covers the disc that its triangles ask for, and every browser th
     measured++;
   }
   expect(measured).toBeGreaterThan(3);
-}, 60000);
+});
 
 test('a bead that is pulled makes gravity weaker, and a touch chooses a bead', async () => {
   const { picture, store } = await onStage(
@@ -58,7 +58,7 @@ test('a bead that is pulled makes gravity weaker, and a touch chooses a bead', a
     { age: 5 },
     { width: 400, height: 400 },
   );
-  await expect.poll(() => picture.busy, { timeout: 30000 }).toBe(false);
+  await expect.poll(() => picture.busy).toBe(false);
   expect(picture.grab!({ x: 0, y: 0 })).toBeUndefined();
   picture.tap!({ x: 0.6, y: 0 });
   picture.tap!({ x: 0.6, y: 0.03 });
@@ -66,6 +66,6 @@ test('a bead that is pulled makes gravity weaker, and a touch chooses a bead', a
   const follow = picture.grab!({ x: 0, y: -0.65 })!;
   follow({ x: 0, y: -1.15 });
   expect(store.get().k0).toBeCloseTo(6, 1);
-  await expect.poll(() => picture.busy, { timeout: 30000 }).toBe(false);
+  await expect.poll(() => picture.busy).toBe(false);
   expect(picture.words!()).toContain('without order');
 });

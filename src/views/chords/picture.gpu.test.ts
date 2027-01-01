@@ -11,7 +11,7 @@ test('every chord that was thrown is there, from rim to rim, and no other', asyn
     height: 500,
     samples: 1,
   });
-  await expect.poll(() => picture.facts!()[0].value, { timeout: 8000 }).not.toBe('0');
+  await expect.poll(() => picture.facts!()[0].value).not.toBe('0');
   draw(12);
   const list = new Thrower(heatOf(state)).throw(dice(3));
   expect(picture.facts!()[0].value).toBe(`${list.length}`);

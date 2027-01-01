@@ -46,4 +46,4 @@ test('the hand flies, a touch chooses another atom, and cold makes few layers', 
   store.set({ room: 'cool', cold: 2, age: 0.5 });
   while (picture.busy) draw(4);
   expect(Number(picture.facts!()[0].value)).toBeLessThan(6);
-}, 30000);
+});

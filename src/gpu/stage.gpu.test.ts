@@ -66,13 +66,13 @@ test('the panel moves the middle of the picture, and the pointer knows it', asyn
 
 test('a picture comes to rest, and time moves it on', async () => {
   await start(picture('colour = vec4(1.);'));
-  await expect.poll(() => stage.canvas.hasAttribute('data-still'), { timeout: 3000 }).toBe(true);
+  await expect.poll(() => stage.canvas.hasAttribute('data-still')).toBe(true);
   expect(stage.time).toBe(0);
   stage.show(picture('colour = vec4(1.);', { step: () => true }));
   await expect.poll(() => stage.time).toBeGreaterThan(0.1);
   expect(stage.canvas.hasAttribute('data-still')).toBe(false);
   stage.playing = false;
-  await expect.poll(() => stage.canvas.hasAttribute('data-still'), { timeout: 3000 }).toBe(true);
+  await expect.poll(() => stage.canvas.hasAttribute('data-still')).toBe(true);
 });
 
 test('what a person has set going runs also while all else is paused', async () => {
@@ -97,7 +97,7 @@ test('a film lasts as long on a slow machine, and begins at its beginning', asyn
     },
   };
   await start(picture('colour = vec4(1.);', film));
-  await expect.poll(() => steps.length, { timeout: 5000 }).toBeGreaterThan(3);
+  await expect.poll(() => steps.length).toBeGreaterThan(3);
   expect(steps[0]).toBeLessThan(0.05);
   for (const dt of steps.slice(1, 4)) expect(dt).toBeGreaterThan(0.24);
 });
@@ -120,7 +120,7 @@ test('without a card one sample is enough, but not before all light is there', a
       },
     };
   });
-  await expect.poll(() => stage.canvas.hasAttribute('data-still'), { timeout: 5000 }).toBe(true);
+  await expect.poll(() => stage.canvas.hasAttribute('data-still')).toBe(true);
   expect(left).toBe(0);
   // Each is a picture of its own, the last one like any other.
   expect(new Set(samples.slice(-9))).toEqual(new Set([0]));
@@ -137,7 +137,7 @@ test('a picture that waits for numbers is not at rest', async () => {
   expect(stage.canvas.hasAttribute('data-still')).toBe(false);
   busy = false;
   stage.invalidate();
-  await expect.poll(() => stage.canvas.hasAttribute('data-still'), { timeout: 3000 }).toBe(true);
+  await expect.poll(() => stage.canvas.hasAttribute('data-still')).toBe(true);
 });
 
 test('fifty pictures leave nothing behind', async () => {

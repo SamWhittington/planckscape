@@ -55,7 +55,7 @@ test('each pixel shows the square in which it lies', async () => {
     width: 400,
     height: 400,
   });
-  await expect.poll(() => picture.busy, { timeout: 20_000 }).toBe(false);
+  await expect.poll(() => picture.busy).toBe(false);
   draw();
   const pixels = stage.read(0, 0, 800, 800);
 
@@ -111,7 +111,7 @@ test('a pole follows the hand', async () => {
     seed: 3,
     matter: -25,
   });
-  await expect.poll(() => picture.busy, { timeout: 20_000 }).toBe(false);
+  await expect.poll(() => picture.busy).toBe(false);
   let hold: ((to: { x: number; y: number }) => void) | undefined;
   for (let x = -0.9; x < 0.9 && !hold; x += 0.08)
     for (let y = -0.9; y < 0.9 && !hold; y += 0.08) hold = picture.grab!({ x, y });
@@ -120,7 +120,7 @@ test('a pole follows the hand', async () => {
   hold({ x: 0.1, y: 0.1 });
   const after = store.get().poles;
   expect(after.filter((p, i) => p !== before[i]).length).toBe(1);
-  await expect.poll(() => picture.busy, { timeout: 20_000 }).toBe(false);
+  await expect.poll(() => picture.busy).toBe(false);
   // The sphere turns a little under the new battery; close by, the hand can take the pole again.
   const near = [0, 0.09, -0.09].flatMap((x) => [0, 0.09, -0.09].map((y) => picture.grab!({ x: 0.1 + x, y: 0.1 + y }))); // prettier-ignore
   expect(near.some(Boolean)).toBe(true);

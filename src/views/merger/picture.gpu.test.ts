@@ -20,16 +20,16 @@ test('in the picture a piece is born between the holes, and at last there is one
     [0.98 * saddle, '1'],
   ] as const) {
     store.set({ time: sliderAt(s) });
-    await expect.poll(() => pieces(picture), { timeout: 15000 }).toBe(count);
+    await expect.poll(() => pieces(picture)).toBe(count);
   }
-}, 40000);
+});
 
 test('the last hole is as large in the picture as it must be', async () => {
   const { picture, store, draw, light } = await onStage(merger, controls, {
     camera: [0, 0, 12],
     time: 1,
   });
-  await expect.poll(() => picture.facts!()[2].value, { timeout: 15000 }).toMatch(/^9[89]|^100/);
+  await expect.poll(() => picture.facts!()[2].value).toMatch(/^9[89]|^100/);
   draw(24);
   const state = store.get();
   const wide = radius(state.mass, state.shrink) ** 2 / timeOf(state);
@@ -40,7 +40,7 @@ test('the last hole is as large in the picture as it must be', async () => {
   const seen = (lit.at(-1)! - lit[0] + 1) / 2;
   const angle = Math.asin(wide / 12);
   expect(Math.abs(seen / 300 / (Math.tan(angle) / 0.3) - 1)).toBeLessThan(0.08);
-}, 40000);
+});
 
 test('a hole can be dragged, and the readings follow', async () => {
   const { picture, store } = await onStage(merger, controls, { camera: [0, 0, 8] });
@@ -64,7 +64,7 @@ test('the hole and the wall make a picture before, at and after contact', async 
   });
   for (const time of [0.05, 0.25, 0.6]) {
     store.set({ time });
-    await expect.poll(() => picture.busy, { timeout: 30_000 }).toBe(false);
+    await expect.poll(() => picture.busy).toBe(false);
     draw(8);
     const all = light(100, 100, 400, 400);
     expect(all.every(Number.isFinite)).toBe(true);

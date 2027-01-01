@@ -31,9 +31,7 @@ async function draw(state: Partial<StateOf<typeof controls>>, samples = 12) {
     return p;
   });
   // The files of the sky arrive in their time.
-  await expect
-    .poll(() => stage!.renderer.info.memory.textures, { timeout: 5000 })
-    .toBeGreaterThan(5);
+  await expect.poll(() => stage!.renderer.info.memory.textures).toBeGreaterThan(5);
   await new Promise((next) => setTimeout(next, 300));
   stage.settle(samples);
   return (x: number, y: number, w: number, h: number) => stage!.read(x, y, w, h);

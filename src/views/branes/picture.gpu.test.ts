@@ -18,7 +18,7 @@ test('the cube is as wide in the picture as its area says', async () => {
     [Math.PI / 4, Math.SQRT2 * Math.sqrt((4 * Math.PI) / 6)],
   ]) {
     const { picture, draw, stage } = await onStage(branes, controls, { share: 1, camera: eye(azimuth) }, FAR); // prettier-ignore
-    await expect.poll(() => picture.busy, { timeout: 20_000 }).toBe(false);
+    await expect.poll(() => picture.busy).toBe(false);
     draw();
     const unit = 300 / (0.3 * 16);
     // A quarter of the way up, away from the studs at the corners.
@@ -32,7 +32,7 @@ test('the cube is as wide in the picture as its area says', async () => {
 
 test('the two blues are the two halves of the fundamental domain', async () => {
   const { picture, draw, stage } = await onStage(branes, controls, { camera: [0, 0, 5] }, FAR);
-  await expect.poll(() => picture.busy, { timeout: 20_000 }).toBe(false);
+  await expect.poll(() => picture.busy).toBe(false);
   draw();
   const m = fibration(placesOf(controls.f.value), placesOf(controls.g.value), 0.5, Math.PI);
   const { body: solved } = solve(placesOf(controls.f.value), placesOf(controls.g.value), 0.5, Math.PI, FINE); // prettier-ignore
@@ -73,14 +73,14 @@ test('beads brought together make an octahedron, and the readings say so', async
   expect(picture.facts!()[1].value).toBe('12 × II');
   store.set({ g: OCTAHEDRON });
   expect(picture.facts!().map((f) => f.value).slice(0, 3)).toEqual(['24 at 6 places', '6 × IV', '6 × su(3)']); // prettier-ignore
-  await expect.poll(() => picture.facts!()[3].value, { timeout: 20_000 }).toMatch(/10⁻/);
+  await expect.poll(() => picture.facts!()[3].value).toMatch(/10⁻/);
   store.set({ g: ICOSAHEDRON });
   expect(picture.facts!()[0].value).toBe('24 at 12 places');
 });
 
 test('a bead follows the hand', async () => {
   const { picture, store } = await onStage(branes, controls, { camera: [0, 0, 5] });
-  await expect.poll(() => picture.busy, { timeout: 20_000 }).toBe(false);
+  await expect.poll(() => picture.busy).toBe(false);
   // A zero of g is seen near the middle, at (0, 0.85, 0.53) turned by the order of the axes.
   const before = store.get().g;
   let hold: ReturnType<NonNullable<typeof picture.grab>>;

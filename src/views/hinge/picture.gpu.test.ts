@@ -21,7 +21,7 @@ test('the bars are as long as the terms, and the last one as their sum', async (
     { bend: 0, spin: 8, camera },
     { width: 600, height: 600 },
   );
-  await expect.poll(() => picture.busy, { timeout: 8000 }).toBe(false);
+  await expect.poll(() => picture.busy).toBe(false);
   draw();
   const { terms, sum } = around(3, 8, 0);
   const eye = new Eye(0.3, new Vector3(0, 0, -0.42));

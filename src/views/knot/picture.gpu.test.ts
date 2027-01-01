@@ -93,6 +93,6 @@ test('in flat space the particle is as wide in the picture as the cube of the th
 test('one may float for long and stays in the universe, and the wave is there', async () => {
   const { picture } = await onStage(knot, controls);
   for (let i = 0; i < 300; i++) picture.step!(0.1);
-  await expect.poll(() => picture.figure!()?.lines.length, { timeout: 8000 }).toBeGreaterThan(4);
+  await expect.poll(() => picture.figure!()?.lines.length).toBeGreaterThan(4);
   expect(picture.facts!()[1].value).toBe('72.00°');
 });

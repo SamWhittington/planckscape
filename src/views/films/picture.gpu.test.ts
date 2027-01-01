@@ -45,7 +45,7 @@ test('the outline on the table is where the region ends', async () => {
     { first, two: false },
     { width, height, samples: 12 },
   );
-  await expect.poll(() => picture.busy, { timeout: 20_000 }).toBe(false);
+  await expect.poll(() => picture.busy).toBe(false);
   draw();
   const eye = eyeFor(store.get().camera);
   const unit = Math.min(width, height);
@@ -68,10 +68,10 @@ test('the hand moves a region and pulls at its rim; near enough, the films join'
   const eye = eyeFor(store.get().camera);
   const seen = (x: number, y: number) => eye.project([x, y, 0]);
   const value = (name: string) => picture.facts!().find((f) => f.name === name)?.value;
-  await expect.poll(() => value('The film'), { timeout: 20_000 }).toBe('one for each');
+  await expect.poll(() => value('The film')).toBe('one for each');
   picture.grab!(seen(0.9, 0.1))!(seen(0.62, 0.1));
   expect(store.get().second[0]).toBeCloseTo(0.62, 2);
-  await expect.poll(() => value('The film'), { timeout: 20_000 }).toBe('joins both rims');
+  await expect.poll(() => value('The film')).toBe('joins both rims');
   picture.grab!(seen(-1.6, 0))!(seen(-1.8, 0));
   expect(store.get().first[2 + 5]).toBeCloseTo(0.9, 2);
   // Beside both the hand turns the view.

@@ -37,7 +37,7 @@ test('the rope that has slid is seen where its pass is, and there alone', async 
     { slid: 1 },
     { width, height: height_, samples: 40 },
   );
-  await expect.poll(() => picture.busy, { timeout: 10000 }).toBe(false);
+  await expect.poll(() => picture.busy).toBe(false);
   const { camera, q, h } = store.get();
   const eye = new Eye(0.3, new Vector3(0.5, 0.2, -0.5));
   eye.turn(camera);

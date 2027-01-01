@@ -34,7 +34,7 @@ test('on the card a bar turns once and comes back as it was', () => {
       worst = Math.max(worst, Math.abs(now[4 * k] - data[4 * k]));
   // Half a turn, for a bar has two like ends; the last step ends a little beside it.
   expect(worst).toBeLessThan(0.01);
-}, 30000);
+});
 
 test('two holes meet, part a little and meet again when 1908.03424 says so', () => {
   fluid.begin(
@@ -63,7 +63,7 @@ test('two holes meet, part a little and meet again when 1908.03424 says so', () 
   expect(fluid.time).toBeCloseTo(2, 2);
   fluid.seek(13.5, 1e5);
   expect(fluid.read()).toEqual(late);
-}, 40000);
+});
 
 test('a hole at rest is drawn as a ball of radius 3', async () => {
   const camera = [-Math.PI / 2, 0, 40];

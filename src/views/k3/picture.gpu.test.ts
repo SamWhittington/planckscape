@@ -8,7 +8,7 @@ import { controls } from './view';
 
 const settled = async (state: object) => {
   const all = await onStage(k3, controls, state);
-  await expect.poll(() => all.picture.busy, { timeout: 40_000 }).toBe(false);
+  await expect.poll(() => all.picture.busy).toBe(false);
   all.draw();
   return all;
 };
@@ -56,9 +56,9 @@ test('the hand pulls the surface, and the metric is found again', async () => {
   hold({ x: 0.26, y: -0.32 });
   const { a, b, c } = store.get();
   expect([a, b, c]).not.toEqual([0, 0, -1]);
-  await expect.poll(() => picture.busy, { timeout: 40_000 }).toBe(false);
+  await expect.poll(() => picture.busy).toBe(false);
   expect(picture.facts!()[3].value).toMatch(/^(2\.00|1\.99|2\.01) × 2π/);
   store.set({ metric: 'study' });
-  await expect.poll(() => picture.busy, { timeout: 40_000 }).toBe(false);
+  await expect.poll(() => picture.busy).toBe(false);
   expect(picture.facts!()[1].value).toBe('of the space around');
 });

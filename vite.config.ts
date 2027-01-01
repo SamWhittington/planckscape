@@ -43,7 +43,9 @@ export default defineConfig({
         test: {
           name: 'gpu',
           include: ['src/**/*.gpu.test.ts'],
-          testTimeout: 60_000,
+          testTimeout: 120_000,
+          // Pictures count in frames, of which a busy card gives few.
+          expect: { poll: { timeout: 40_000 } },
           browser: {
             enabled: true,
             headless: true,

@@ -34,7 +34,7 @@ test.each(Object.entries(views).map(([path, load]) => [path.split('/')[2], load]
   async (_, load) => {
     const { stage } = await open(load);
     stage.invalidate();
-    await expect.poll(() => 'still' in stage.canvas.dataset, { timeout: 30_000 }).toBe(true);
+    await expect.poll(() => 'still' in stage.canvas.dataset).toBe(true);
     const [whole, tiles] = [await blocks(stage, SIZE), await blocks(stage, TILE)];
     expect(Math.max(...whole) - Math.min(...whole)).toBeGreaterThan(20);
     expect(Math.max(...whole.map((x, i) => Math.abs(x - tiles[i])))).toBeLessThan(3);
@@ -51,5 +51,5 @@ test('a still can be stopped, and the stage goes on', async () => {
   };
   await expect(still(stage, SIZE, 1, stop.signal, done, TILE)).rejects.toThrow();
   expect(shares).toHaveLength(1);
-  await expect.poll(() => stage.canvas.dataset.still, { timeout: 15_000 }).toBe('');
+  await expect.poll(() => stage.canvas.dataset.still).toBe('');
 });

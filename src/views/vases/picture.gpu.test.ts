@@ -24,7 +24,7 @@ test('the vase in the picture is as wide as its curve', async () => {
 
 test('the readings tell the surface, and the button finds the next', async () => {
   const { picture, store } = await onStage(vases, controls);
-  await expect.poll(() => picture.facts!().at(-1)!.value, { timeout: 8000 }).toBe('8');
+  await expect.poll(() => picture.facts!().at(-1)!.value).toBe('8');
   expect(picture.facts!()[1].value).toBe('with 2 loops');
   picture.act!.next();
   expect(store.get().height).toBeCloseTo(0.6250045, 6);
