@@ -173,6 +173,7 @@ $-12\pi^2/\hbar\Lambda$, [1703.02076]
   threads: [
     ['necklace', 'lets a universe fluctuate, one tetrahedron at a time'],
     ['bounce', 'has another way for a beginning: an end before it'],
+    ['flow', 'asks what gravity is at the scales where such a sum begins'],
   ],
   picture: () => import('./picture'),
 });

@@ -179,6 +179,7 @@ The review [2604.05641] makes the case; the limit of fine triangles is not estab
   threads: [
     ['atoms', 'builds spacetime from order alone'],
     ['rope', 'sums over round universes only, and does it exactly'],
+    ['flow', 'looks for the fixed point that such universes need, by equations'],
   ],
   picture: () => import('./picture'),
 });
