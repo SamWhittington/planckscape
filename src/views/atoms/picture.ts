@@ -32,6 +32,8 @@ const SIZE = 11;
 /** Attempts to change the order: all of them, and as many in one frame. */
 export const ALL = 480_000;
 const MOST = 1500;
+/** Without a card a frame costs so much that attempts go on for this long before the next one (ms). */
+const LONG = 250;
 const SECONDS = 9;
 const AREA = 3;
 /** Kinds of beads: any, chosen, after and before it; then the layers of an order. */
@@ -245,7 +247,9 @@ export default function atoms(stage: Stage, store: Store<S>): ViewPicture<S> {
       if (s.room === 'cool' && order) {
         const goal = goalOf();
         if (goal < order.moves) order = new Order(s.seed[0], s.cold * FREEZE);
-        order.move(Math.min(MOST, goal - order.moves));
+        const until = performance.now() + (stage.software ? LONG : 0);
+        do order.move(Math.min(MOST, goal - order.moves));
+        while (order.moves < goal && performance.now() < until);
         if (order.moves < goal) stage.invalidate();
         cooled(!running && order.moves === goal);
       }
