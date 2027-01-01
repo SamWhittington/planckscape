@@ -25,11 +25,14 @@ export function arcs(chart: Chart, tile: Tile): Arc[] {
       // The centre lies where the tangents of the rim at both ends meet; for a diameter, far away.
       const sum: Vec2 = [a[0] + b[0], a[1] + b[1]];
       const size = Math.hypot(...sum);
+      const straight = size < (2 * disc ** 2) / STRAIGHT;
       const way: Vec2 = size > 1e-9 ? sum : [-a[1], a[0]];
-      const far = Math.min((2 * disc ** 2) / size ** 2, STRAIGHT / Math.hypot(...way));
+      const far = straight ? STRAIGHT / Math.hypot(...way) : (2 * disc ** 2) / size ** 2;
       at = [way[0] * far, way[1] * far];
       // From the chord, which is exact where both ends all but meet.
-      radius = far * size < STRAIGHT && size > 1e-9 ? (Math.hypot(a[0] - b[0], a[1] - b[1]) * disc) / size : Math.sqrt(STRAIGHT ** 2 - disc ** 2); // prettier-ignore
+      radius = straight
+        ? Math.sqrt(STRAIGHT ** 2 - disc ** 2)
+        : (Math.hypot(a[0] - b[0], a[1] - b[1]) * disc) / size;
     } else if (ends.some(([, q]) => q === 0)) {
       const x = ends[0][1] ? a[0] : b[0];
       at = [x + Math.sign(inside[0] - x) * STRAIGHT, -ground];

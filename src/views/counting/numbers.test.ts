@@ -24,8 +24,11 @@ test('a number stands clear of the walls of its tile', async () => {
         }
     }),
     {
-      // A wall that is all but a diameter.
-      examples: [[new Chart([1.0171097613401273e-10, 0.3, 0], 1.4747670871073193), []]],
+      // Walls that are all but a diameter.
+      examples: [
+        [new Chart([1.0171097613401273e-10, 0.3, 0], 1.4747670871073193), []],
+        [new Chart([1.9752215447457196e-9, 1.752472821918585, 0], 2.8572493081294827), []],
+      ],
     },
   );
 });
