@@ -151,10 +151,10 @@ export default function branesPicture(stage: Stage, store: Store<S>): ViewPictur
       held = p;
       return;
     }
-    const all = [...(s.share > 0 ? placesOf(s.f) : []), ...(s.share < 1 ? placesOf(s.g) : [])];
-    const own = placesOf(s[kind])[i];
-    const near = all
-      .filter((q) => q.some((x, k) => x !== own[k]))
+    // All others that are shown, also those that it has joined already.
+    const near = (['f', 'g'] as const)
+      .filter((which) => (which === 'f' ? s.share > 0 : s.share < 1))
+      .flatMap((which) => placesOf(s[which]).filter((_, n) => which !== kind || n !== i))
       .map((q) => [Math.hypot(...q.map((x, k) => x - p[k])), q] as const)
       .sort((a, b) => a[0] - b[0])[0];
     const to = near && near[0] < JOIN ? near[1] : p;
