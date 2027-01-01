@@ -95,6 +95,12 @@ export abstract class Space<T extends Traveller = Traveller> {
   abstract go(m: T, h: number, engine?: Engine): void;
   /** The light that arrives at the angle psi from the direction outwards. */
   abstract look(m: T, psi: number, trail?: Trail): Ray;
+  /** Changes the speed upwards by a rapidity: it makes the light that goes inwards e^chi times as quick to pass. */
+  abstract boost(m: T, chi: number): void;
+  /** Puts somebody on a circle, if there is one at their radius; tells whether. */
+  circle(_m: T): boolean {
+    return false;
+  }
   /** What an engine must give to stay at this radius; nothing can where it is infinite. */
   abstract weight(m: T): number;
   /** The radius of the sphere on which somebody is. */
@@ -120,6 +126,13 @@ export abstract class Space<T extends Traveller = Traveller> {
 }
 /** No engine gives more than this. */
 const HARD = 40;
+
+/**
+ * A circle at the radius s, where s' = ds/dr, in a space with this f and slope df/dr: the square of the speed on it, times
+ * its Lorentz factor squared. No body can go round where it is not positive.
+ */
+export const circling = (f: number, slope: number, s: number, spread: number): number =>
+  (0.5 * slope) / ((f * spread) / s - 0.5 * slope);
 
 /** A monotone curve through points (x, y) that runs on to y = 0 and 1 at the ends, smooth in its slope. */
 export class Stretch {

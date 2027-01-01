@@ -4,8 +4,9 @@
  * singularity (Hayward gr-qc/0506126). Before any light falls, space is flat.
  */
 import type { Vec2, Vec3, Vec4 } from '../kernel/types';
-import { dot, plus, push, turned, unit, upright } from './motion';
+import { dot, headed, orbit, plus, push, turned, unit, upright } from './motion';
 import {
+  circling,
   frame,
   place,
   Space,
@@ -265,13 +266,11 @@ export class Falling extends Space<Faller> {
   }
   save = (m: Faller): number[] => [0, 0, m.r, m.v, m.k, 0, ...m.n, ...m.J];
   load(list: readonly number[]): Faller {
-    const [, , r, v, k, , nx, ny, nz, ...J] = list;
+    const [, , r, v, k] = list;
     const when = Math.min(this.story.last - 2, Math.max(FIRST, v));
     const radius = Math.min(this.reach, Math.max(0.05, this.surface(when) * 1.002, r));
     const m = this.still(when, radius);
-    if (Math.hypot(nx, ny, nz) > 1e-3) m.n = unit([nx, ny, nz]);
-    const turn = J as unknown as Vec3;
-    m.J = plus(turn, m.n, -dot(turn, m.n));
+    Object.assign(m, headed(list, radius));
     if (k > 1e-6) m.k = Math.min(1e6, k);
     this.settle(m);
     return m;
@@ -346,6 +345,23 @@ export class Falling extends Space<Faller> {
       else if (m.r > this.reach) m.end = 'far';
       else if (this.inside(m.v, m.r)) m.end = 'star';
     }
+  }
+  boost = (m: Faller, chi: number): void => {
+    m.k *= Math.exp(chi);
+    this.settle(m);
+  };
+  /** As if the mass stayed what it is. */
+  override circle(m: Faller): boolean {
+    const [F, Fr] = this.slopes(m.v, m.r);
+    const v2 = circling(F, Fr, m.r, 1);
+    if (!(F > 0 && v2 > 0 && v2 < 400)) return false;
+    orbit(m, Math.sqrt(v2), m.r);
+    m.k = Math.sqrt((1 + v2) / F);
+    this.settle(m);
+    return true;
+  }
+  protected override heavy(m: Faller): number {
+    return Math.sign(this.slopes(m.v, m.r)[1]);
   }
   weight = (m: Faller): number => {
     const [F, Fr] = this.slopes(m.v, m.r);

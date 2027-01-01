@@ -139,3 +139,12 @@ export function follow(
   }
   return [[0, angle, a, b], radii];
 }
+
+/** The number of the world whose sky belongs to a tile: 0 is ours, and neighbours have other numbers. */
+export function worldAt(a: Int, b: Int, other: boolean): Int {
+  if (a === 0 && b === 0 && !other) return 0;
+  const more: Int = other ? 5 : 0;
+  // The remainder of a negative number differs between languages: 7000 is a multiple of 7.
+  const k: Int = (3 * a + 2 * b + more + 7000) % 7;
+  return k === 0 ? 6 : k;
+}

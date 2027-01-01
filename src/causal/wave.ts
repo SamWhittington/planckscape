@@ -8,7 +8,7 @@
  * slope of r along the other light, are integrated outwards from the centre, where the field is even in r.
  */
 import type { Vec2, Vec3 } from '../kernel/types';
-import { cross, dot, plus, turned, unit } from './motion';
+import { cross, dot, headed, plus, turned, unit } from './motion';
 import {
   place,
   Space,
@@ -281,15 +281,13 @@ export class Wave extends Space<Surfer> {
   }
   save = (m: Surfer): number[] => [0, 0, m.u, m.v, m.up, 0, ...m.n, ...m.J];
   load(list: readonly number[]): Surfer {
-    const [, , u, v, up, , nx, ny, nz, ...J] = list;
+    const [, , u, v, up] = list;
     const late = Math.min(this.length - 0.2, Math.max(0.5, v));
     let early = Math.min(late - 0.3, Math.max(0.05, u));
     // The first slices reach out to everywhere.
     while (!this.here(early, late)) early = Math.max(0.05, early - 0.1);
     const m = this.make(early, late, up > 1e-6 ? Math.min(1e6, up) : undefined)!;
-    if (Math.hypot(nx, ny, nz) > 1e-3) m.n = unit([nx, ny, nz]);
-    const turn = J as unknown as Vec3;
-    m.J = plus(turn, m.n, -dot(turn, m.n));
+    Object.assign(m, headed(list, m.r));
     this.settle(m, this.here(early, late)!);
     return m;
   }
@@ -299,6 +297,10 @@ export class Wave extends Space<Surfer> {
     return m.v < 2.8 ? 'Before the wave' : 'In sight of the wave';
   }
   private inner = (o: Here) => (o.r / 2) * (1 + (4 * o.ru * o.rv) / o.a2);
+  boost = (m: Surfer, chi: number): void => {
+    m.up *= Math.exp(-chi);
+    this.settle(m, this.here(m.u, m.v)!);
+  };
   weight = (m: Surfer): number => {
     const o = this.here(m.u, m.v);
     if (!o) return Infinity;
@@ -461,7 +463,7 @@ export class Wave extends Space<Surfer> {
       lines,
       words: [
         { text: 'Greatest curvature', at: place(knot, knot), side: [1, 0] },
-        { text: seen ? 'its light reaches the sky' : 'its light does not arrive', at: place(knot, edge), side: [-1, 0] },
+        { text: seen ? 'Its light reaches the sky' : 'Its light does not arrive', at: place(knot, edge), side: [-1, 0] },
       ], // prettier-ignore
       box: [0, edge - start, 2 * start, Math.max(2 * end, edge + first)],
       endless: false,

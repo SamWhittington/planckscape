@@ -7,9 +7,10 @@
  * label, so that no line of light jumps where it crosses a horizon.
  */
 import type { Vec2, Vec3, Vec4 } from '../kernel/types';
-import { around, lapse, steepness } from './light';
-import { dot, plus, push, turned, unit, upright } from './motion';
+import { around, lapse, steepness, worldAt } from './light';
+import { boost, dot, headed, orbit, plus, push, turned, unit, upright } from './motion';
 import {
+  circling,
   frame,
   inverse,
   place,
@@ -261,12 +262,16 @@ export class Still extends Space<Walker> {
     // Without horizons and with a wall the diagram is a strip that goes on for ever.
     if (outer === 'wall' && !this.horizons.length && growth) return 0.5 + x / (2 * this.end);
     const s = x / 2;
-    const [low, high] = [ends[0] || this.soft, ends[1] || this.soft];
-    const tail = (k: number, y: number) => (k ? Math.expm1(Math.min(k * y, 600)) / k : y);
-    let h = s;
-    if (!even && low === high && low) h = Math.sinh(Math.max(-600, Math.min(600, low * s))) / low;
-    else if (s > even) h = even + tail(high, s - even);
-    else if (s < -even) h = -even - tail(low, -even - s);
+    const k = (s < 0 ? ends[0] : ends[1]) || this.soft;
+    // Even in the middle, and then as the exponential by which light nears a horizon: with no kink between them.
+    const tail = k ? Math.expm1(Math.min(k * Math.abs(s), 600)) * Math.exp(-k * even) : 0;
+    const h =
+      even || !k
+        ? s + (Math.sign(s) * tail) / (k || 1)
+        : (Math.sign(s) *
+            (1 - Math.exp(-2 * k * Math.abs(s))) *
+            Math.exp(Math.min(k * Math.abs(s), 600))) /
+          (2 * k);
     return 0.5 + Math.atan(h / this.wide) / Math.PI;
   }
   private stretch = (y: number, ends?: readonly [number, number]): number =>
@@ -340,17 +345,25 @@ export class Still extends Space<Walker> {
     return [m.a, m.b, m.r, time, m.E, m.p, ...m.n, ...m.J];
   };
   load(list: readonly number[]): Walker {
-    const [a, b, r, time, E, p, nx, ny, nz, ...J] = list;
+    const [a, b, r, time, E, p] = list;
     const t = this.tile(Math.round(a), Math.round(b)) ?? this.tile(0, 0)!;
     const { size, inner, reach } = this.plan;
     const [low, high] = this.limits(t.j);
     const e = 1e-6 * size;
     const least = inner === 'singularity' ? 0.03 * size : inner === 'centre' ? 1e-4 * size : -reach;
     const radius = Math.min(high - e, reach, Math.max(low + e, least, r));
-    const n = Math.hypot(nx, ny, nz) > 1e-3 ? unit([nx, ny, nz]) : ([1, 0, 0] as Vec3);
-    const turn = J as unknown as Vec3;
     const [u, v] = this.labels(t.kind, this.F(radius), time);
-    const m: Walker = { ...t, r: radius, u, v, E, p, n, J: plus(turn, n, -dot(turn, n)), clock: 0 };
+    const speed = (x: number) => Math.min(1e3, Math.max(-1e3, x));
+    const m: Walker = {
+      ...t,
+      r: radius,
+      u,
+      v,
+      E: speed(E),
+      p: speed(p),
+      ...headed(list, this.sphere(radius)),
+      clock: 0,
+    };
     this.settle(m);
     return m;
   }
@@ -440,6 +453,18 @@ export class Still extends Space<Walker> {
     else if (f > 0.02 && Math.abs(m.E) > 1e-6) m.E = Math.sign(m.E) * Math.sqrt(m.p * m.p + f * N);
   }
 
+  boost = (m: Walker, chi: number): void => {
+    boost(m, chi);
+    this.settle(m);
+  };
+  override circle(m: Walker): boolean {
+    const [f, s] = [this.f(m.r), this.sphere(m.r)];
+    const v2 = circling(f, this.slope(m.r), s, this.spread(m.r));
+    if (!(f > 0 && v2 > 0 && v2 < 400)) return false;
+    orbit(m, Math.sqrt(v2), s);
+    this.settle(m);
+    return true;
+  }
   weight = (m: Walker): number => {
     const f = this.f(m.r);
     return f > 0 ? Math.abs(this.slope(m.r)) / (2 * Math.sqrt(f)) : Infinity;
@@ -475,7 +500,7 @@ export class Still extends Space<Walker> {
       const ray = { E: k.E, angle };
       if (Math.abs(k.r) > far && k.p * k.r < 0) {
         const rest = Math.atan2(l, Math.abs(k.r * k.p));
-        return { ...ray, fate: 'sky', world: world(k.a, k.b, k.r < 0), angle: angle + rest };
+        return { ...ray, fate: 'sky', world: worldAt(k.a, k.b, k.r < 0), angle: angle + rest };
       }
       if (inner === 'singularity' && k.r < 0.004 * size)
         return { ...ray, fate: 'singularity', world: 0 };
@@ -502,9 +527,12 @@ export class Still extends Space<Walker> {
     const lower = t.kind === 'R' || t.kind === 'B' ? high : low;
     return [V, at(lower, t.a), at(upper, t.a + 1)];
   }
+  /** A line of one radius through a tile. */
   private along(t: Tile, F: number): Vec2[] {
-    const steps = Array.from({ length: 121 }, (_, i) => (i / 60 - 1) * 9);
-    return steps.map((y) => this.put2(t.a, t.b, ...this.labels(t.kind, F, 0.6 * this.wide * Math.sinh(y)))); // prettier-ignore
+    return Array.from({ length: 121 }, (_, i) => {
+      const x = 0.6 * this.wide * Math.sinh((i / 60 - 1) * 9);
+      return this.put2(t.a, t.b, ...this.labels(t.kind, F, x));
+    });
   }
 
   draw(): Drawing {
@@ -518,7 +546,7 @@ export class Still extends Space<Walker> {
       const corner = (u: number, v: number) => place(a + u, b + v);
       const space = kind === 'R' || kind === 'L';
       const last = j === this.horizons.length;
-      const tone = space ? world(a, b) : last && outer === 'ages' ? 'ages' : kind === 'B' ? 'black' : 'white'; // prettier-ignore
+      const tone = space ? worldAt(a, b, false) : last && outer === 'ages' ? 'ages' : kind === 'B' ? 'black' : 'white'; // prettier-ignore
       const rows = Array.from({ length: 65 }, (_, i) =>
         this.row(t, b + 1e-6 + (i / 64) * (1 - 2e-6)),
       );
@@ -557,11 +585,13 @@ export class Still extends Space<Walker> {
         for (const r of throat || inner === 'through' ? [q * scale, -q * scale] : [q * scale])
           if (r > low + 0.02 && r < high - 0.02 && !this.strip)
             lines.push({ kind: 'grid', points: this.along(t, this.F(r)) });
-      const middle = rows[32];
-      const width = 2 * Math.max(...rows.map(([, l, h]) => h - l));
-      const X = (Math.max(...rows.map(([V, l]) => V - l)) + Math.min(...rows.map(([V, , h]) => V - h))) / 2; // prettier-ignore
-      const T = space ? a + b + 1 : middle[0] + (middle[1] + middle[2]) / 2;
-      words.push({ text: this.plan.name(t, size), at: [X, T], wide: width });
+      const [west, east] = [
+        Math.min(...rows.map(([V, , high]) => V - high)),
+        Math.max(...rows.map(([V, low]) => V - low)),
+      ];
+      const [V, first, second] = rows[32];
+      const T = space ? a + b + 1 : V + (first + second) / 2;
+      words.push({ text: this.plan.name(t, size), at: [(west + east) / 2, T], wide: east - west });
     }
     if (this.strip) return this.ribbon();
     return { bands, lines, words, box: frame(lines), endless: this.tiles.size > 6 }; // prettier-ignore
@@ -583,11 +613,4 @@ export class Still extends Space<Walker> {
       endless: true,
     };
   }
-}
-
-/** The number of the world whose sky belongs to a tile: 0 is ours, and neighbours have other numbers. */
-export function world(a: number, b: number, other = false): number {
-  if (a === 0 && b === 0 && !other) return 0;
-  const k = (((3 * a + 2 * b + (other ? 5 : 0)) % 7) + 7) % 7;
-  return k || 6;
 }

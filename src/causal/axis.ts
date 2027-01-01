@@ -5,7 +5,8 @@
  */
 import { dot, plus, unit, upright } from './motion';
 import type { Engine, Ray, Trail } from './space';
-import { Still, world, type Plan, type Walker } from './still';
+import { worldAt } from './light';
+import { Still, type Plan, type Walker } from './still';
 
 /** Rays that come so near to the ring count as light from there: squared, as r² + a² cos²θ. */
 const RING = 3e-4;
@@ -23,6 +24,9 @@ export class Axis extends Still {
   }
   override load(list: readonly number[]): Walker {
     return super.load([...list.slice(0, 9), 0, 0, 0]);
+  }
+  override circle(): boolean {
+    return false;
   }
   /** Whoever leaves the axis leaves the diagram: the engine pushes along it only. */
   override go(m: Walker, time: number, engine?: Engine): void {
@@ -60,7 +64,7 @@ export class Axis extends Still {
       ];
     };
     const end = (fate: Ray['fate'], angle = Math.abs(th)): Ray => ({
-      fate, world: fate === 'sky' ? world(x, y, r < 0) : 0, angle, E, twist: phi + way * turn(r), passes,
+      fate, world: fate === 'sky' ? worldAt(x, y, r < 0) : 0, angle, E, twist: phi + way * turn(r), passes,
     }); // prettier-ignore
     trail?.(r, 0, this.at(m));
     for (let i = 0; i < 2500; i++) {

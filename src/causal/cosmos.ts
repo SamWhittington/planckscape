@@ -131,6 +131,13 @@ export class Cosmos extends Space<Voyager> {
       if (m.eta > this.end * 0.998) m.end = 'late';
     }
   }
+  boost = (m: Voyager, chi: number): void => {
+    // The part of the speed along the line from the centre, in the frame of somebody who has only the rest of it.
+    const out = dot(m.q, m.n) / m.a;
+    const side = plus(m.q, m.n, -out * m.a);
+    const w = Math.sqrt(1 + dot(side, side) / m.a ** 2);
+    m.q = plus(side, m.n, m.a * w * Math.sinh(Math.asinh(out / w) + chi));
+  };
   weight = (): number => 0;
   /** All light comes from the glow at last, if no galaxy is in the way: the picture finds out which. */
   look(m: Voyager, psi: number): Ray {

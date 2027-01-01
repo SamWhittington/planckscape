@@ -33,6 +33,16 @@ export interface Motion {
   p: number;
 }
 
+/** No traveller is read with a speed sideways above this, times its Lorentz factor. */
+const FAST = 1e3;
+/** The two directions of a traveller from the last six of their numbers, whatever those are. */
+export function headed(list: readonly number[], s: number): Pick<Motion, 'n' | 'J'> {
+  const [out, turn] = [list.slice(6, 9), list.slice(9, 12)] as unknown as [Vec3, Vec3];
+  const n: Vec3 = Math.hypot(...out) > 1e-3 ? unit(out) : [1, 0, 0];
+  const J = plus(turn, n, -dot(turn, n));
+  return { n, J: plus(NONE, J, Math.min(1, (FAST * s) / (Math.hypot(...J) || 1))) };
+}
+
 /**
  * The frame of somebody who moves with them, but not sideways: w = √(1 + V²), and E and p in that frame. Its own
  * direction outwards has the components (p, E) where its time has (E, p).
@@ -53,4 +63,17 @@ export function push(m: Motion, a: Vec3, h: number, s: number): void {
   m.E += h * (along * E + out * p);
   m.p += h * (along * p + out * E);
   m.J = plus(m.J, cross(m.n, plus(b, m.n, -out)), s * h);
+}
+
+/** The same place, and a speed that differs by a rapidity upwards. */
+export function boost(m: Motion, chi: number): void {
+  const [c, s] = [Math.cosh(chi), Math.sinh(chi)];
+  [m.E, m.p] = [c * m.E + s * m.p, c * m.p + s * m.E];
+}
+/** Makes of a place and a speed v (times its Lorentz factor) a movement round the axis z. */
+export function orbit(m: Motion, v: number, s: number): void {
+  const up: Vec3 = Math.abs(m.n[2]) > 0.95 ? [0, 1, 0] : [0, 0, 1];
+  const side = unit(cross(up, m.n));
+  m.J = plus(NONE, cross(m.n, side), s * v);
+  m.p = 0;
 }
