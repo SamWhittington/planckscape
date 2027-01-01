@@ -16,6 +16,6 @@ test('hinge: bend it, and the bars cancel; with four atoms they do not', async (
   await page.getByRole('button', { name: 'Bend it and back' }).click();
   await expect(readings).not.toContainText('40.2 %');
   await rest(page);
-  await expect(readings).toContainText('40.2 %', { timeout: 30_000 });
+  await expect(readings).toContainText('40.2 %');
   expect(wrong).toEqual([]);
 });

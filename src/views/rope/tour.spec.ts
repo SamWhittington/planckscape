@@ -7,7 +7,7 @@ test('rope: let it slide, and its number does not change', async ({ page }) => {
   const readings = page.getByLabel('Readings');
   await expect(readings).toContainText('5.46225871 + 3.90605984 i');
   await page.getByRole('button', { name: 'Let it slide' }).click();
-  await expect.poll(() => page.url(), { timeout: 20000 }).toContain('slid=1');
+  await expect.poll(() => page.url()).toContain('slid=1');
   await rest(page);
   await expect(readings).toContainText('5.46225871 + 3.90605984 i');
   await page.getByRole('button', { name: 'Below: all four passes' }).click();

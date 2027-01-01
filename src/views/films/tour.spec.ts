@@ -15,7 +15,7 @@ test('films: they snap, threads prove one the least, and two regions come near a
   await expect(readings).toContainText('prove it the least');
   await expect(readings).not.toContainText('Mutual information');
   await page.getByRole('button', { name: 'Near and far' }).click();
-  await expect.poll(() => page.url(), { timeout: 20_000 }).toContain('second=');
+  await expect.poll(() => page.url()).toContain('second=');
   await rest(page);
   await expect(readings).toContainText('one for each');
   expect(wrong).toEqual([]);

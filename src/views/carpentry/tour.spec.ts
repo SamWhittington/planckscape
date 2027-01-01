@@ -10,7 +10,7 @@ test('carpentry: a message is lost, a kick lets it through', async ({ page }) =>
   await page.getByRole('button', { name: 'It comes through' }).click();
   await expect(readings).toContainText('comes through');
   await page.getByRole('button', { name: 'Send it' }).click();
-  await expect.poll(() => page.url(), { timeout: 20000 }).toContain('moment=1');
+  await expect.poll(() => page.url()).toContain('moment=1');
   await rest(page);
   expect(wrong).toEqual([]);
 });

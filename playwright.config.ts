@@ -6,7 +6,8 @@ const PORT = Number(process.env.PORT ?? 4411);
 const CI = Boolean(process.env.CI);
 /** Without a graphics card Chromium draws by software. */
 const SOFT = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
-const SLOW = { timeout: 240_000, expect: { timeout: 90_000 } };
+/** A liquid that is computed without one takes minutes. */
+const SLOW = { timeout: 720_000, expect: { timeout: 300_000 } };
 const chromium = {
   channel: 'chromium',
   launchOptions: { args: HAS_CARD ? CARD : SOFT },

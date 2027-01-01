@@ -27,7 +27,7 @@ test('bounce: press the star together, ride on it, and let it fall', async ({ pa
   await page.getByRole('button', { name: 'Too light for a hole' }).click();
   await page.locator('input[name=time]').fill('0.9');
   await page.getByRole('button', { name: 'Let it fall' }).click();
-  await expect(page.locator('input[name=time]')).toHaveValue('1', { timeout: 20_000 });
+  await expect(page.locator('input[name=time]')).toHaveValue('1');
   await rest(page);
   expect(wrong).toEqual([]);
 });

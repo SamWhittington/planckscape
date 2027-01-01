@@ -12,7 +12,7 @@ test('liquid: take the holes back, throw them, and watch a bar', async ({ page }
   await page.getByRole('button', { name: 'Add a hole' }).click();
   await rest(page);
   await page.getByRole('button', { name: 'Throw', exact: true }).click();
-  await expect.poll(() => page.url(), { timeout: 15000 }).toContain('time=');
+  await expect.poll(() => page.url()).toContain('time=');
   await page.getByRole('button', { name: 'A bar that lasts' }).click();
   await rest(page);
   await expect(readings).toContainText('2.25');

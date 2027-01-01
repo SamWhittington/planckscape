@@ -14,6 +14,6 @@ test('trees: sew the sphere, change its matter, and count along circles', async 
   await expect(readings).toContainText('1.41421');
   await rest(page);
   await page.getByRole('button', { name: 'Count along circles' }).click();
-  await expect(readings).toContainText('±', { timeout: 30_000 });
+  await expect(readings).toContainText('±');
   expect(wrong).toEqual([]);
 });
