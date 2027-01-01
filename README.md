@@ -1,6 +1,6 @@
 # Planckscape
 
-![The 27 pictures of the atlas](docs/atlas.jpg)
+![The 31 pictures of the atlas](docs/atlas.jpg)
 
 An atlas of quantum spacetimes: exact, interactive pictures of black holes, strings, spin foams, topology,
 holography and quantum geometry, computed in the browser.
@@ -18,6 +18,11 @@ _Black holes_
 
 - **The black hole.** A rotating, charged hole with its disc, before the real night sky. Unfold its ring of light, in
   which the whole sky appears again and again.
+- **Fly the Penrose diagrams.** Eighteen spacetimes, each with its map and the sky that one sees there. Fall through a
+  charged hole into the next universe, along the axis of a rotating one, through a wormhole, or past a singularity in plain
+  sight.
+- **Hawking’s radiation.** Follow a particle that leaves a hole back in time, to the short waves of empty space from which the
+  horizon made it, and count how many there are.
 - **Black holes in company.** Any number of charged holes at rest, and the shadows of their shadows.
 - **The merger.** Charged holes in a shrinking universe, and a small hole that falls through a large one. Between four
   holes a piece of horizon is born in empty space.
@@ -38,6 +43,8 @@ _Strings_
 _Loops and foams_
 
 - **The egg and the ocean.** All shapes of a quantum tetrahedron, its quantised volumes, and its 6j symbols.
+- **The restless grain.** A grain of space whose faces keep their areas and which its own volume sets in motion; its twin
+  begins a millionth away, and strays.
 - **The spin foam.** Soap bubbles that fill a closed universe, and a sum over spins that does not feel them move.
 - **Around a hinge.** Atoms of spacetime round one triangle: the sum over its hidden spin cancels as space bends.
 - **Collapse and bounce.** Fall with a star that turns instead of ending, and leave through a white hole.
@@ -66,6 +73,8 @@ _Chance and the beginning_
 - **A sphere sewn from two trees.** Two random trees zipped together are a sphere, tiled exactly by squares.
 - **The gem.** A random surface of two-dimensional gravity, seen without distortion as the skin of a cut stone.
 - **The necklace.** A universe of tetrahedra fluctuates, and falls apart into loose beads as gravity weakens.
+- **The flow of theories.** Every point is a theory of gravity, and threads of silk show how it changes with scale. Sixty
+  powers of ten further down our universe turns.
 - **Atoms of spacetime.** A lattice of events betrays who is at rest, a random cloud does not; and random orders that
   freeze.
 

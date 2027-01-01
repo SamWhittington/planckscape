@@ -9,6 +9,7 @@ export const WALKS: readonly Walk[] = [
     name: 'The tetrahedron',
     stops: [
       ['egg', 'a grain of space'],
+      ['grain', 'set in motion by its volume'],
       ['foam', 'many, glued into a universe'],
       ['hinge', 'its relative in four dimensions'],
       ['knot', 'two with corners at infinity, round a particle'],
@@ -18,6 +19,8 @@ export const WALKS: readonly Walk[] = [
     name: 'The black hole',
     stops: [
       ['black-hole', 'as it looks'],
+      ['penrose', 'with all of its space and time on one map'],
+      ['radiation', 'as it shines'],
       ['vases', 'from inside'],
       ['company', 'held by another'],
       ['counting', 'counted'],
@@ -51,6 +54,7 @@ export const WALKS: readonly Walk[] = [
       ['trees', 'a sphere from two trees'],
       ['gem', 'one as the skin of a stone'],
       ['necklace', 'a universe of tetrahedra'],
+      ['flow', 'the fixed point that such universes look for'],
     ],
   },
   {

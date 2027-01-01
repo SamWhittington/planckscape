@@ -85,6 +85,10 @@ seen and done, then why it matters, then what is open today with arXiv numbers i
 the picture, no exclamation marks, no "simply". `about` has three to five short paragraphs. `cheats` is two to four sentences.
 Open every source that you cite and check title and authors (`https://export.arxiv.org/api/query?id_list=…`).
 
+A view that shows several things, such as `penrose`, gives each its own `chapter`: name, origin, line, status, text, claims and
+what the picture does wrong. They come before what is said of all of them, and the general tests read them too. `minis` are
+small drawings of its scenes, where names alone say too little; `penrose.test.ts` makes them from the spaces themselves.
+
 ## Seeing it
 
 ```sh

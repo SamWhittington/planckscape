@@ -1,7 +1,7 @@
 import type { Card } from '../../app/view';
 
 export default {
-  order: 20,
+  order: 23,
   wing: 'holography',
   name: 'Entanglement films',
   poster: 'threads=yes&other=no&camera=-1.25,0.42,5.4',
