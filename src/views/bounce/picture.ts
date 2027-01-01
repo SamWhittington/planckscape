@@ -59,6 +59,9 @@ export function now(s: S): { room: Space; time: number; over: boolean } {
   return { room: space(s.mass, 1e-6 * s.mass ** 2), time: Math.min(time, -1e-4), over: time >= 0 };
 }
 
+/** A star larger than this (M) would fill the picture: as it grows further the eye steps back. */
+const LARGE = 2.9;
+
 export default function bounce(stage: Stage, store: Store<S>): ViewPicture<S> {
   const eye = new Eye(0.3);
   const next = chance(7);
@@ -146,7 +149,8 @@ export default function bounce(stage: Stage, store: Store<S>): ViewPicture<S> {
       ride.uniforms.ends.value.set(...ends);
       ride.uniforms.holes.value = horizons !== null;
       lags.forEach((v, i) => ride.uniforms.lags.value.set(v, 4 * i));
-      eye.turn(s.camera);
+      const [azimuth, elevation, distance] = s.camera;
+      eye.turn([azimuth, elevation, distance * Math.max(1, shared.star.value / LARGE)]);
       const [yaw, pitch] = s.gaze;
       const [cy, sy, cp, sp] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
       const ahead = new Vector3(cy * cp, sy * cp, sp);
@@ -193,8 +197,9 @@ export default function bounce(stage: Stage, store: Store<S>): ViewPicture<S> {
       let side = s.time < 0 ? -1 : 1;
       let low = false;
       return (to) => {
-        // The surface follows the hand. Pressed as far as it goes, the star turns, and grows on the other side.
-        const r = size * (Math.hypot(to.x, to.y) / Math.max(at, 0.02));
+        // Its edge follows the hand. Pressed as far as it goes, the star turns, and grows on the other side.
+        const edge = (rim * Math.hypot(to.x, to.y)) / Math.max(at, 0.02);
+        const r = distance * Math.sin(Math.atan(edge * eye.wide));
         const least = r < 1.03 * room.turn;
         if (least && !low) side = -side;
         low = least;
