@@ -16,7 +16,7 @@ export const controls = {
     13,
     7.554,
     'Clock',
-    'Time since the flash; along the globe light goes round in 2π',
+    'Time since the middle of the flash, which lasts about half a unit; along the globe light goes round in 2π',
     {
       step: 0.002,
     },
@@ -76,14 +76,14 @@ export default view({
 That some quantum systems are gravity in a space with one more dimension is a conjecture with much evidence. Even there this picture holds only for very many degrees of freedom, strongly coupled, and for a flash so weak that it does not move the hole. The space inside has a negative cosmological constant, unlike our universe. A hole smaller than about 1 is not what a heat bath makes; it stands for a system with a given energy.
   `,
   cheats: md`
-The {gold|ring} is not the horizon, and nothing is seen of the horizon itself. The globe's brightness follows the mean of the wave, and the exposure of the lens its image, so that weak light looks as strong as strong light. What we call light is the simplest massless field, without spin. The flash has one pitch and a soft beginning; the lens is a formula, and the glass, its handle and the lamps are ours. _Look inside_ draws an infinite space in a ball, which squeezes its lengths and bends its rays, and it draws rays, where the globe and the image in the lens are made of waves.
+The {gold|ring} is not the horizon, and nothing is seen of the horizon itself. The globe's brightness follows the mean of the wave, and the exposure of the lens its image, so that weak light looks as strong as strong light; a hole of 1.2 lets through a millionth of what one of 0.3 does. Light below about a thousandth of the strongest that a hole sends opposite the flash is left dark. What we call light is the simplest massless field, without spin. The flash has one pitch and a soft beginning; the lens is a formula, and the glass, its handle and the lamps are ours. _Look inside_ draws an infinite space in a ball, which squeezes its lengths and bends its rays, and it draws rays, where the globe and the image in the lens are made of waves.
   `,
   about: md`
     This globe is a hot quantum system that lives on a sphere, without gravity. A short flash has struck it at one point, and {blue|ripples} run over it. Hold the **lens** to them. All it does is to sort waves by their direction: that is a Fourier transform. A {gold|ring} appears, round a darkness that is nowhere on the globe.
 
     Some such systems are thought to be equal to gravity in a space with one more dimension, of which they are the edge [hep-th/9711200]. There, a hot state is a black hole. The ripples are a wave that has passed the hole and come back to the edge, and the lens takes its picture, as was proposed in 2018 [1811.12617].
 
-    With the lens opposite the flash, light that has gone round the hole one and a half times makes a ring. It lies next to the **photon sphere**, where light can circle for ever, seen under the angle $\gold{\vartheta}$ with $\sin\gold{\vartheta}=\big(1+\tfrac{4}{27\mu^2}\big)^{-1/2}$ and $\mu=r_h(1+r_h^2)$, for a horizon of radius $r_h$. The readings compare the two: the ring is measured in the image of the wave, the rays are computed without any wave.
+    With the lens opposite the flash, light that has gone round the hole one and a half times makes a ring. It lies next to the **photon sphere**, where light can circle for ever, seen under the angle $\gold{\vartheta}$ with $\sin\gold{\vartheta}=\big(1+\tfrac{4}{27\mu^2}\big)^{-1/2}$ and $\mu=r_h(1+r_h^2)$, for a horizon of radius $r_h$. For small holes the readings compare the two; for large ones several rings run into one. The ring is measured in the image of the wave, the rays are computed without any wave.
 
     Send a new flash and let the clock run. For a hole of 0.3, light that the hole hardly bends comes first, near 3.1, at the rim of the lens. The ring follows at 7.55, and at 8.89 a wider one, of light that the edge has thrown back once on its way. Move the lens off the axis, and the ring breaks into two arcs that come one after the other. Take the hole away: all light meets opposite the flash at the time $\pi$, and again at $3\pi$; in between the lens is dark.
 
@@ -143,11 +143,11 @@ Light that circles the hole for ever is seen under $\sin\vartheta=r_h(r_h^2+1)/\
     ),
     claim(
       md`
-No signal through this space comes to a point of the edge before one that runs along the edge
+No signal through this space comes to a point of the edge before one that runs along the edge. Without a hole both arrive together opposite the flash
       `,
       'theorem',
       md`
-Gao and Wald [gr-qc/0007021], theorem 2: if no light ray meets negative energy, and each meets some curvature
+Gao and Wald [gr-qc/0007021], theorem 2: if no light ray meets negative energy, each is focused somewhere, and cause and effect are well ordered
       `,
     ),
     claim(
@@ -212,7 +212,7 @@ Hawking and Page, [doi:10.1007/BF01208266](https://doi.org/10.1007/BF01208266), 
     ['black-hole', 'shows the ring of light as astronomers see it'],
     ['films', 'measures the entanglement of a quantum system by areas in such a space'],
     ['carpentry', 'builds a wormhole between two such systems'],
-    ['liquid', 'is a black hole as a fluid'],
+    ['liquid', 'treats a black hole as a fluid'],
   ],
   picture: () => import('./picture'),
 });

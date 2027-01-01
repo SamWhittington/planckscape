@@ -33,11 +33,14 @@ const COLUMNS = 512;
 const RAYS = 4;
 const PARTS = 65;
 /** The flash lasts so long that light is seen within this time of its arrival. */
-const NOW = 0.6;
-/** The mean of a wave, by the cube of its pitch, below which it is drawn weaker. */
-const FAINT = 0.1;
-/** The light of an image, in the same measure, that still gets the full exposure; a tenth counts as nothing. */
-const DARK = 0.3;
+const NOW = 0.8;
+/**
+ * The light of an image that still gets the full exposure, by the strongest that this hole ever sends opposite the
+ * flash: a large hole swallows all but a millionth. A tenth of it counts as nothing.
+ */
+const DARK = 0.006;
+/** The mean of a wave, by the root of that strongest light, below which it is drawn weaker. */
+const FAINT = 0.014;
 
 const direction = ([a, e]: readonly number[]) =>
   new Vector3(Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e));
@@ -99,6 +102,7 @@ export default function globe(stage: Stage, store: Store<S>): ViewPicture<S> {
   let away = Math.PI;
   let found: Arrival[] = [];
   let mean = 1;
+  let strongest = 1;
   let image = { light: [] as number[], peak: 0 };
 
   /** The black hole or the pitch has changed: the card finds all responses anew. */
@@ -107,11 +111,23 @@ export default function globe(stage: Stage, store: Store<S>): ViewPicture<S> {
     ask.uniforms.pitch.value = s.pitch;
     ask.draw(stage.renderer, table);
     stage.renderer.readRenderTargetPixels(table, 0, 0, WAVES, MODES, answers);
+    const times = s.hole ? arrivals(Math.PI, s.hole, END).map((a) => a.when) : [Math.PI];
+    strongest = Math.max(
+      ...times.map((time) => {
+        const size = respond(answers, s.pitch, time, field);
+        for (let i = 0; i < field.length; i++) field[i] /= size;
+        const { light } = section(field, Math.PI, s.pitch, 0.6);
+        return Math.max(...light) * (size / s.pitch ** 3) ** 2;
+      }),
+    );
   };
   /** The wave at one time. */
   const ring = (time: number) => {
     // Before the wave has come out of the globe there is little of it, and that stays dark.
-    mean = Math.hypot(respond(answers, s.pitch, time, field) / s.pitch ** 3, FAINT);
+    mean = Math.hypot(
+      respond(answers, s.pitch, time, field) / s.pitch ** 3,
+      FAINT * Math.sqrt(strongest),
+    );
     for (let i = 0; i < field.length; i++) field[i] /= mean * s.pitch ** 3;
     wave.needsUpdate = true;
   };
@@ -121,7 +137,8 @@ export default function globe(stage: Stage, store: Store<S>): ViewPicture<S> {
     image = section(field, away, s.pitch, s.size);
     return brightest() > DARK;
   };
-  const brightest = () => Math.max(...image.light) * mean ** 2;
+  /** By the strongest light of this hole. */
+  const brightest = () => (Math.max(...image.light) * mean ** 2) / strongest;
   const look = () => {
     const [lens, flash] = [direction(s.lens), direction(s.flash)];
     away = lens.angleTo(flash);
@@ -156,6 +173,7 @@ export default function globe(stage: Stage, store: Store<S>): ViewPicture<S> {
   const near = () => found.filter((a) => Math.abs(a.when - s.time) < NOW);
   /** At what angles rays reach the middle of the lens now. */
   const rays = (): string => {
+    if (away < s.size && s.time < NOW) return 'from the flash itself';
     // Without a hole all rays meet at the point opposite the flash, and at the flash itself.
     const beat = s.time / Math.PI;
     const meets = Math.round(beat) % 2 ? Math.PI - away : away;
@@ -232,7 +250,7 @@ export default function globe(stage: Stage, store: Store<S>): ViewPicture<S> {
       if ([...changed].every((k) => k === 'camera')) return;
       look();
       image = section(field, away, s.pitch, s.size);
-      u.gain.value = mean ** 2 / Math.max(brightest(), DARK);
+      u.gain.value = mean ** 2 / strongest / Math.max(brightest(), DARK);
       if (['hole', 'lens', 'flash'].some((k) => changed.has(k as keyof S)))
         found = arrivals(away, s.hole, END + 1);
       draw();
@@ -296,13 +314,18 @@ export default function globe(stage: Stage, store: Store<S>): ViewPicture<S> {
       const facts: Fact[] = [
         {
           name: 'Brightest in the lens',
-          value: brightest() > DARK / 10 ? sure(image.peak, 0.01) : 'dark',
-          hint: 'Sine of its angle from straight in, measured in the image, which is made of the wave alone',
+          value:
+            brightest() > DARK / 10
+              ? sure(image.peak, 0.01)
+              : near().length
+                ? 'too weak to show'
+                : 'dark',
+          hint: 'Sine of the angle, from straight in, of the brightest place towards the flash, measured in the image, which is made of the wave alone. Rings closer together than a point looks wide run into one',
         },
         {
           name: 'Rays to its middle',
           value: rays(),
-          hint: 'The same for rays that arrive within 0.6 of now, the closest first: geometric optics, without the wave. 1 is light along the edge, which is weak',
+          hint: 'The same for rays that arrive within 0.8 of now, the closest first: geometric optics, without the wave. 1 is light along the edge, which is weak',
         },
         {
           name: 'Photon sphere',

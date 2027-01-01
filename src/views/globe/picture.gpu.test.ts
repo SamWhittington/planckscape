@@ -52,6 +52,26 @@ test('the readings agree with the separate program', async () => {
   expect(reading(picture.facts!(), 'Rays to its middle')).toBe('none');
 });
 
+test('however little light a large hole lets through, the lens shows it; its faintest echoes it does not', async () => {
+  const { picture, store } = await onStage(globe, controls, front);
+  const see = (hole: number, time: number) => {
+    store.set({ hole, time });
+    return reading(picture.facts!(), 'Brightest in the lens');
+  };
+  // The angles are those of the referee's program, with another solver, to 0.01.
+  expect(Number(see(0.8, 9.221))).toBeCloseTo(0.983, 1.7);
+  for (const [hole, time] of [
+    [0.75, 9.3],
+    [0.8, 3.142],
+    [1, 3.142],
+    [1, 9.377],
+    [1.2, 3.142],
+  ])
+    // prettier-ignore
+    expect(Number(see(hole, time)), `${hole} at ${time}`).toBeGreaterThan(0.95);
+  expect(see(0.3, 11.622)).toBe('too weak to show');
+});
+
 test('the hand moves the lens, and the globe stays under it', async () => {
   const { picture, store } = await onStage(globe, controls, front);
   const move = picture.grab!({ x: 0, y: 0 })!;
