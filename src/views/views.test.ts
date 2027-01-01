@@ -49,6 +49,13 @@ const apart = (a: State, b: State) =>
 const plain = (html: string) =>
   html.replace(/<annotation[^]*?<\/annotation>/g, '').replace(/<[^>]+>/g, '');
 
+/** Plain British English, without praise. */
+const readable = (text: string) => {
+  expect(text).not.toMatch(/!(?!=)|\b(simply|just click|stunning|amazing|beautiful)\b|\u2014/i);
+  // American spellings slip in easily.
+  expect(text).not.toMatch(/\b(color|center|behavior|gray|analyz|visualiz|neighbor)/i);
+};
+
 test('every view has a card and a place of its own', () => {
   expect(Object.keys(cards).map((k) => k.replace('card', 'view'))).toEqual(Object.keys(views));
   const orders = Object.values(cards).map((c) => c.order);
@@ -146,10 +153,32 @@ describe.each(Object.entries(views))('%s', (path, view) => {
       about,
       ...[view.cheats, view.standing, ...view.claims.map((c) => c.text)].map(plain),
     ];
-    for (const text of all) {
-      expect(text).not.toMatch(/!(?!=)|\b(simply|just click|stunning|amazing|beautiful)\b|\u2014/i);
-      // American spellings slip in easily.
-      expect(text).not.toMatch(/\b(color|center|behavior|gray|analyz|visualiz|neighbor)/i);
-    }
+    all.forEach(readable);
   });
+
+  test.runIf(view.chapter)(
+    'each of its chapters does so too, and each scene has a small drawing',
+    () => {
+      const states = Object.values(view.scenes).map((s) => ({ ...initial(view.controls), ...s }));
+      const chapters = [...new Set(states.map((s) => view.chapter!(s as never)))];
+      expect(chapters.length).toBeGreaterThan(1);
+      expect(new Set(chapters.map((c) => c.name)).size).toBe(chapters.length);
+      for (const { name, by, line, about, cheats, standing, claims } of chapters) {
+        expect(by, name).toMatch(/\S/);
+        expect(line.length, name).toBeLessThan(170);
+        expect(plain(about).length, name).toBeGreaterThan(200);
+        expect(plain(about).length + plain(view.about).length, name).toBeLessThan(2600);
+        expect(claims.length, name).toBeGreaterThan(0);
+        for (const c of claims) expect(c.source, plain(c.text)).toMatch(/href="https:|\d{4}/);
+        [
+          name,
+          by,
+          line,
+          ...[about, cheats, standing, ...claims.map((c) => c.text)].map(plain),
+        ].forEach(readable);
+      }
+      for (const name of Object.keys(view.scenes))
+        expect(view.minis?.[name]?.length, name).toBeGreaterThan(0);
+    },
+  );
 });

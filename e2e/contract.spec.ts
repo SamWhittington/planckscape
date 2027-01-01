@@ -37,18 +37,21 @@ for (const view of VIEWS)
       project,
     }) => {
       test.skip(browserName !== 'chromium' || project.name === 'phone' || !HAS_CARD, LONG);
+      // Two pictures for each control: a view with many needs more than the usual time.
+      test.slow();
       const wrong = complaints(page);
       await open(page, view);
       const scenes = page.getByRole('group', { name: 'Scenes' }).getByRole('button');
       const done = new Set<string>();
       for (let i = 0; i < (await scenes.count()); i++) {
         await scenes.nth(i).click();
-        const before = await picture(page);
+        let before = '';
         const inputs = page.locator('#page input:not([type=radio]), #page fieldset');
         for (let k = 0; k < (await inputs.count()); k++) {
           const input = inputs.nth(k);
           const name = await nameOf(input);
           if (done.has(name)) continue;
+          before ||= await picture(page);
           const back = await change(input);
           if (!back) continue;
           const changed = await picture(page);

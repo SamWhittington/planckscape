@@ -4,5 +4,6 @@ dist
 research
 PLAN.md
 oracles/*.json
+src/views/*/minis.json
 playwright-report
 test-results
