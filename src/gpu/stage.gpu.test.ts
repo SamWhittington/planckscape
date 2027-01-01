@@ -1,4 +1,6 @@
 import { afterEach, expect, test } from 'vitest';
+import { FloatType, LinearFilter, Vector3, WebGLRenderTarget } from 'three';
+import { Developer, LOOK } from './develop';
 import { Pass } from './pass';
 import { Stage, type Picture } from './stage';
 
@@ -116,6 +118,44 @@ test('a picture that is still on its way is drawn once in a frame', async () => 
   await expect.poll(() => left).toBeLessThan(0);
   expect(samples.every((n) => n === 0)).toBe(true);
   expect(frames).toBeGreaterThan(75);
+});
+
+test('a picture with fewer pixels than the screen keeps its edges', async () => {
+  await start(picture('colour = vec4(0.);'));
+  stage.settle(1);
+  const { renderer } = stage;
+  const developer = new Developer(renderer);
+  const [W, H] = [stage.canvas.width, stage.canvas.height];
+  const [w, h] = [Math.ceil(0.57 * W), Math.ceil(0.57 * H)];
+  const mean = new WebGLRenderTarget(w, h, { type: FloatType, minFilter: LinearFilter, depthBuffer: false }); // prettier-ignore
+  const size = new Vector3();
+  // Slanted bands, as wires and letters have; smooth over one pixel.
+  const bands = new Pass(
+    `precision highp float; uniform vec3 size; out vec4 colour; void main() { vec2 p = gl_FragCoord.xy / size.xy;
+      float d = abs(fract(7. * p.x + 3. * p.y) - .5) - .25; colour = vec4(vec3(clamp(.5 + d / fwidth(d), 0., 1.)), 1.); }`,
+    { size: { value: size } },
+  );
+  const gl = renderer.getContext();
+  const look = { ...LOOK, halo: 0, curve: 'data' as const };
+  const shown = (draw: () => void) => {
+    draw();
+    const out = new Uint8Array(4 * W * H);
+    gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, out);
+    return out.filter((_, i) => i % 4 === 0);
+  };
+  const full = new WebGLRenderTarget(W, H, { type: FloatType, minFilter: LinearFilter, depthBuffer: false }); // prettier-ignore
+  size.set(W, H, 0);
+  bands.draw(renderer, full);
+  const truth = shown(() => developer.draw(full, W, H, look));
+  size.set(w, h, 0);
+  bands.draw(renderer, mean);
+  const off = (x: Uint8Array) =>
+    Math.sqrt(x.reduce((sum, v, i) => sum + (v - truth[i]) ** 2, 0) / x.length);
+  const stretched = off(shown(() => developer.draw(mean, w, h, look)));
+  const enlarged = off(shown(() => developer.show(mean, w, h, look)));
+  expect(stretched).toBeGreaterThan(10);
+  expect(enlarged).toBeLessThan(0.8 * stretched);
+  for (const x of [developer, mean, full, bands]) x.dispose();
 });
 
 test('a film lasts as long on a slow machine, and begins at its beginning', async () => {

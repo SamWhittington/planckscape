@@ -8,6 +8,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import develop from './develop.glsl';
+import enlarge from './enlarge.glsl';
 import glow from './glow.glsl';
 import { Pass } from './pass';
 
@@ -37,6 +38,9 @@ export class Developer {
   private readonly shrink: Pass;
   private readonly grow: Pass;
   private readonly last: Pass;
+  private readonly enlarge: Pass;
+  /** The picture where it has fewer pixels than the screen, as long as it is drawn so. */
+  private readonly small = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
   /** The part of the largest level that holds the halo. */
   private used: readonly [number, number] = [1, 1];
 
@@ -59,12 +63,32 @@ export class Developer {
       exposure: { value: 1 },
       halo: { value: 0 },
       curve: { value: 0 },
+      last: { value: true },
+    });
+    this.enlarge = new Pass(enlarge, {
+      from: { value: this.small.texture },
+      used: { value: new Vector2() },
+      size: { value: new Vector2() },
     });
   }
 
   /** For pictures of at most this many pixels. */
   resize(width: number, height: number): void {
     this.levels.forEach((l, i) => l.setSize(...half(width, height, i + 2)));
+  }
+
+  /** Draws the lower left w × h pixels of `mean` on the screen; if it has more, they are enlarged along their edges. */
+  show(mean: WebGLRenderTarget, w: number, h: number, look: Look): void {
+    const { small, enlarge, renderer } = this;
+    const size = renderer.getDrawingBufferSize(enlarge.uniforms.size.value as Vector2);
+    if (w >= size.x) return this.draw(mean, w, h, look);
+    if (small.width < w || small.height < h) small.setSize(w, h);
+    small.viewport.set(0, 0, w, h);
+    this.last.uniforms.last.value = false;
+    this.draw(mean, w, h, look, small);
+    this.last.uniforms.last.value = true;
+    (enlarge.uniforms.used.value as Vector2).set(w, h);
+    enlarge.draw(renderer, null);
   }
 
   /**
@@ -87,13 +111,14 @@ export class Developer {
     u.exposure.value = look.exposure;
     u.halo.value = look.halo;
     u.curve.value = ['data', 'paint', 'light'].indexOf(look.curve);
-    if (target) u.size.value.set(target.width, target.height);
+    if (target) u.size.value.set(target.viewport.z, target.viewport.w);
     else this.renderer.getDrawingBufferSize(u.size.value);
     this.last.draw(this.renderer, target);
   }
 
   dispose(): void {
-    for (const x of [...this.levels, this.shrink, this.grow, this.last]) x.dispose();
+    for (const x of [...this.levels, this.small, this.shrink, this.grow, this.last, this.enlarge])
+      x.dispose();
   }
 
   /** Makes the halo of the lower left w × h pixels of `mean`. */

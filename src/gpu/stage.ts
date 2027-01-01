@@ -287,7 +287,7 @@ export class Stage {
     const height = Math.ceil(this.height * this.density);
     const look = { ...LOOK, ...this.picture!.look };
     if (look.halo > 0) this.developer.glow(this.film!.mean, width, height);
-    this.developer.draw(this.film!.mean, width, height, look);
+    this.developer.show(this.film!.mean, width, height, look);
     this.drawn();
   }
 
