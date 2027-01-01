@@ -209,6 +209,11 @@ export default function k3(stage: Stage, store: Store<S>): ViewPicture<S> {
       if (!now) return [];
       const none = !now.places.length;
       const [node] = nodes(s);
+      const empty = {
+        name: 'Nothing to see',
+        value: 'no real points',
+        hint: 'The K3 is there, but the quartic has no solution in real numbers; smaller b or c bring them back',
+      };
       const { metric, bend, euler, curvature } = now;
       const vanishing = {
         name: 'Spheres nearest to vanishing',
@@ -218,6 +223,7 @@ export default function k3(stage: Stage, store: Store<S>): ViewPicture<S> {
       // So near to a node, or if the fit has failed, the numbers would mean nothing.
       if (!Number.isFinite(metric.sigma) || metric.sigma > POOR || Math.abs(node.change) < 0.015)
         return [
+          ...(none ? [empty] : []),
           {
             name: 'Not flat by',
             value: 'too much',
@@ -225,6 +231,7 @@ export default function k3(stage: Stage, store: Store<S>): ViewPicture<S> {
           },
           vanishing,
         ];
+      if (none) return [empty, vanishing];
       let [lo, hi] = [Infinity, -Infinity];
       for (const k of curvature) [lo, hi] = [Math.min(lo, k), Math.max(hi, k)];
       return [
@@ -243,9 +250,7 @@ export default function k3(stage: Stage, store: Store<S>): ViewPicture<S> {
         },
         {
           name: 'Curvature',
-          value: none
-            ? 'no real points to show'
-            : `${lo.toFixed(1)} to ${hi.toFixed(1)}`.replace(/-/g, '−'),
+          value: `${lo.toFixed(1)} to ${hi.toFixed(1)}`.replace(/-/g, '−'),
           hint: 'Of the surface, where a complex line has the area π and the curvature 4',
         },
         {
@@ -257,7 +262,9 @@ export default function k3(stage: Stage, store: Store<S>): ViewPicture<S> {
       ];
     },
     words: () =>
-      `A surface of glazed porcelain with Euler number ${now?.euler ?? '…'}: red where it is curved like a sphere, blue where like a saddle, with a gold geodesic.`,
+      now && !now.places.length
+        ? 'An empty picture: this quartic has no real points.'
+        : `A surface of glazed porcelain with Euler number ${now?.euler ?? '…'}: red where it is curved like a sphere, blue where like a saddle, with a gold geodesic.`,
     dispose() {
       work.dispose();
       bodies.dispose();
