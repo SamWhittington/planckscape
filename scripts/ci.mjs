@@ -2,7 +2,7 @@
  * Runs on this machine what GitHub runs on a push, so that a failure shows before the push:
  *
  *     npm run test:ci                every command of the workflow
- *     npm run test:ci -- browsers    those of one job: check, card or browsers
+ *     npm run test:ci -- browsers    those of one job: check, card or browsers; or of one browser: firefox
  *
  * The commands are read from .github/workflows/ci.yml. They run on a clean checkout of the last
  * commit, so that a file which was never committed is missed here too.
@@ -23,15 +23,19 @@ const git = (...command) => {
   return status === 0 ? stdout.trim() : fail(stderr);
 };
 process.chdir(git('rev-parse', '--show-toplevel'));
-const wanted = process.argv.slice(2);
-const unknown = wanted.filter((a) => !JOBS.includes(a));
-if (unknown.length) fail(`There is no job ${unknown}: choose from ${JOBS.join(', ')}.`);
 
 /** What these jobs run, each command once and whole for every project of the matrix: they share one checkout. */
 const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
 const projects = /project: \[(.+)\]/.exec(workflow)[1].split(', ');
+const wanted = process.argv.slice(2);
+const unknown = wanted.filter((a) => ![...JOBS, ...projects].includes(a));
+if (unknown.length)
+  fail(`Nothing is called ${unknown}: choose from ${[...JOBS, ...projects].join(', ')}.`);
+/** A browser that is named stands for its share of the job. */
+const named = projects.filter((p) => wanted.includes(p));
+const jobs = JOBS.filter((j) => wanted.includes(j) || (j === 'browsers' && named.length));
 const planned = new Set(
-  (wanted.length ? wanted : JOBS).flatMap((job) => {
+  (jobs.length ? jobs : JOBS).flatMap((job) => {
     const text = new RegExp(`^  ${job}:\\n((?: {4}.*\\n|\\n)+)`, 'm').exec(workflow)?.[1] ?? '';
     const runs = [...text.matchAll(/^ {6}- run: (.+)$/gm)].map((m) => m[1]);
     // A step of another shape would be left out without a word.
@@ -40,7 +44,9 @@ const planned = new Set(
     // System packages are the runner's own affair.
     return runs.flatMap((run) =>
       run.includes('matrix')
-        ? projects.map((p) => run.replace('${{ matrix.project }}', p).replace(/ --shard .+$/, ''))
+        ? (named.length ? named : projects).map((p) =>
+            run.replace('${{ matrix.project }}', p).replace(/ --shard .+$/, ''),
+          )
         : run.replace(' --with-deps', ''),
     );
   }),
