@@ -38,7 +38,7 @@ The threads show in which direction theories change, not how fast. Blue and gold
 
     The {blue|blue} part is classical physics: $G$ is constant. In the {gold|golden} part it falls like $1/k^2$. Our universe is the {red|red line}. It leaves the fixed point, goes almost exactly to the point without gravity, and turns away before it gets there, since the cosmological constant is not quite nought. _Fly to our world_: one must magnify by sixty powers of ten to see it turn [hep-th/0410119].
 
-    Change the _cutoff_, and the fixed point moves: the small golden beads are where the other three put it. With cutoff II you can add matter. The particles that we know leave a fixed point; too many scalars or fermions take it away [1311.2898].
+    Change the _cutoff_, and the fixed point moves: the small golden beads are where the other three put it. With cutoff II you can add matter. The particles that we know leave a fixed point; too many fermions take it away, and in finer calculations too many scalars do so too [1311.2898].
   `,
   controls,
   actions: {
@@ -100,22 +100,36 @@ Donoghue [1911.02967]; discussed in [2004.06810]
     ),
   ],
   oracles: [
-    oracle('Strength g at the fixed point, cutoff Ia', () => at(pure(0)).at[1], 0.70732, 1e-5, '[0805.2909], table II: 0.7073; g λ = 0.1367'),
-    oracle('Critical exponent there, its real part', () => at(pure(0)).re, 1.475, 5e-4, '[0805.2909], table II'),
-    oracle('The same with cutoff Ib', () => at(pure(1)).re, 1.689, 5e-4, '[0805.2909], table II'),
-    oracle('The same with cutoff II', () => at(pure(2)).re, 2.425, 5e-4, '[0805.2909], table II'),
-    oracle('The same with cutoff III', () => at(pure(3)).re, 1.752, 5e-4, '[0805.2909], table II'),
+    oracle('Strength g at the fixed point, cutoff Ia', () => at(pure(0)).at[1], 0.70732, 1e-5, md`
+[0805.2909], table II: 0.7073; g λ = 0.1367
+`),
+    oracle('Critical exponent there, its real part', () => at(pure(0)).re, 1.475, 5e-4, md`
+[0805.2909], table II
+`),
+    oracle('The same with cutoff Ib', () => at(pure(1)).re, 1.689, 5e-4, md`
+[0805.2909], table II
+`),
+    oracle('The same with cutoff II', () => at(pure(2)).re, 2.425, 5e-4, md`
+[0805.2909], table II
+`),
+    oracle('The same with cutoff III', () => at(pure(3)).re, 1.752, 5e-4, md`
+[0805.2909], table II
+`),
     oracle('The line without Λ reaches the fixed point, to within', () => {
       const [, l, g] = separatrix(pure(0)).at(-1)!;
       return Math.hypot(l - at(pure(0)).at[0], g - at(pure(0)).at[1]);
-    }, 0, 1e-4, 'the line that joins both fixed points, hep-th/0110054'),
+    }, 0, 1e-4, md`
+the line that joins both fixed points [hep-th/0110054]
+`),
     oracle('There and back along a thread misses by', () => {
       const from = [0.02, 0.35] as const;
       const way = track(pure(0), from, 3).at(-1)!;
       const back = track(pure(0), [way[1], way[2]], -way[0]).at(-1)!;
       return Math.hypot(back[1] - from[0], back[2] - from[1]);
     }, 0, 1e-6, 'the flow can be run backwards'),
-    oracle('Our universe turns at (µm)', () => 1e6 * turning(pure(0))!.length, 17.5, 0.1, 'Λ G = 2.89 · 10⁻¹²² and g² = 8π Λ G, after [hep-th/0410119]'),
+    oracle('Our universe turns at (µm)', () => 1e6 * turning(pure(0))!.length, 17.5, 0.1, md`
+Λ G = 2.89 · 10⁻¹²² and g² = 8π Λ G, after [hep-th/0410119]
+`),
   ], // prettier-ignore
   threads: [
     ['rope', 'sums over histories of space in the way that this flow is meant to define'],

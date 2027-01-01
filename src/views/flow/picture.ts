@@ -145,11 +145,12 @@ export default function flowOfTheories(stage: Stage, store: Store<S>): ViewPictu
       if (fixed) {
         const at = place([fixed.at[0] / z, fixed.at[1] / z], b);
         wires.push({ bead: 'pearl', at, radius: 8 * pixel });
-        say('fixed point', at);
+        if (Math.abs(at[0]) < half[0] && Math.abs(at[1]) < half[1]) say('fixed point', at);
       }
     }
-    const mark = put(line).filter(([x, y]) => Math.abs(x) < half[0] && y > 0.15 * half[1] && y < half[1] - 110 * pixel); // prettier-ignore
-    if (s.zoom > 2 && mark.length) say('our universe', mark[Math.floor(0.6 * mark.length)]);
+    // Where it is still alone: low in the whole picture, higher in an enlarged one.
+    const [x, y] = put(line).find((p) => p[1] > (s.zoom < 1.5 ? -0.3 : 0.35)) ?? [9, 9];
+    if (Math.abs(x) < half[0]) say('our universe', [x, y]);
     say('cosmological constant', [half[0], place([0, 0], b)[1] - 1.1 * size], -1, 0.75);
     say('strength of gravity', [place([0, 0], b)[0], half[1] - 64 * pixel], -1, 0.75);
     const end = place([0.5 / z, 0], b);

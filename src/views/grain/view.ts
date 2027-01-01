@@ -132,7 +132,9 @@ Haggard [1211.7311]
     oracle('The swing of four faces, after its period, misses by', () => {
       const start = solid(crossed(0.5, 1.1))!;
       return apart(after(start, swing(start.volume), 400).areas, start.areas);
-    }, 0, 1e-7, 'the period by an integral, after [1208.2228], and the motion by its equations'),
+    }, 0, 1e-7, md`
+the period by an integral, after [1208.2228], and the motion by its equations
+`),
     oracle('Volume of five faces after 10 units of time', () => {
       const start = solid(twinOf(solid(PRISM)!).areas)!;
       return after(start, 10, 250).volume - start.volume;

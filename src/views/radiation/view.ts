@@ -86,9 +86,9 @@ Unruh and Schützhold [gr-qc/0408009]; at late times [2307.12831]
     ),
     claim(
       md`
-The horizon of a flowing quantum fluid radiates with the temperature that Hawking’s law gives
+One laboratory has measured that the horizon of a flowing quantum fluid radiates with the temperature of Hawking’s law
       `,
-      'proposal',
+      'observed',
       md`
 measured by Muñoz de Nova and others [1809.00913]
       `,
@@ -98,7 +98,9 @@ measured by Muñoz de Nova and others [1809.00913]
     oracle('Particles at 1.5 T, gravity 0.16', () => created('slow', 0.16, 1.5), 0.287210396, 1e-7, 'another program, by Fourier sums, in oracles/radiation.py; Hawking’s law gives 0.28722'),
     oracle('The same if short waves are faster', () => created('fast', 0.16, 1.5), 0.287214626, 1e-5, 'the same program'),
     oracle('Particles at 4 T, gravity 0.24', () => created('slow', 0.24, 4), 0.018647771, 1e-7, 'the same program; Hawking’s law gives 0.01866'),
-    oracle('From Hawking’s law at 2 T, gravity 0.1, it differs by', () => created('slow', 0.1, 2) / law(2) - 1, 0, 2e-5, 'the thermal spectrum [hep-th/9601073]'),
+    oracle('From Hawking’s law at 2 T, gravity 0.1, it differs by', () => created('slow', 0.1, 2) / law(2) - 1, 0, 2e-5, md`
+the thermal spectrum [hep-th/9601073]
+`),
     oracle('Of the norm is lost', () => missing('slow', 0.16, 2), 0, 1e-7, 'it is conserved'),
     oracle('The path back: where the packet was', () => ray({ grain: 'slow', kappa: 0.16, q: 1.5 }, 60, outgoing(1.5 * temperature(0.16), 'slow'), [-210])[0][0], 59.757271141, 1e-7, 'Hamilton’s equations, integrated by another program'),
     oracle('Without a grain light nears the horizon by e in the time', () => {

@@ -432,6 +432,9 @@ export class Wave extends Space<Surfer> {
       [edge, start, first],
     ];
     const knot = at(this.knot.at);
+    // Its light goes on to the sky, or to the singularity.
+    const stops = this.reach[Math.round(this.knot.at / h)];
+    const far = stops < cells ? at(stops * h) : edge;
     const gone = hole ? at(this.horizon) : 1;
     const seen = this.knot.at < this.horizon;
     const circles = [1, 2, 3, 4, 6, 8].map((r) => {
@@ -447,7 +450,7 @@ export class Wave extends Space<Surfer> {
       ...circles.filter((c) => c.points.length > 1),
       { kind: 'infinity' as const, points: [place(start, start), place(start, edge), place(first, edge)] },
       { kind: 'centre' as const, points: [place(start, start), place(end, end)] },
-      { kind: 'edge' as const, points: [place(knot, knot), place(knot, edge)] },
+      { kind: 'edge' as const, points: [place(knot, knot), place(knot, far)] },
       ...(ends.length
         ? [{ kind: 'singularity' as const, points: [place(end, end), ...ends.map(([U, V]) => place(U, V)), place(first, edge)] }]
         : []),
@@ -463,7 +466,7 @@ export class Wave extends Space<Surfer> {
       lines,
       words: [
         { text: 'Greatest curvature', at: place(knot, knot), side: [1, 0] },
-        { text: seen ? 'Its light reaches the sky' : 'Its light does not arrive', at: place(knot, edge), side: [-1, 0] },
+        { text: seen ? 'Its light reaches the sky' : 'Its light does not arrive', at: place(knot, far), side: [-1, 0] },
       ], // prettier-ignore
       box: [0, edge - start, 2 * start, Math.max(2 * end, edge + first)],
       endless: false,

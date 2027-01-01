@@ -248,7 +248,7 @@ export default function radiation(stage: Stage, store: Store<S>): ViewPicture<S>
           },
           {
             name: 'They differ by',
-            value: `${sure(100 * Math.abs(film.created / film.expected - 1), 5e-4)} %`,
+            value: difference(film),
             hint: 'That is what the grain changes. It grows with the gravity at the horizon',
           },
         );
@@ -278,6 +278,12 @@ export default function radiation(stage: Stage, store: Store<S>): ViewPicture<S>
       for (const x of [night, jewels, letters]) x.dispose();
     },
   };
+}
+
+/** How far a film is from Hawking's law, in hundredths. */
+function difference({ created, expected }: Film): string {
+  const off = 100 * Math.abs(created / expected - 1);
+  return off < 1e-3 ? 'less than 0.001 %' : `${sure(off, 5e-4)} %`;
 }
 
 /** How many particles a hole makes at each energy: by Hawking's law, and as computed here. */
