@@ -2,7 +2,7 @@ import { Overlay } from '../gpu/overlay';
 import type { Vec2 } from '../kernel/types';
 import fragmentShader from './jewels.glsl';
 
-const STUFF = { gold: 0, ivory: 1, veil: 2, coral: 3 };
+const STUFF = { gold: 0, ivory: 1, veil: 2, coral: 3, lapis: 4 };
 const BEAD = { gold: 8, pearl: 9, night: 10 };
 /** A round wire along a line, as thick as its radius says, everywhere or from point to point. */
 export interface Wire {
@@ -33,7 +33,7 @@ void main() {
   float wide = (stuff_ < 8 ? 1.0 : 1.6) + pixel / radius_;
   across_ = stuff_ < 8 ? vec2(make.w * wide, 0) : away * wide;
   along_ = away * make.w;
-  gl_Position = placed(at + away * radius_ * wide);
+  gl_Position = placed(shifted(at) + away * radius_ * wide);
 }`;
 const CORNERS = [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const; // prettier-ignore
 

@@ -23,6 +23,8 @@ precision highp float;
 uniform vec3 lens;
 uniform vec2 size;
 uniform float pixel; /* of the target, in units of the picture */
+uniform vec3 moved; /* what is at its first two goes to the middle, and is enlarged by the third */
+vec2 shifted(vec2 p) { return (p - moved.xy) * moved.z; }
 vec4 placed(vec2 p) { return vec4(2.0 * (p / lens.z + lens.xy) / size - 1.0, 0, 1); }
 `;
 
@@ -40,7 +42,12 @@ export class Overlay {
     lens: { value: new Vector3() },
     size: { value: new Vector2() },
     pixel: { value: 1 },
+    moved: { value: new Vector3(0, 0, 1) },
   };
+  /** For things whose places are given in units of their own: what lies in the middle, and their unit in the picture. */
+  get moved(): Vector3 {
+    return this.view.moved.value;
+  }
 
   constructor(
     vertexShader: string,

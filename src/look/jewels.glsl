@@ -1,4 +1,4 @@
-/* Wires (0 gold, 1 ivory, 2 a veil, 3 coral) and beads (8 gold, 9 pearl, 10 night): see jewels.ts. */
+/* Wires (0 gold, 1 ivory, 2 a veil, 3 coral, 4 lapis) and beads (8 gold, 9 pearl, 10 night): see jewels.ts. */
 #include "bench.glsl"
 uniform float pixel;
 in vec2 across_; /* place across a wire, or in a bead, in units of its radius */
@@ -17,7 +17,7 @@ vec4 wire() {
     float rim = pow(1.0 - n.z, 1.6);
     return vec4(GOLD * (0.35 + bench(n)) * (0.1 + 0.9 * rim), 1) * cover * light_ * (0.17 + 0.5 * rim);
   }
-  vec3 c = stuff_ == 0 ? polished(n, GOLD) * 1.15 : (stuff_ == 1 ? IVORY : vec3(1, .23, .15)) * (0.35 + 0.75 * bench(n));
+  vec3 c = stuff_ == 0 ? polished(n, GOLD) * 1.15 : (stuff_ == 1 ? IVORY : stuff_ == 3 ? vec3(1, .23, .15) : vec3(.12, .36, 1)) * (0.35 + 0.75 * bench(n));
   return vec4(c * max(1.0, light_), 1) * cover * min(1.0, light_);
 }
 
