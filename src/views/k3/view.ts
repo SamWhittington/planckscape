@@ -2,7 +2,7 @@ import { camera, choice, claim, numbers, oracle, slider, view } from '../../app/
 import { gauss, localAt, square } from './curvature';
 import { sample, solve, type Quartic } from './metric';
 import { shaped } from './shape';
-import { mesh } from './surface';
+import { beside, mesh } from './surface';
 
 export const controls = {
   camera: camera([-1.05, 0.42, 4.6], [1.5, 14]),
@@ -41,8 +41,6 @@ const metric = (q: Quartic) => {
   if (!fitted.has(q)) fitted.set(q, solve(q, 4, sample(q, 450)));
   return fitted.get(q)!;
 };
-/** Nearer to c = 0 than this the fit does not follow the sphere that vanishes in the middle. */
-const MIDDLE = 0.05;
 const plain = { metric: 'flat', aim: 35, length: 14, start: controls.start.value } as const;
 
 export default view({
@@ -68,7 +66,7 @@ A K3 has four dimensions, and we show two of them: the points with real coordina
     Metrics of this kind, with six dimensions, are now computed to find how strongly particles couple, and with it their masses [2410.19728], [2402.01615]; how they depend on the shape [2606.28487], and what else they are good for [2605.23900], are open questions.
   `,
   controls,
-  repair: (s) => ({ ...s, c: Math.abs(s.c) < MIDDLE ? (s.c < 0 ? -MIDDLE : MIDDLE) : s.c }),
+  repair: (s) => ({ ...s, c: beside(s.c) }),
   actions: {
     sharpen: ['Refine to degree 8', 'A better metric for this surface; it takes some seconds'],
   },

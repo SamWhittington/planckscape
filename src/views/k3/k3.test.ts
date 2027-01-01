@@ -127,6 +127,40 @@ test('a pull takes the surface to the hand by the least change', async () => {
   expect(reach({ a: 0, b: 0, c: 1 })).toBe(0);
 });
 
+test('a pull stays within the limits, comes as near to the hand as they allow, and leaves a surface', async () => {
+  const limits = [[-0.85, 1.8], [-4, 1], [-2, 4]] as const; // prettier-ignore
+  const from = fc.constantFrom(
+    { a: 0, b: -1.5, c: 1 },
+    { a: 0.6, b: -1.8, c: 1 },
+    { a: 0, b: 0, c: -1 },
+    { a: -0.85, b: -0.8, c: 0.52 },
+  );
+  const far = fc.double({ min: -6, max: 6, noNaN: true });
+  await fc.assert(
+    fc.property(from, fc.tuple(far, far, far), (q, p) => {
+      // In the very middle there is only a point left: the picture does not go there.
+      fc.pre(Math.hypot(...p) > 0.1);
+      const now = through(q, p, limits);
+      [now.a, now.b, now.c].forEach((x, i) => {
+        expect(x).toBeGreaterThanOrEqual(limits[i][0] - 1e-12);
+        expect(x).toBeLessThanOrEqual(limits[i][1] + 1e-12);
+      });
+      expect(reach(now)).toBeGreaterThan(0);
+      // It reaches the hand, or all that could still bring it nearer stands at its limit.
+      const off = height(now, ...p);
+      if (Math.abs(off) > 1e-7 * (1 + Math.hypot(...p) ** 4)) {
+        const end = off > 0 ? 0 : 1;
+        expect(now.b).toBeCloseTo(limits[1][end], 10);
+        expect(now.c).toBeCloseTo(limits[2][end], 10);
+      }
+      // A hand that stays where it is changes nothing more.
+      const again = through(now, p, limits);
+      expect(Math.abs(again.a - now.a) + Math.abs(again.b - now.b) + Math.abs(again.c - now.c)).toBeLessThan(1e-7); // prettier-ignore
+    }),
+    { numRuns: 2000, examples: [[{ a: 0, b: -1.5, c: 1 }, [6, 0, 0]]] },
+  );
+});
+
 test('where the fit is no metric the geodesic ends, and never leaves the surface', () => {
   for (const q of [
     { a: -0.85, b: -4, c: 0.5 },

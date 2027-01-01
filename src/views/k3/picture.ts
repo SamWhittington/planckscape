@@ -9,8 +9,8 @@ import { ball, together, tube } from '../../look/shapes';
 import { remote } from '../../worker/remote';
 import { POOR, type Metric } from './metric';
 import { shaped } from './shape';
-import { gradient, height, mesh, nodes, reach, through, type Mesh } from './surface';
-import type { controls } from './view';
+import { beside, gradient, height, mesh, nodes, reach, through, type Mesh } from './surface';
+import { controls } from './view';
 import type { Level, Work } from './worker';
 
 type S = StateOf<typeof controls>;
@@ -31,6 +31,11 @@ const [FLAT, ROUND, SADDLE] = [
 const HALF = 2.6;
 /** Cells of the grid for the picture that must be there at once. */
 const QUICK = 32;
+/** So much may the surface outgrow the size at which it was taken, before the eye steps back. */
+const ROOM = 1.25;
+/** How fast the eye comes back to its distance when the hand lets go (per second). */
+const BACK = 7;
+const LIMITS = [controls.a, controls.b, controls.c].map(({ min, max }) => [min, max] as const);
 
 export default function k3(stage: Stage, store: Store<S>): ViewPicture<S> {
   const eye = new Eye(0.3);
@@ -46,6 +51,13 @@ export default function k3(stage: Stage, store: Store<S>): ViewPicture<S> {
   /** A metric of low degree, good for a first look at a quartic near its own. */
   let quick: Metric | null = null;
   let start = new Vector3();
+  /**
+   * The eye is as far away as the surface is large; but while the hand pulls at it, it stands still: if it went
+   * away from what grows, the hand would pull still further. This is the size that it goes by.
+   */
+  let seen = 0;
+  let held: number | null = null;
+  let gliding = false;
 
   const dress = (surface: Mesh, curvature: Float32Array) => {
     const { places, index } = surface;
@@ -79,6 +91,12 @@ export default function k3(stage: Stage, store: Store<S>): ViewPicture<S> {
   /** The size of what is seen, also where the quartic has no real points. */
   const size = () => reach(s) || 1;
   const quartic = () => ({ a: s.a, b: s.b, c: s.c });
+  const look = (eye: Eye, size: number) => eye.turn([s.camera[0], s.camera[1], s.camera[2] * size]);
+  const stand = () => {
+    if (held !== null) seen = Math.max(held, size() / ROOM);
+    else if (!gliding) seen = size();
+    look(eye, seen);
+  };
 
   const ask = (how: Level) => {
     void work.ask('metric', quartic(), how, s.metric === 'flat', threadOf()).then((answer) => {
@@ -118,7 +136,7 @@ export default function k3(stage: Stage, store: Store<S>): ViewPicture<S> {
     bodies: true,
     set(state, changed) {
       s = state;
-      eye.turn([s.camera[0], s.camera[1], s.camera[2] * size()]);
+      stand();
       if ([...changed].every((k) => k === 'camera')) return;
       if (['a', 'b', 'c', 'metric'].some((k) => changed.has(k as keyof S)) || !now) {
         if (quick) {
@@ -138,22 +156,47 @@ export default function k3(stage: Stage, store: Store<S>): ViewPicture<S> {
     get busy() {
       return work.busy;
     },
+    get urged() {
+      return gliding;
+    },
+    step(dt) {
+      if (!gliding) return false;
+      seen += (size() - seen) * (1 - Math.exp(-BACK * dt));
+      gliding = Math.abs(seen / size() - 1) > 1e-3;
+      stand();
+      return true;
+    },
     draw: (frame) => bodies.draw(frame),
     grab(at) {
       const near = eye.project(start);
-      const seen = meets(at);
+      const place = meets(at);
       if (
         Math.hypot(near.x - at.x, near.y - at.y) < 0.06 &&
-        start.distanceTo(eye.place) < (seen?.distanceTo(eye.place) ?? Infinity) + 0.15 * size()
+        start.distanceTo(eye.place) < (place?.distanceTo(eye.place) ?? Infinity) + 0.15 * size()
       )
         // prettier-ignore
         return (to) => {
           const p = meets(to);
           if (p) store.set({ start: p.toArray() });
         };
-      if (!seen) return undefined;
+      if (!place) return undefined;
       const from = quartic();
-      return (to) => store.set(through(from, eye.onto(to, seen).toArray()));
+      gliding = false;
+      const first = (held = seen);
+      const there = new Eye(eye.wide);
+      return (to) => {
+        look(there, first);
+        const next = through(from, there.onto(to, place).toArray(), LIMITS);
+        // Something is always left in the hand.
+        if (reach({ ...next, c: beside(next.c) })) store.set(next);
+      };
+    },
+    drop() {
+      if (held === null) return;
+      held = null;
+      gliding = stage.playing;
+      stand();
+      stage.invalidate();
     },
     tap(at) {
       const p = meets(at);

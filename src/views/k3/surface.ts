@@ -158,15 +158,36 @@ export function mesh(q: Quartic, cells: number): Mesh {
   };
 }
 
+/** Nearer to c = 0 than this the fit does not follow the sphere that vanishes in the middle. */
+const MIDDLE = 0.05;
+export const beside = (c: number) => (Math.abs(c) < MIDDLE ? (c < 0 ? -MIDDLE : MIDDLE) : c);
+
+/** The least and the greatest value of a, b and c. */
+export type Limits = readonly (readonly [number, number])[];
 /**
- * The quartic nearest to q that passes through p: a, b and c change as little as they can, each by its own measure.
+ * The quartic nearest to q that passes through p: a, b and c change as little as they can, each by its own measure and
+ * within its limits. All of them change in the same sense, so what one cannot do the others share.
  */
-export function through(q: Quartic, p: readonly number[]): Quartic {
+export function through(q: Quartic, p: readonly number[], limits?: Limits): Quartic {
   const [X, Y, Z] = p.map((x) => x * x);
   const slope = [X * Y + Y * Z + Z * X, X + Y + Z, 1];
   const measure = [0.6, 1, 1];
-  const h = height(q, p[0], p[1], p[2]);
-  const n = slope.reduce((s, x, i) => s + (x * measure[i]) ** 2, 0);
-  const [a, b, c] = slope.map((x, i) => (h * x * measure[i] ** 2) / n);
-  return { a: q.a - a, b: q.b - b, c: q.c - c };
+  const now = [q.a, q.b, q.c];
+  let free = [0, 1, 2];
+  let h = height(q, p[0], p[1], p[2]);
+  for (;;) {
+    const n = free.reduce((s, i) => s + (slope[i] * measure[i]) ** 2, 0);
+    // On an axis a changes nothing.
+    if (!n) break;
+    const wanted = now.map((x, i) => x - (h * slope[i] * measure[i] ** 2) / n);
+    const end = (i: number) => limits ? Math.min(limits[i][1], Math.max(limits[i][0], wanted[i])) : wanted[i]; // prettier-ignore
+    const stopped = free.filter((i) => end(i) !== wanted[i]);
+    for (const i of stopped.length ? stopped : free) {
+      h += slope[i] * (end(i) - now[i]);
+      now[i] = end(i);
+    }
+    if (!stopped.length) break;
+    free = free.filter((i) => !stopped.includes(i));
+  }
+  return { a: now[0], b: now[1], c: now[2] };
 }
