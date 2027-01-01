@@ -1,7 +1,7 @@
 {
   "name": "planckscape",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "An atlas of quantum spacetimes: exact, interactive pictures of quantum gravity and general relativity",
   "license": "AGPL-3.0-only",
   "type": "module",
