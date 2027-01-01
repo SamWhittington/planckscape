@@ -1,3 +1,4 @@
+import { allowed } from './store';
 import type { Control, Controls, State } from './view';
 
 /**
@@ -39,24 +40,16 @@ const write = (v: State[string]): string =>
           : 'no'
         : v;
 
-const clamp = (x: number, [min, max]: readonly [number, number]) => Math.min(max, Math.max(min, x));
-
 function read(c: Control, text: string | undefined): State[string] | undefined {
   if (text === undefined || text === '') return undefined;
   switch (c.kind) {
-    case 'slider': {
-      const x = Number(text);
-      return Number.isFinite(x) ? clamp(x, [c.min, c.max]) : undefined;
-    }
+    case 'slider':
+      return allowed(c, Number(text));
     case 'choice':
       return Object.hasOwn(c.options, text) ? text : undefined;
     case 'toggle':
       return text === 'yes' ? true : text === 'no' ? false : undefined;
-    case 'numbers': {
-      const list = text.split(',').map(Number);
-      const fits = list.length >= c.count[0] && list.length <= c.count[1];
-      if (!fits || !list.every(Number.isFinite)) return undefined;
-      return list.map((x, i) => clamp(x, c.limits[Math.min(i, c.limits.length - 1)]));
-    }
+    case 'numbers':
+      return allowed(c, text.split(',').map(Number));
   }
 }

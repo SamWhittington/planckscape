@@ -1,7 +1,7 @@
 import { expect } from 'vitest';
 import { Stage, type Frame } from '../gpu/stage';
-import { initial, Store } from './store';
-import type { Controls, StateOf, ViewPicture } from './view';
+import { initial, keeper, type Store } from './store';
+import type { Controls, StateOf, View, ViewPicture } from './view';
 
 let host: HTMLElement | undefined;
 let last: Stage | undefined;
@@ -11,7 +11,12 @@ export async function onStage<C extends Controls>(
   make: (stage: Stage, store: Store<StateOf<C>>) => ViewPicture<StateOf<C>>,
   controls: C,
   state: Partial<StateOf<C>> = {},
-  { width = 300, height = 300, samples = 8 } = {},
+  {
+    width = 300,
+    height = 300,
+    samples = 8,
+    repair,
+  }: { width?: number; height?: number; samples?: number; repair?: View<C>['repair'] } = {},
 ) {
   last?.dispose();
   host?.remove();
@@ -21,7 +26,7 @@ export async function onStage<C extends Controls>(
   const stage = (last = new Stage(host));
   stage.playing = false;
   await expect.poll(() => stage.width).toBe(width);
-  const store = new Store<StateOf<C>>({ ...initial(controls), ...state });
+  const store = keeper({ controls, repair }, { ...initial(controls), ...state });
   let picture!: ViewPicture<StateOf<C>>;
   stage.show((s) => (picture = make(s, store)));
   picture.set(store.get(), new Set(Object.keys(store.get())));

@@ -12,7 +12,7 @@ import { ATLAS, entry, type Entry } from './atlas';
 import Inset from './Inset';
 import { Panel } from './Panel';
 import { Show, type Report } from './show';
-import { Store } from './store';
+import { keeper, type Store } from './store';
 import type { Controls, StateOf, View } from './view';
 
 const Gallery = lazy(() => import('./Gallery'));
@@ -60,8 +60,7 @@ export function App() {
     try {
       const view = await card.load();
       const read = readState(view.controls, entry(id) ? query : '') as StateOf<Controls>;
-      const repair = view.repair ?? ((s: StateOf<Controls>) => s);
-      const store = new Store(repair(read), repair);
+      const store = keeper(view, read);
       setReport(NOTHING);
       setTrouble('');
       setOpen({ card, view, store });

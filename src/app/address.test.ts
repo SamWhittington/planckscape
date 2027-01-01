@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { fromAddress, readState, toAddress } from './address';
-import { initial, Store } from './store';
+import { initial, keeper, Store } from './store';
 import { camera, choice, numbers, slider, toggle } from './view';
 
 const controls = {
@@ -72,4 +72,28 @@ test('the store tells what has changed, once, and repairs what cannot be', () =>
   store.set({ a: 5 });
   expect(seen).toEqual(['a,b', 'list']);
   expect(store.get()).toEqual({ a: 5, b: 5, list: [2] });
+});
+
+test('nothing takes a state beyond what its controls allow', () => {
+  const store = keeper({ controls }, start);
+  store.set({ spin: 7, holes: [9, -9, 0.5], camera: [99, 3, 1] });
+  expect(store.get()).toMatchObject({ spin: 0.998, holes: [5, -5, 0.5], camera: [99, 1.55, 3] });
+  const before = store.get();
+  let told = 0;
+  store.subscribe(() => told++);
+  // What is no number, or too few or too many of them, leaves things as they were.
+  for (const holes of [
+    [NaN, 0, 0],
+    [Infinity, 0, 0],
+    [1, 2],
+    [1, 2, 3, 4, 5, 6, 7],
+  ])
+    store.set({ holes });
+  store.set({ spin: NaN });
+  expect(store.get()).toEqual(before);
+  expect(told).toBe(0);
+  // And an address says it all.
+  expect(readState(controls, fromAddress(toAddress('hole', controls, before)).query)).toEqual(
+    before,
+  );
 });
