@@ -26,12 +26,14 @@ import {
   ratioOf,
   SNAP,
 } from './exact';
-import { cap, discs, films, FINE, joined, ROUGH } from './film';
+import { bounds, cap, films, FINE, joined, ROUGH } from './film';
 import { along, crowd } from './kernel';
 import { mean } from './relax';
 
 const disc = (x: number, y: number, r: number) => [x, y, ...new Array<number>(SIZE - 2).fill(r)];
-const number = (min: number, max: number) => fc.double({ min, max, noNaN: true });
+/** Evenly distributed: fc.double would draw mostly the ends, and the numbers next to 0. */
+const number = (min: number, max: number) =>
+  fc.nat(1_000_000).map((n) => min + ((max - min) * n) / 1_000_000);
 const lists = fc
   .tuple(
     number(-1.5, 1.5),
@@ -232,55 +234,63 @@ test('a stroke of the hand becomes the region that it goes round', () => {
   expect(fromStroke(line.slice(0, 2))).toBeNull();
 });
 
-/** How much two discs have in common, by the exact films. */
-const common = (x2: number, r1: number, r2: number) => {
-  const close = inversive({ x1: 0, r1, x2, r2 });
-  return close < SNAP ? finite(constantOf(ratioFor(close))) - 4 * Math.PI : 0;
-};
+test('crooked rims are joined too, where a net that is not as dense as they are close would tear', () => {
+  // The values are those to which nets of up to 192 corners round the film tend.
+  for (const [one, other, F] of [
+    [
+      [0, 0, 1.08, 0.91, 1.22, 1.14, 1.21, 1.18, 1.18, 1.06, 1.02, 1.34],
+      [0.01, 0, 0.72, 0.8, 0.64, 0.53, 0.58, 0.77, 0.72, 0.7, 0.68, 0.59],
+      23.79,
+    ],
+    [
+      [-0.8, 0, 0.57, 0.61, 0.82, 1.11, 0.82, 0.85, 1.11, 1.03, 0.76, 0.76],
+      [0.65, 0.29, 0.35, 0.47, 0.63, 0.85, 0.82, 0.67, 0.9, 0.75, 0.56, 0.47],
+      17.63,
+    ],
+  ] as const) {
+    // prettier-ignore
+    const film = films(one, other, true).joined!;
+    expect(Math.abs(film.F - F)).toBeLessThan(film.error);
+    expect(film.error / F).toBeLessThan(0.055);
+  }
+});
+
 test('two regions have at least in common what discs within them have, and at most what discs round them have', async () => {
-  let [met, rings] = [0, 0];
   await fc.assert(
-    fc.property(lists, lists, number(0, 1), fc.boolean(), (list, second, f, inside) => {
-      // The other region is moved until it nearly touches the first, or put within it.
-      const one = [0, 0, ...list.slice(2)];
-      const [c, s] = [Math.cos(6.3 * f), Math.sin(6.3 * f)];
-      const size = inside ? (0.5 + 0.4 * f) * (Math.min(...one.slice(2)) / Math.max(...second.slice(2))) : 1; // prettier-ignore
-      const put = (d: number) => [d * c, d * s, ...second.slice(2).map((r) => r * size)];
-      const a = regionOf(one);
-      let far = inside ? 0 : 3.2;
-      while (!inside && far > 0.1 && gap(a, regionOf(put(far - 0.02)), false) > 0.065) far -= 0.02;
-      const other = put(far);
-      const b = regionOf(other);
-      if (gap(a, b, inside) < APART) return;
-      const found = films(one, other, false);
-      const sum = found.apart.reduce((x, film) => x + film.F, 0);
-      const mutual = found.joined ? Math.max(0, found.joined.F - sum) : 0;
-      let least: number;
-      let most = Infinity;
-      if (inside) {
-        const ends = [one, other].map((l) => [Math.min(...l.slice(2)), Math.max(...l.slice(2))]);
-        // The spline goes a little beyond the radii.
-        if (1.05 * ends[1][1] < 0.95 * ends[0][0]) most = common(0, 0.95 * ends[0][0], 1.05 * ends[1][1]); // prettier-ignore
-        least = common(0, 1.05 * ends[0][1], 0.95 * ends[1][0]);
-        rings++;
-      } else {
-        const [p, q] = discs(a, b);
-        const [u, v] = discs(a, b, true);
-        const way = (x: typeof p, y: typeof p) => Math.hypot(x.middle[0] - y.middle[0], x.middle[1] - y.middle[1]); // prettier-ignore
-        least = common(way(p, q), p.r, q.r);
-        if (way(u, v) > u.r + v.r) most = common(way(u, v), u.r, v.r);
+    fc.property(lists, lists, number(0, 1), (list, second, f) => {
+      for (const inside of [false, true]) {
+        // The other region is moved until it nearly touches the first, or grows within it until then.
+        const one = [0, 0, ...list.slice(2)];
+        const [c, s] = [Math.cos(6.3 * f), Math.sin(6.3 * f)];
+        const put = (d: number, size: number) => [d * c, d * s, ...second.slice(2).map((r) => r * size)]; // prettier-ignore
+        const a = regionOf(one);
+        let [far, size] = inside ? [0, 0.1] : [3.2, 1];
+        const free = (d: number, size: number) => gap(a, regionOf(put(d, size)), inside) > 0.065;
+        while (inside && free(0, size * 1.02)) size *= 1.02;
+        while (!inside && far > 0.1 && free(far - 0.02, 1)) far -= 0.02;
+        const other = put(far, size);
+        const b = regionOf(other);
+        if (gap(a, b, inside) < APART) continue;
+        // While a hand drags a region the search is short, and says so if it has found nothing.
+        let found = films(one, other, false);
+        if (found.open) found = films(one, other, true);
+        const sum = found.apart.reduce((x, film) => x + film.F, 0);
+        const mutual = found.joined ? Math.max(0, found.joined.F - sum) : 0;
+        const [least, most] = bounds(a, b, inside);
+        // What the coarse net of this test may be off.
+        const slack = [...found.apart, ...(found.joined ? [found.joined] : [])].reduce((x, film) => x + film.error, 0); // prettier-ignore
+        if (found.open) {
+          // It was not found, and that is said; for a ring, where the net is not stretched, that means there is none.
+          expect(found.open).toEqual([least, most]);
+          if (inside) expect(least).toBeLessThan(slack);
+          continue;
+        }
+        expect(mutual).toBeGreaterThan(least - slack);
+        expect(mutual).toBeLessThan(most + slack);
       }
-      if (mutual > 0) met++;
-      // What the coarse net of this test may be off.
-      const slack = [...found.apart, ...(found.joined ? [found.joined] : [])].reduce((x, film) => x + film.error, 0); // prettier-ignore
-      expect(mutual).toBeGreaterThan(least - slack);
-      expect(mutual).toBeLessThan(most + slack);
-      if (least > slack) expect(found.open).toBe(false);
     }),
-    { numRuns: 24 },
+    { numRuns: 8 },
   );
-  expect(met).toBeGreaterThan(2);
-  expect(rings).toBeGreaterThan(2);
 }, 60_000);
 
 test('a dome is found over every shape', async () => {

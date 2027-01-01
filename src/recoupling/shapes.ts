@@ -115,7 +115,7 @@ function edge(f: Quartic, inside: number, outside: number): number {
   let bad = outside;
   const bend = -(f[2] + inside * (3 * f[3] + 6 * inside * f[4]));
   let t = inside + Math.sign(outside - inside) * Math.sqrt(at(f, inside) / Math.max(bend, 1e-9));
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 12; i++) {
     if ((t - good) * (t - bad) > 0) t = (good + bad) / 2;
     const y = at(f, t);
     if (y > 0) good = t;

@@ -256,10 +256,24 @@ export function discs(one: Region, other: Region, around = false): [Disc, Disc] 
     }
   return pair;
 }
-/** Whether two regions side by side have nothing in common for certain. */
-function strangers(one: Region, other: Region): boolean {
-  const [p, q] = discs(one, other, true);
-  return apart(p.middle, q.middle) > p.r + q.r && between(p, q) > SNAP;
+/**
+ * What two regions have in common, at least and at most, by the exact films of such discs; or, if the other lies within
+ * the one, what it has in common with all that lies outside.
+ */
+export function bounds(one: Region, other: Region, nested: boolean): [number, number] {
+  const common = (p: Disc, q: Disc) => {
+    const far = apart(p.middle, q.middle);
+    // Circles that cross say nothing.
+    if (nested ? far + q.r >= p.r : far <= p.r + q.r) return Infinity;
+    const close = between(p, q);
+    return close < SNAP ? finite(constantOf(ratioFor(close))) - 4 * Math.PI : 0;
+  };
+  if (!nested) return [common(...discs(one, other)), common(...discs(one, other, true))];
+  const [[inner, outer], [least, most]] = [one, other].map(({ middle, ...rest }) => {
+    const far = outline({ middle, ...rest }).map((p) => apart(p, middle));
+    return [Math.min(...far), Math.max(...far)].map((r): Disc => ({ middle, r }));
+  });
+  return [common(outer, least), common(inner, most)];
 }
 
 /** How close the discs are with which one begins, by how close the regions are, and the steps from there. */
@@ -282,7 +296,7 @@ export function joined(
   const exact = round(one) && round(other);
   const ways = WAYS.filter(([, steps]) => !haste || steps === 1);
   return some(
-    exact || (!nested && strangers(one, other)) ? ways.slice(0, 1) : ways,
+    exact || bounds(one, other, nested)[1] === 0 ? ways.slice(0, 1) : ways,
     ([near, steps]) => begun(one, other, nested, n, near, steps),
   );
 }
@@ -449,8 +463,8 @@ export interface Films {
   /** One for each region. */
   apart: Drawn[];
   joined: Drawn | null;
-  /** Whether there may be a joined film that was not found. */
-  open: boolean;
+  /** If a joined film may have been missed: what the regions have in common at least and at most. */
+  open: [number, number] | null;
 }
 const drawn = (film: Answer, before: number | undefined, off: number): Drawn => ({
   places: Float32Array.from(film.places),
@@ -489,6 +503,15 @@ export function films(first: readonly number[], second: readonly number[], fine:
     const ratio = ratioFor(inversive({ x1: 0, r1: one.mean, x2, r2: other.mean }));
     joins = ratio > LEAST ? exactly(joins, finite(constantOf(ratio))) : null;
   }
-  const open = Boolean(other) && !joins && !(round(one) && round(other)) && !strangers(one, other);
-  return { apart: domes.filter((x) => x !== null), joined: joins, open };
+  const found = domes.filter((x) => x !== null);
+  const exact = !other || (round(one) && round(other));
+  const [least, most] = exact ? [0, Infinity] : bounds(one, other, nested);
+  const all = (list: readonly Drawn[], of: 'F' | 'error') => list.reduce((x, f) => x + f[of], 0);
+  if (joins) {
+    // What contradicts the bounds is not the film.
+    const mutual = Math.max(0, joins.F - all(found, 'F'));
+    const slack = joins.error + all(found, 'error');
+    if (mutual > most + slack || mutual < least - slack) joins = null;
+  }
+  return { apart: found, joined: joins, open: joins || exact || most === 0 ? null : [least, most] };
 }

@@ -105,11 +105,10 @@ test('a line through any inner point enters and leaves the egg, flat or curved, 
         const [a, b] = pierce(from, way, space.squares, space.e, 9);
         expect(a).toBeLessThanOrEqual(back + 1e-9);
         expect(b).toBeGreaterThanOrEqual(back - 1e-9);
-        // Next to a point like a cone's two zeros fall together, and half the digits go.
         for (const x of [a, b]) {
           const at = from.map((y, i) => y + x * way[i]);
           const [z, u, v] = square(at[0], at[1], space.squares, space.e);
-          expect(Math.abs(z - at[2] ** 2)).toBeLessThan(1e-6 * (Math.hypot(u, v, 2 * at[2]) + 1));
+          expect(Math.abs(z - at[2] ** 2)).toBeLessThan(1e-9 * (Math.hypot(u, v, 2 * at[2]) + 1));
         }
         const f = Math.fround;
         const near = single.pierce(

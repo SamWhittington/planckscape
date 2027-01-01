@@ -59,6 +59,13 @@ const glow = (vertexShader: string, fragmentShader: string, uniforms: Record<str
     blendDst: OneFactor,
   });
 
+/** What is certain if no number is. */
+const certain = (least: number, most: number): string => {
+  const [low, high] = [least, most].map((x) => x.toFixed(1));
+  if (least < 0.05) return most < Infinity ? `at most ${high} L²/4G` : 'not known';
+  return `${most < Infinity ? `${low} to ${high}` : `at least ${low}`} L²/4G`;
+};
+
 export default function picture(stage: Stage, store: Store<S>): ViewPicture<S> {
   const eye = new Eye(0.3, new Vector3(0, 0, 0.35));
   const table = new Pass(tableShader, {
@@ -283,15 +290,19 @@ export default function picture(stage: Stage, store: Store<S>): ViewPicture<S> {
       const most = Math.max(...best.map((f) => f.most));
       const off = (list: readonly Drawn[]) => list.reduce((x, f) => x + f.error, 0);
       const [offApart, offJoined] = [off(found.apart), found.joined?.error ?? 0];
+      /** A joined film exists for certain, and was not found. */
+      const missed = Boolean(found.open?.[0]);
       const facts: Fact[] = [
         {
           name: 'The film',
-          value: pen ? 'draw on the table' : two ? (joins ? 'joins both rims' : 'one for each') : 'one', // prettier-ignore
+          value: pen ? 'draw on the table' : !two ? 'one' : joins ? 'joins both rims' : missed ? 'joins both rims, but was not found' : `one for each${found.open ? ', if none was missed' : ''}`, // prettier-ignore
           hint: 'The one with the least area; the other kind is drawn faintly',
         },
         {
           name: 'Finite part F of its area',
-          value: joins ? sure(other!, offJoined) : sure(sum, offApart),
+          value: joins
+            ? sure(other!, offJoined)
+            : `${missed ? 'more than ' : ''}${sure(sum, offApart)}`,
           hint: 'Area = length of the rims by the cutoff − F, in units of the radius of curvature squared. A disc has 2π, every other region more',
         },
       ];
@@ -311,10 +322,10 @@ export default function picture(stage: Stage, store: Store<S>): ViewPicture<S> {
             value: joins
               ? `${sure(other! - sum, offJoined + offApart)} L²/4G`
               : found.open
-                ? 'not known'
+                ? certain(...found.open)
                 : '0',
             hint: found.open
-              ? 'No film that joins them was found, and the discs round both regions do not exclude one'
+              ? 'A film that joins them may have been missed. Discs within both regions and round them, whose films are known exactly, leave this much open'
               : 'What the two regions know of one another, to leading order; for a ring, its hole and what lies outside',
           },
         );
