@@ -158,6 +158,28 @@ describe('published numbers', () => {
   });
 });
 
+test('from deep inside every ray arrives in the 240 steps that the picture allows it', () => {
+  for (const [a, q2, r] of [
+    [0, 0, 0.045],
+    [0.1, 0, 0.045],
+    [0.3, 0, 0.0537],
+    [0.5, 0.25, 0.2985],
+    [0.94, 0, 0.6616],
+  ]) {
+    let other = 0;
+    for (let i = 0; i < 300; i++) {
+      const z = 1 - (2 * i + 1) / 300;
+      const s = Math.sqrt(1 - z * z);
+      const look: Vec3 = [z, s * Math.cos(2.4 * i), s * Math.sin(2.4 * i)];
+      const fate = (fine: number, steps: number) =>
+        trace(eye(r, 1.4, a, q2, look, true), a, q2, 1e9, 1e9, false, true, fine, steps)[2][3];
+      if (fate(1, 240) !== fate(4, 4000)) other++;
+    }
+    // Only rays at the very edge of the dark, which circle for long.
+    expect(other, `spin ${a}, radius ${r}`).toBeLessThan(6);
+  }
+});
+
 test('inside the hole no fate depends on the step, and nothing shines in the dark ahead', () => {
   let other = 0;
   for (const [a, depth] of [

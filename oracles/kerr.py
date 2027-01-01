@@ -40,9 +40,11 @@ def momentum(r, th, a, q2, look, fall):
     return g @ k
 
 
-def rays(a, q2, r0, th0, look, fall):
+def rays(a, q2, r0, th0, look, fall, unit=False):
     """Passages through the equator (r, azimuth) and the direction far away, or None if it is dark."""
     pt, pr, pth, pph = momentum(r0, th0, a, q2, look, fall)
+    if unit:  # the same ray, with the energy 1 far away: very blue light would take too long to get there
+        pt, pr, pth, pph = np.array([pt, pr, pth, pph]) / abs(pt)
     D, E, L = r0 * r0 - 2 * r0 + a * a + q2, -pt, pph
     # To Kerr-Schild: dT = dt + (2 r - q2)/D dr, dPhi = dphi + a/D dr, X + iY = (r + i a) exp(i Phi) sin(theta).
     prk = pr + ((2 * r0 - q2) * E - a * L) / D
@@ -116,6 +118,13 @@ def main():
             look = b / np.linalg.norm(b)
             passages, far = rays(a, q2, r, th, look, fall)
             cases.append(dict(a=a, q2=q2, r=r, th=th, look=list(look), fall=fall, passages=passages[:4], far=far))
+    for a, q2 in [(0.94, 0.0), (0.5, 0.25), (0.3, 0.0), (0.0, 0.0)]:  # where a fall ends
+        root = np.sqrt(1 - a * a - q2)
+        for k in range(6):
+            r, th, b = max(1 - root + 0.008 * root, 0.04) * (1 + 0.3 * (k % 2)), rng.uniform(0.2, 2.9), rng.normal(size=3)
+            look = b / np.linalg.norm(b)
+            passages, far = rays(a, q2, r, th, look, True, unit=True)
+            cases.append(dict(a=a, q2=q2, r=r, th=th, look=list(look), fall=True, passages=passages[:4], far=far))
     Path(__file__).with_suffix(".json").write_text(json.dumps(cases, separators=(",", ":")) + "\n")
     print(len(cases), "rays,", sum(c["far"] is None for c in cases), "dark,", sum(len(c["passages"]) for c in cases), "passages")
 

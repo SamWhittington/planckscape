@@ -109,6 +109,12 @@ export function along(y: Vec4, h: number, v: Vec4, hh: number, f: Vec4): Vec4 {
   ];
 }
 
+/** The usual step for a ray at w = 1/r with the rate dw. */
+export function stride(w: number, dw: number, g: Law, keep: Vec3): number {
+  const pull = w * (2 * Math.abs(g[3]) + 3 * Math.abs(g[4]) * w);
+  return 0.16 / Math.sqrt(g[0] + g[1] + keep[0] * keep[0] + dw * dw + pull);
+}
+
 /** The horizon as 1/r. */
 export function horizon(a: number, q2: number): number {
   return 1 / (1 + Math.sqrt(Math.max(0, 1 - a * a - q2)));
@@ -132,9 +138,8 @@ export function trace(
 ): Light {
   const [start, speed, keep] = ray;
   const g = law(a, q2, keep);
-  // In a time in which neither the direction turns far nor 1/r changes much, nor its own force on it.
-  const pull = start[3] * (2 * Math.abs(g[3]) + 3 * Math.abs(g[4]) * start[3]);
-  const h = 0.16 / fine / Math.sqrt(g[0] + g[1] + keep[0] * keep[0] + speed[3] * speed[3] + pull);
+  // Steps in which neither the direction turns far nor 1/r changes much, nor its own force on it.
+  let h = stride(start[3], speed[3], g, keep) / fine;
   const hole = horizon(a, q2);
   let y = start;
   let v = speed;
@@ -146,7 +151,10 @@ export function trace(
   const lit = keep[0] + a * (a * keep[0] - keep[1]) * hole * hole > 0;
   let outside = y[3] < hole;
   if (!outside && !lit) return [radii, angles, [0, 0, 0, 0], 0];
+  const climbs = !outside;
   for (let i = 0; i < steps; i++) {
+    // Out of the depth of the hole the force falls by many powers of ten, and the steps grow.
+    if (climbs) h = Math.max(h, stride(y[3], v[3], g, keep) / fine);
     const f = force(y, g);
     const m = along(y, h / 2, v, (h * h) / 8, f);
     const fm = force(m, g);
