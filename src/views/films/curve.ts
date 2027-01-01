@@ -138,7 +138,14 @@ export const within = (one: readonly number[], other: readonly number[]): boolea
   const [a, b] = [regionOf(one), regionOf(other)];
   return b.mean < a.mean && outside(a, b.middle) < -0.25 * b.mean;
 };
-/** Mends the second region so that it keeps clear of the first: made smaller if it lies within, or else moved away. */
+/** How far from the middle of the table a region may lie, in both directions. */
+export const TABLE = 2.4;
+/** Ways to go, from straight on to back, as angles. */
+const WAYS = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].map((n) => (n * Math.PI) / 6);
+/**
+ * Mends the second region so that it keeps clear of the first: made smaller if it lies within, or else moved away,
+ * on the table, and round the first where that lies in the way.
+ */
 export function parted(one: readonly number[], other: readonly number[]): number[] {
   const a = regionOf(one);
   const clear = (list: readonly number[], nested: boolean) =>
@@ -152,7 +159,16 @@ export function parted(one: readonly number[], other: readonly number[]): number
   const [x, y] = [list[0] - one[0], list[1] - one[1]];
   const long = Math.hypot(x, y);
   const [c, s] = long > 1e-6 ? [x / long, y / long] : [1, 0];
-  for (let turn = 0; turn < 160 && !clear(list, false); turn++)
-    list = [list[0] + 0.03 * c, list[1] + 0.03 * s, ...list.slice(2)];
+  if (clear(list, false)) return list;
+  const on = (v: number) => Math.min(TABLE, Math.max(-TABLE, v));
+  for (const way of WAYS) {
+    const [dx, dy] = [c * Math.cos(way) - s * Math.sin(way), s * Math.cos(way) + c * Math.sin(way)];
+    let now = list;
+    // As many steps as the table is long from corner to corner; at its border they go on along it.
+    for (let step = 0; step < 240; step++) {
+      now = [on(now[0] + 0.03 * dx), on(now[1] + 0.03 * dy), ...now.slice(2)];
+      if (clear(now, false)) return now;
+    }
+  }
   return list;
 }

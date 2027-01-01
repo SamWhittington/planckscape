@@ -7,6 +7,7 @@ import {
   fromStroke,
   gap,
   parted,
+  TABLE,
   regionOf,
   rim,
   SIZE,
@@ -217,6 +218,7 @@ test('whatever two regions one asks for, they keep clear of one another', async 
       const nested = within(one, second);
       expect(gap(regionOf(one), regionOf(second), nested)).toBeGreaterThan(0.6 * APART);
       expect(second).toHaveLength(SIZE);
+      for (const x of second.slice(0, 2)) expect(Math.abs(x)).toBeLessThanOrEqual(TABLE);
     }),
     { numRuns: 200 },
   );
