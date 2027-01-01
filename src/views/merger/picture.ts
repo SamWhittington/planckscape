@@ -1,3 +1,4 @@
+import { MathUtils, Vector3 } from 'three';
 import type { Store } from '../../app/store';
 import type { StateOf, ViewPicture } from '../../app/view';
 import { sure } from '../../app/format';
@@ -50,6 +51,8 @@ export function timeOf(s: Pick<S, 'holes' | 'mass' | 'shrink' | 'time'>): number
   );
   return (radius(M, s.shrink) ** 2 / Math.max(0.3, size)) * 2.7 * 0.27 ** s.time;
 }
+/** So near to the moment at which they touch the seam is seen closely, and so far from it not at all (M). */
+const CLOSE = [0.35, 2.5] as const;
 /** The time t for the wall. */
 export const wallTime = (time: number): number => -11 + 15 * time;
 
@@ -68,6 +71,7 @@ export default function merger(stage: Stage, store: Store<S>): ViewPicture<S> {
   let area = 0;
   let creases: Cut['creases'] = [];
   let touch: readonly [number, number, number] = [-3.3, 0.5, 0];
+  let meeting = -7.2;
   let running = false;
   /** Whether the film itself is changing the state. */
   let own = false;
@@ -91,13 +95,15 @@ export default function merger(stage: Stage, store: Store<S>): ViewPicture<S> {
 
   /** Looks at the middle of the holes, at the small hole and the wall, or closely at where they touch. */
   const aim = () => {
-    const seam = s.room === 'wall' && s.seam;
-    eye.target.set(...(seam ? touch : ([s.room === 'wall' ? -2 : 0, 0, 0] as const)));
-    eye.turn([
-      s.camera[0],
-      s.camera[1],
-      s.camera[2] * (s.room === 'charged' ? 1 : seam ? 0.25 : 6),
-    ]);
+    const [azimuth, elevation, distance] = s.camera;
+    if (s.room === 'charged') {
+      eye.target.set(0, 0, 0);
+      return eye.turn([azimuth, elevation, distance]);
+    }
+    // Before they touch and long after there is nothing in that place: the further from then, the more is seen.
+    const away = s.seam ? MathUtils.smoothstep(Math.abs(wallTime(s.time) - meeting), ...CLOSE) : 1;
+    eye.target.set(...touch).lerp(new Vector3(-2, 0, 0), away);
+    eye.turn([azimuth, elevation, distance * 0.25 * (6 / 0.25) ** away]);
   };
 
   const ask = (moving: boolean) => {
@@ -130,7 +136,7 @@ export default function merger(stage: Stage, store: Store<S>): ViewPicture<S> {
           spun.shape = together([f.hole, f.wall]);
           horizon.shape = NOTHING;
           creases = f.creases.map((line) => ({ line, sharp: [] }));
-          touch = f.touch;
+          ({ touch, meeting } = f);
           rough = false;
           aim();
           done();

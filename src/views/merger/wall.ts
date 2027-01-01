@@ -373,8 +373,9 @@ export interface Front {
   hole: Shape;
   wall: Shape;
   creases: number[][][];
-  /** Where the horizons touch first. */
+  /** Where the horizons touch first, and when. */
   touch: readonly [number, number, number];
+  meeting: number;
 }
 const ROUND = 112;
 const ROWS = [34, 56];
@@ -431,6 +432,7 @@ export function frontAt(at: Setting, ends: Ends, t: number): Front {
     hole,
     wall,
     touch: [px, py, pz],
+    meeting: gaps[first].last,
     creases: [...line(hole, 0), ...line(wall, ROWS[1])].filter((l) => l.length > 1),
   };
 }
