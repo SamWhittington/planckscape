@@ -52,13 +52,17 @@ export function App() {
   const [playing, setPlaying] = useState(true);
   const [comparing, setComparing] = useState(false);
   const [trouble, setTrouble] = useState('');
+  /** Counts the addresses followed: what arrives after a later one is not opened. */
+  const followed = useRef(0);
 
   /** Opens the view and the state that the address names. */
   const follow = useCallback(async () => {
+    const mine = ++followed.current;
     const { view: id, query } = fromAddress(window.location.hash);
     const card = entry(id) ?? ATLAS[0];
     try {
       const view = await card.load();
+      if (mine !== followed.current) return;
       const read = readState(view.controls, entry(id) ? query : '') as StateOf<Controls>;
       const store = keeper(view, read);
       setReport(NOTHING);
@@ -67,7 +71,7 @@ export function App() {
       document.title = `${card.name} · Planckscape`;
       await show.current?.open(view, store);
     } catch (e) {
-      setTrouble(e instanceof Error ? e.message : String(e));
+      if (mine === followed.current) setTrouble(e instanceof Error ? e.message : String(e));
     }
   }, []);
 

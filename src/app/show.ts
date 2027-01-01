@@ -41,6 +41,8 @@ export class Show {
   /** Where the first pointer went down, until it has moved. */
   private touch: Point | null = null;
   private told = 0;
+  /** Counts the views asked for: one that arrives after a later one is not shown. */
+  private asked = 0;
   /** How far apart two fingers were at the last word of them, as a share of the first. */
   private spread = 1;
 
@@ -66,7 +68,9 @@ export class Show {
 
   /** Shows a view in a state; the one before goes. */
   async open(view: View, store: Store<S>): Promise<void> {
+    const mine = ++this.asked;
     const { default: make } = await view.picture();
+    if (mine !== this.asked) return;
     this.close();
     this.view = view;
     this.store = store;
@@ -87,6 +91,7 @@ export class Show {
   }
 
   dispose(): void {
+    this.asked++;
     this.close();
     this.stage.dispose();
   }
