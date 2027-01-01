@@ -2,6 +2,10 @@ import { choice, claim, numbers, oracle, slider, toggle, view } from '../../app/
 import type { Vec2 } from '../../kernel/types';
 import { saddle, spectrum, type Zeros } from './spectrum';
 
+/** Zeros are kept so far apart: where two meet the space itself is singular. And none is further out than this. */
+const APART = 0.12;
+const FAR = 4;
+
 export const controls = {
   degree: slider(2, 6, 3, 'Zeros', 'The degree of the polynomial P', { step: 1 }),
   phase: slider(0, 180, 24.9, 'Phase', 'The threads are straight lines of this phase', {
@@ -17,9 +21,28 @@ export const controls = {
   wall: toggle(false, 'The wall', 'Where the zero that you moved last would let two phases agree', {
     when: (s: { degree: number }) => s.degree === 3,
   }),
-  zeros: numbers([1.15, 1.25, -1.55, -0.3, 0.3, -0.95, -1.05, 1.3, 1.75, -0.3, -0.25, 0.45], [[-4, 4]]), // prettier-ignore
+  zeros: numbers([1.15, 1.25, -1.55, -0.3, 0.3, -0.95, -1.05, 1.3, 1.75, -0.3, -0.25, 0.45], [[-FAR, FAR]]), // prettier-ignore
   size: numbers([2.4], [[0.8, 8]]),
 };
+/** One that lies too near to those before it goes to the nearest place round them that is free. */
+function spread(list: readonly number[], count: number): number[] {
+  const zeros = Array.from({ length: 6 }, (_, i) => [list[2 * i], list[2 * i + 1]]);
+  for (let i = 1; i < count; i++) {
+    const near = ([x, y]: number[]) =>
+      zeros.slice(0, i).find((z) => Math.hypot(z[0] - x, z[1] - y) < 0.99 * APART);
+    const [own, other] = [zeros[i], near(zeros[i])];
+    if (!other) continue;
+    const way = Math.atan2(own[1] - other[1], own[0] - other[0]);
+    const free = Array.from({ length: 72 }, (_, k) => {
+      // Ring by ring, and on each from the side where it is.
+      const [ring, n] = [1 + Math.floor(k / 12), k % 12];
+      const a = way + ((n % 2 ? 1 : -1) * Math.ceil(n / 2) * Math.PI) / 6;
+      return [other[0] + ring * APART * Math.cos(a), other[1] + ring * APART * Math.sin(a)];
+    });
+    zeros[i] = free.find((z) => Math.max(...z.map(Math.abs)) <= FAR && !near(z)) ?? own;
+  }
+  return zeros.flat();
+}
 const circle = (n: number, r: number, turn = 0) =>
   Array.from({ length: 6 }, (_, k) => (2 * Math.PI * k) / n + turn).flatMap((a) => [
     Number((r * Math.cos(a)).toFixed(3)),
@@ -63,20 +86,9 @@ Each three-sphere has three dimensions; you see the {gold|thread} below it, and 
     'Three at once': { ...plain, degree: 6, phase: 90, zeros: circle(6, 1.5) },
   },
   repair: (s) => {
-    // Zeros are kept apart: where two meet the space itself is singular.
-    const zeros = [...s.zeros];
-    for (let i = 1; i < 6; i++)
-      for (let j = 0; j < i; j++) {
-        const [dx, dy] = [0, 1].map((k) => zeros[2 * i + k] - zeros[2 * j + k]);
-        const d = Math.hypot(dx, dy);
-        if (d >= 0.12 || i >= s.degree) continue;
-        const [ux, uy] = d > 1e-6 ? [dx / d, dy / d] : [1, 0];
-        zeros[2 * i] = zeros[2 * j] + 0.12 * ux;
-        zeros[2 * i + 1] = zeros[2 * j + 1] + 0.12 * uy;
-      }
     return {
       ...s,
-      zeros: zeros.map((x) => Math.max(-4, Math.min(4, x))),
+      zeros: spread(s.zeros, s.degree),
       size: [Math.max(0.8, Math.min(8, s.size[0]))],
     };
   },
