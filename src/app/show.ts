@@ -9,6 +9,14 @@ const LEAST = 0.02;
 const CALM = 120;
 /** A touch that moves less than this is a tap (CSS pixels). */
 const STILL = 4;
+/** How much nearer a turn of the wheel brings the eye; and two fingers on a trackpad, as far as they spread. */
+const WHEEL = 0.004;
+const PINCH = 0.01;
+
+/** What Safari tells of two fingers on a trackpad, in place of a wheel. */
+interface Gesture extends UIEvent {
+  scale: number;
+}
 
 /** What the picture says about itself. */
 export interface Report {
@@ -33,6 +41,8 @@ export class Show {
   /** Where the first pointer went down, until it has moved. */
   private touch: Point | null = null;
   private told = 0;
+  /** How far apart two fingers were at the last word of them, as a share of the first. */
+  private spread = 1;
 
   constructor(
     host: HTMLElement,
@@ -48,6 +58,9 @@ export class Show {
     canvas.addEventListener('pointerup', this.up);
     canvas.addEventListener('pointercancel', this.up);
     canvas.addEventListener('wheel', this.wheel, { passive: false });
+    // Without these Safari magnifies the page with the picture on it, which blurs it.
+    canvas.addEventListener('gesturestart', this.pinch as EventListener, { passive: false });
+    canvas.addEventListener('gesturechange', this.pinch as EventListener, { passive: false });
     canvas.addEventListener('keydown', this.key);
   }
 
@@ -205,7 +218,18 @@ export class Show {
   private wheel = (e: WheelEvent): void => {
     e.preventDefault();
     const lines = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 24 : 1;
-    this.turn(0, 0, Math.exp(Math.max(-60, Math.min(60, e.deltaY * lines)) * 0.004));
+    const by = Math.max(-60, Math.min(60, e.deltaY * lines));
+    // Browsers tell of two fingers on a trackpad as of a wheel with Ctrl; a wheel itself goes in large steps.
+    const fingers = e.ctrlKey && Math.abs(by) < 40;
+    this.turn(0, 0, Math.exp(by * (fingers ? PINCH : WHEEL)));
+  };
+
+  private pinch = (e: Gesture): void => {
+    e.preventDefault();
+    // Two fingers on a screen are two pointers already.
+    if (e.type === 'gesturechange' && e.scale > 0 && !this.pointers.size)
+      this.turn(0, 0, this.spread / e.scale);
+    this.spread = e.scale || 1;
   };
 
   private key = (e: KeyboardEvent): void => {
