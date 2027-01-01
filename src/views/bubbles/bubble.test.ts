@@ -43,13 +43,16 @@ test('every bubble closes smoothly at both beads, wherever the others are', asyn
         fc.pre(apart(a, b) && others.every((c) => apart(a, c, 0.05) && apart(b, c, 0.05)));
         const s = bubble(a, b, others, constant)!;
         const { knots } = s;
-        for (const [k, sign] of [
-          [knots[0], 1],
-          [knots[KNOTS], -1],
+        for (const [k, sign, end] of [
+          [knots[0], 1, a],
+          [knots[KNOTS], -1, b],
         ] as const) {
           expect(k.square).toBeLessThan(1e-12);
-          // A smooth cap of the curvature K has r² = 2z/√K.
-          expect(k.slope * sign * Math.sqrt(k.curvature)).toBeCloseTo(2, 2);
+          // A smooth cap of the curvature K has r² = 2z/√K. It is found 1e-5 of the way beside the pole, where
+          // the pull of the other beads is felt in the first order.
+          const pull = others.reduce((sum, c) => sum + 1 / Math.hypot(...c.map((x, i) => x - end[i])), constant); // prettier-ignore
+          const off = Math.abs(k.slope * sign * Math.sqrt(k.curvature) - 2);
+          expect(off).toBeLessThan(1e-3 + 4e-5 * s.distance * pull);
         }
         for (let k = 1; k <= KNOTS; k++) expect(knots[k].z).toBeGreaterThan(knots[k - 1].z);
         expect(knots[KNOTS].l).toBeCloseTo(s.distance, 9);
