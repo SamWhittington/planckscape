@@ -58,6 +58,21 @@ test('the light on the sheet lies where the wave is, and the horizon at its plac
   expect(here[0]).toBeGreaterThan(4 * beside[0]);
 });
 
+test('the words and the beads are there as soon as the film is', async () => {
+  const { stage, picture: p } = await seen({ time: 0.5 });
+  const eye = new Eye(0.3);
+  eye.target.set(0, -0.06, 0);
+  eye.turn([...controls.camera.value]);
+  const at = eye.project([-1.72, 0, 0]);
+  const [x, y] = [600 + at.x * 400, 400 + at.y * 400].map(Math.round);
+  // A golden bead at the left end of the present: bright, with more red than blue.
+  const around = [...stage.read(x - 5, y - 5, 10, 10)];
+  const most = [0, 2].map((k) => Math.max(...around.filter((_, i) => i % 4 === k)));
+  expect(most[0]).toBeGreaterThan(0.3);
+  expect(most[0]).toBeGreaterThan(1.3 * most[1]);
+  expect(p.words!()).toContain('0.2901');
+});
+
 test('the present is dragged by its line; beside it the eye turns', async () => {
   const { store, picture: p } = await seen({ time: 0.5 });
   const eye = new Eye(0.3);

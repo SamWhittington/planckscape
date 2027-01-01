@@ -23,7 +23,7 @@ import backdrop from '../../look/backdrop.glsl';
 import { Jewels } from '../../look/jewels';
 import { Letters, type Word } from '../../look/letters';
 import { remote } from '../../worker/remote';
-import { across, type Film } from './film';
+import { across, CELLS_ACROSS, type Film } from './film';
 import { law, light, outgoing, ray, shape, temperature, type Packet } from './kernel';
 import shader from './sheet.glsl';
 import vertexShader from './sheet.vert.glsl';
@@ -63,9 +63,8 @@ export default function radiation(stage: Stage, store: Store<S>): ViewPicture<S>
     horizon: { value: 0.3 },
     shown: { value: 0 },
   };
-  const fine = stage.software ? [260, 90] : [900, 320];
   const sheet = new Mesh(
-    grid(fine[0], fine[1]),
+    grid(CELLS_ACROSS, 120),
     new RawShaderMaterial({ glslVersion: GLSL3, vertexShader, fragmentShader: shader, uniforms, side: DoubleSide }), // prettier-ignore
   );
   sheet.frustumCulled = false;
@@ -109,6 +108,7 @@ export default function radiation(stage: Stage, store: Store<S>): ViewPicture<S>
       rows,
       1,
     ); // prettier-ignore
+    label();
   };
   const ask = () => {
     const packet = packetOf(s);

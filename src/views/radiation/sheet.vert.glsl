@@ -7,7 +7,8 @@ out vec2 at; /* between 0 and 1: where, and when */
 out vec3 place_;
 void main() {
   at = vec2(.5 + .5 * cell.x, .5 - .5 * cell.y);
-  float h = texture(film, at).r;
+  /* Without the waves that are too short for its cells: those the light alone shows. */
+  float h = texture(film, at).a;
   place_ = vec3(size.xy * cell, size.z * h / sqrt(1. + .09 * h * h));
   gl_Position = projectionMatrix * viewMatrix * vec4(place_, 1);
 }

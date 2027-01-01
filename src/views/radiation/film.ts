@@ -35,7 +35,8 @@ export interface Film {
   columns: number;
   /**
    * For each place the height of the wave, and how much of its norm with positive and with negative frequency lies there,
-   * by the width of the picture. The whole norm is 1.
+   * by the width of the picture. The whole norm is 1. The fourth is the height without the waves that are too short for
+   * the cells of the sheet.
    */
   data: Float32Array;
   /** The places go like asinh(x / near), from `left` to `right`. */
@@ -105,6 +106,11 @@ function parts(mode: Mode, packet: Packet): { from: number; list: Float64Array[]
   const list = [A, B, C, D].map((part, i) => part.map((y) => ((i % 2 ? -1 : 1) * y) / SIZE));
   return { from: begin, list };
 }
+
+/** The sheet is drawn with so many cells from left to right; a wave that is shorter than a few of them is only light on it. */
+export const CELLS_ACROSS = 640;
+/** The length of the shortest waves. */
+const SHORT = 1.65;
 
 /** What the picture shows: so far from the horizon, in units of 1/κ, and the time in which the packet is there. */
 export const SEEN = 24;
@@ -198,6 +204,12 @@ export function filmOf(
     const y = (1.9 * (place(c + 1) - place(c))) ** 2;
     return Math.exp(-y / 2);
   });
+  const held = clear.map((c, i) => {
+    const cells = (SHORT * CELLS_ACROSS) / ((place(i + 1) - place(i)) * columns);
+    const x = Math.min(1, Math.max(0, (cells - 2.6) / 1.6));
+    // Near the horizon the waves are not told apart, and all of them are kept.
+    return Math.abs(place(i + 0.5)) < 1.8 / kappa + 8 + BEYOND ? 1 : c * x * x * (3 - 2 * x);
+  });
   for (let row = 0; row < rows; row++) {
     const t = begin + ((end - begin) * row) / (rows - 1);
     for (const sum of sums) sum.fill(0);
@@ -219,6 +231,7 @@ export function filmOf(
       const plus = P[i] ** 2 + Q[i] ** 2 + R[i] ** 2 + S[i] ** 2 + 2 * c * (P[i] * R[i] + Q[i] * S[i]); // prettier-ignore
       const minus = M[i] ** 2 + N[i] ** 2;
       data[j] = u + c * M[i];
+      data[j + 3] = P[i] + held[i] * (R[i] + M[i]);
       // Brighter where the wave stands high or deep, as far as it can still be told; the mean is the norm.
       data[j + 1] = plus + contrast * (u * u - w * w);
       data[j + 2] = minus + contrast * c * c * (M[i] ** 2 - N[i] ** 2);
@@ -228,6 +241,7 @@ export function filmOf(
   const whole = (2 * Math.PI * norm * many) / (high - low);
   for (let i = 0; i < data.length; i += 4) {
     data[i] *= Math.sqrt(columns / whole);
+    data[i + 3] *= Math.sqrt(columns / whole);
     data[i + 1] *= columns / whole;
     data[i + 2] *= columns / whole;
   }
