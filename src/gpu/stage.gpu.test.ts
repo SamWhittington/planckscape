@@ -158,6 +158,30 @@ test('a picture with fewer pixels than the screen keeps its edges', async () => 
   for (const x of [developer, mean, full, bands]) x.dispose();
 });
 
+test('a picture at rest takes the pixels of another screen when the browser tells of it', async () => {
+  const ask = window.matchMedia.bind(window);
+  const asked: MediaQueryList[] = [];
+  const own = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio')!;
+  window.matchMedia = (query) => {
+    const list = ask(query);
+    if (query.includes('resolution')) asked.push(list);
+    return list;
+  };
+  try {
+    await start(picture('colour = vec4(1.);'));
+    await expect.poll(() => stage.canvas.hasAttribute('data-still')).toBe(true);
+    for (const ratio of [1.5, 2, 1]) {
+      Object.defineProperty(window, 'devicePixelRatio', { ...own, get: () => ratio });
+      asked.at(-1)!.dispatchEvent(new Event('change'));
+      expect(stage.canvas.width).toBe(160 * ratio);
+      await expect.poll(() => stage.canvas.hasAttribute('data-still')).toBe(true);
+    }
+  } finally {
+    window.matchMedia = ask;
+    Object.defineProperty(window, 'devicePixelRatio', own);
+  }
+});
+
 test('a film lasts as long on a slow machine, and begins at its beginning', async () => {
   const steps: number[] = [];
   const film = {

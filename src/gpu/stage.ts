@@ -43,6 +43,8 @@ export interface Picture {
 
 /** Pixels per CSS pixel at full resolution, on every screen: on a coarse one they are averaged. */
 const DENSITY = 2;
+/** At most so many where a page is zoomed in, and so has more of them. Phones always have, and are spared it. */
+const FINEST = 3;
 /** Samples of a picture at rest; until the first few are there, the picture before stays. */
 const REST = 48;
 const FEW = 4;
@@ -70,6 +72,10 @@ export class Stage {
   /** Seconds that the picture has run; they pass only while it plays. */
   time = 0;
   private running = true;
+  /** Pixels per CSS pixel that can be drawn, and that the page has. */
+  private finest = DENSITY;
+  private ratio = 0;
+  private stopWatching = () => {};
 
   private picture: Picture | null = null;
   private film: Samples | null = null;
@@ -204,6 +210,7 @@ export class Stage {
     cancelAnimationFrame(this.request);
     cancelAnimationFrame(this.watch);
     clearTimeout(this.rest);
+    this.stopWatching();
     this.observer.disconnect();
     for (const x of [this.picture, this.film, this.developer]) x?.dispose();
     this.renderer.dispose();
@@ -212,7 +219,7 @@ export class Stage {
   }
 
   private get full(): number {
-    return this.picture?.density ?? DENSITY;
+    return ((this.picture?.density ?? DENSITY) * this.finest) / DENSITY;
   }
 
   private wake(): void {
@@ -227,6 +234,8 @@ export class Stage {
   private tick = (now: number): void => {
     this.request = 0;
     if (!this.picture) return;
+    // Not every browser tells when the window is taken to another screen.
+    if (window.devicePixelRatio !== this.ratio) this.resize();
     // After a rest time begins anew.
     const dt = this.resting ? 0 : Math.min((now - this.last) / 1000, LONGEST);
     this.last = now;
@@ -334,16 +343,30 @@ export class Stage {
 
   /** Of the whole canvas at full resolution. */
   private pixels(): [number, number] {
-    return [Math.ceil(this.width * DENSITY), Math.ceil(this.height * DENSITY)];
+    return [Math.ceil(this.width * this.finest), Math.ceil(this.height * this.finest)];
+  }
+
+  /** Calls back once when the page is zoomed, or moved to a screen with other pixels. */
+  private watchRatio(): void {
+    this.stopWatching();
+    const list = matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    const changed = () => this.resize();
+    list.addEventListener('change', changed);
+    this.stopWatching = () => list.removeEventListener('change', changed);
   }
 
   private resize(): void {
     const { clientWidth: w, clientHeight: h } = this.host;
-    if (!w || !h || (w === this.width && h === this.height)) return;
+    const ratio = window.devicePixelRatio;
+    if (!w || !h || (w === this.width && h === this.height && ratio === this.ratio)) return;
+    if (ratio !== this.ratio) this.watchRatio();
     this.width = w;
     this.height = h;
+    this.ratio = ratio;
+    const most = matchMedia('(pointer: fine)').matches ? FINEST : DENSITY;
+    this.finest = Math.min(most, Math.max(DENSITY, ratio));
     const [width, height] = this.pixels();
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, DENSITY));
+    this.renderer.setPixelRatio(Math.min(ratio, this.finest));
     this.renderer.setSize(w, h);
     this.film?.resize(width, height);
     this.developer.resize(width, height);
