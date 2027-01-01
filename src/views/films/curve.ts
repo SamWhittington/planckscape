@@ -51,6 +51,9 @@ export function regionOf(list: readonly number[]): Region {
   };
 }
 
+/** Whether it is exactly a disc. */
+export const round = ({ knots: [r] }: Region): boolean => r.every((x) => x === r[0]);
+
 export interface Rim {
   at: Vec2;
   /** Outwards, of length 1. */

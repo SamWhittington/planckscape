@@ -308,8 +308,14 @@ export default function picture(stage: Stage, store: Store<S>): ViewPicture<S> {
           },
           {
             name: 'Mutual information',
-            value: joins ? `${sure(other! - sum, offJoined + offApart)} L²/4G` : '0',
-            hint: 'What the two regions know of one another, to leading order; for a ring, its hole and what lies outside',
+            value: joins
+              ? `${sure(other! - sum, offJoined + offApart)} L²/4G`
+              : found.open
+                ? 'not known'
+                : '0',
+            hint: found.open
+              ? 'No film that joins them was found, and the discs round both regions do not exclude one'
+              : 'What the two regions know of one another, to leading order; for a ring, its hole and what lies outside',
           },
         );
       facts.push({

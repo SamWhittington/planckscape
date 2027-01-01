@@ -9,6 +9,9 @@ import type { Vec3 } from '../../kernel/types';
 /** K at the least ratio for which there is a film; from 0 to here the film is stable. */
 export const LAST_K = 2.961405163324;
 
+/** For a greater constant of two discs, as `inversive` gives it, the joined film loses to the two half spheres. */
+export const SNAP = 1.4097490015526;
+
 const top = (K: number) => (K + Math.sqrt(K * (K + 4))) / 2;
 /** J(t), the integral of λ²/((1+λ²)√(λ² + m² − K)) by the angle t, where λ = m sin t. */
 function climb(K: number, t: number, steps = 64): number {

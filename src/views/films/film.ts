@@ -1,7 +1,17 @@
 /** The films over one region or two: one cap for each, or one that joins both rims. */
-import type { Vec3 } from '../../kernel/types';
-import { carry, constantOf, inversive, LEAST, profile, ratioFor, type Pair } from './exact';
-import { regionOf, rim, within, type Region, type Rim } from './curve';
+import type { Vec2, Vec3 } from '../../kernel/types';
+import {
+  carry,
+  constantOf,
+  finite,
+  inversive,
+  LEAST,
+  profile,
+  SNAP,
+  ratioFor,
+  type Pair,
+} from './exact';
+import { regionOf, rim, round, within, type Region, type Rim } from './curve';
 import { relax, type Film, type Net } from './relax';
 
 /** Corners round each rim. */
@@ -46,18 +56,27 @@ export interface Answer extends Film {
   F: number;
 }
 
-/** Takes the rims of a net to where they belong, in one step or, if the film does not follow, in more; `move` goes a part of the way. */
-function follow(net: Net, move: (X: Float64Array, part: number) => void): Film | null {
-  for (const steps of [1, 6, 20]) {
-    const X = net.places.slice();
-    let film: Film | null = null;
-    for (let step = 0; step < steps; step++) {
-      move(X, 1 / (steps - step));
-      film = relax({ ...net, places: X }, step < steps - 1 ? 12 : 60);
-      if (!film) break;
-      X.set(film.places);
-    }
-    if (film && film.miss < LEFT) return film;
+/** Takes the rims of a net to where they belong in so many steps, and the film with them; `move` goes a part of the way. */
+function follow(
+  net: Net,
+  steps: number,
+  move: (X: Float64Array, part: number) => void,
+): Film | null {
+  const X = net.places.slice();
+  let film: Film | null = null;
+  for (let step = 0; step < steps; step++) {
+    move(X, 1 / (steps - step));
+    film = relax({ ...net, places: X }, step < steps - 1 ? 12 : 60);
+    if (!film) return null;
+    X.set(film.places);
+  }
+  return film && film.miss < LEFT ? film : null;
+}
+/** The first film that is found. */
+function some<T, F>(ways: readonly T[], find: (way: T) => F | null): F | null {
+  for (const way of ways) {
+    const film = find(way);
+    if (film) return film;
   }
   return null;
 }
@@ -71,7 +90,7 @@ export function cap(
   const n = rims.length;
   const w = (2 * Math.PI) / n;
   // Rows up a hemisphere, each with as many corners as keep the triangles well shaped; the summit is one.
-  const low = Math.asin(0.03);
+  const low = Math.asin(0.015);
   const rows = [{ up: low, count: n }];
   for (;;) {
     const { up, count } = rows.at(-1)!;
@@ -120,13 +139,14 @@ export function cap(
   fixed.fill(1, 0, n);
   const net = { places, index: Uint32Array.from(index), fixed };
   // A half sphere is at rest: from there its rim goes to the outline.
-  const film = follow(net, (X, part) => {
+  const move = (X: Float64Array, part: number) => {
     const by = feet.map(([x, y], i) => [part * (x - X[3 * i]), part * (y - X[3 * i + 1])]);
     for (let c = 0; c < total; c++) {
       X[3 * c] += share[c] * by[below[c]][0];
       X[3 * c + 1] += share[c] * by[below[c]][1];
     }
-  });
+  };
+  const film = some([1, 6, 20], (steps) => follow(net, steps, move));
   return film && { ...film, F: film.finite + collar(rims, film.places, 0) };
 }
 /** Places round an outline, denser where it bends more: each stands for as much length and turning as the others. */
@@ -153,16 +173,19 @@ export function even(region: Region, n: number): Rim[] {
 
 /** 0 leaves the corners where the angles are even, 1 where the lengths are; between them the exact film is met best. */
 const SPREAD = 0.3;
-/** Angles round the origin that `move`, which stretches much where rims are far apart, does not leave too far apart. */
-function spread(move: (p: Vec3) => Vec3, radius: number, n: number): number[] {
+/**
+ * Angles whose `places`, which lie far apart where the rims do, are not left too far apart; and closer together where
+ * the way from rim to rim is to `shrink`, for a net as coarse as the film is high would fold.
+ */
+function spread(places: (f: number) => Vec3, shrink: (f: number) => number, n: number): number[] {
   const fine = 16 * n;
-  const at = Array.from({ length: fine + 1 }, (_, i) => {
-    const f = (2 * Math.PI * i) / fine;
-    return move([radius * Math.cos(f), radius * Math.sin(f), 0]);
-  });
+  const angle = (i: number) => (2 * Math.PI * i) / fine;
+  const at = Array.from({ length: fine + 1 }, (_, i) => places(angle(i)));
   const sums = [0];
-  for (let i = 0; i < fine; i++)
-    sums.push(sums[i] + Math.hypot(at[i + 1][0] - at[i][0], at[i + 1][1] - at[i][1]) ** SPREAD);
+  for (let i = 0; i < fine; i++) {
+    const long = Math.hypot(at[i + 1][0] - at[i][0], at[i + 1][1] - at[i][1]);
+    sums.push(sums[i] + long ** SPREAD / shrink(angle(i + 0.5)));
+  }
   let k = 0;
   return Array.from({ length: n }, (_, i) => {
     const goal = (i / n) * sums[fine];
@@ -171,14 +194,138 @@ function spread(move: (p: Vec3) => Vec3, radius: number, n: number): number[] {
   });
 }
 
-/** The film that joins the rims of two regions, begun from that of two discs like them; or nothing. */
-export function joined(one: Region, other: Region, nested: boolean, n: number): Answer | null {
-  const [a, b] = [other.middle[0] - one.middle[0], other.middle[1] - one.middle[1]];
-  const far = Math.hypot(a, b);
-  const [c, s] = far > 1e-9 ? [a / far, b / far] : [1, 0];
-  // Discs near enough to one another to have a film, and not so near as to touch.
-  const pair: Pair = { x1: 0, r1: one.mean, x2: far, r2: other.mean };
-  const wanted = Math.min((LEAST + 1 / LEAST) / 2 - 0.02, Math.max(1.02, inversive(pair)));
+/** The angle from the middle of a region at which its outline lies in a direction from another place within. */
+function seen(region: Region, [x, y]: Vec2): (direction: number) => number {
+  const at = outline(region).map((p) => Math.atan2(p[1] - y, p[0] - x));
+  // All round, and never back, even if the outline hides a part of itself.
+  const sums = [at[0]];
+  for (let i = 1; i <= at.length; i++) {
+    const turn = at[i % at.length] - at[i - 1];
+    sums.push(sums[i - 1] + Math.max(1e-6, Math.atan2(Math.sin(turn), Math.cos(turn))));
+  }
+  const all = sums[at.length] - sums[0];
+  return (direction) => {
+    const way = (direction - sums[0]) / (2 * Math.PI);
+    const goal = sums[0] + (way - Math.floor(way)) * all;
+    let i = 0;
+    while (i < at.length - 1 && sums[i + 1] <= goal) i++;
+    return ((i + (goal - sums[i]) / (sums[i + 1] - sums[i])) * Math.PI) / 90;
+  };
+}
+
+interface Disc {
+  middle: Vec2;
+  r: number;
+}
+const apart = (p: Vec2, q: Vec2) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+const outline = (region: Region) =>
+  Array.from({ length: 180 }, (_, i) => rim(region, (i * Math.PI) / 90).at);
+/** The constant of two discs: for more than `LEAST` has they have no joined film. */
+const between = (p: Disc, q: Disc) =>
+  inversive({ x1: 0, r1: p.r, x2: apart(p.middle, q.middle), r2: q.r });
+
+/**
+ * Two discs within two regions side by side, as close to one another as such discs can be, or two round them, as far
+ * from one another as they can be. The mutual information of the regions lies between those of these pairs, for it
+ * grows with each region.
+ */
+export function discs(one: Region, other: Region, around = false): [Disc, Disc] {
+  const lines = [outline(one), outline(other)];
+  let [gap, close] = [Infinity, [0, 0]];
+  lines[0].forEach((p, i) =>
+    lines[1].forEach((q, j) => {
+      if (apart(p, q) < gap) [gap, close] = [apart(p, q), [i, j]];
+    }),
+  );
+  // Their middles lie on the ways from the middles of the regions to the places where these are closest, or beyond.
+  const [first, second] = [one, other].map(({ middle: [x, y] }, side) => {
+    const [a, b] = lines[side][close[side]];
+    return Array.from({ length: 16 }, (_, k): Disc => {
+      const way = ((around ? -1 : 1) * k) / 20;
+      const middle: Vec2 = [x + way * (a - x), y + way * (b - y)];
+      const far = lines[side].map((p) => apart(p, middle));
+      return { middle, r: around ? Math.max(...far) : Math.min(...far) };
+    });
+  });
+  let [best, pair]: [number, [Disc, Disc]] = [Infinity, [first[0], second[0]]];
+  for (const p of first)
+    for (const q of second) {
+      // Discs that cross say nothing.
+      const score = apart(p.middle, q.middle) > p.r + q.r ? between(p, q) * (around ? -1 : 1) : 1e9;
+      if (score < best) [best, pair] = [score, [p, q]];
+    }
+  return pair;
+}
+/** Whether two regions side by side have nothing in common for certain. */
+function strangers(one: Region, other: Region): boolean {
+  const [p, q] = discs(one, other, true);
+  return apart(p.middle, q.middle) > p.r + q.r && between(p, q) > SNAP;
+}
+
+/** How close the discs are with which one begins, by how close the regions are, and the steps from there. */
+const WAYS = [[1, 1], [0.3, 1], [0.08, 1], [1, 5], [0.3, 5], [0.08, 5], [0.3, 20]] as const; // prettier-ignore
+/** The film that joins the rims of two regions, or nothing; in haste only the shortest ways are tried. */
+export function joined(
+  one: Region,
+  other: Region,
+  nested: boolean,
+  n: number,
+  haste = false,
+): Joined | null {
+  // A fine net begins with the film of a coarse one, of half as many corners.
+  if (n > ROUGH) {
+    const coarse = joined(one, other, nested, n / 2, haste);
+    const film = coarse && begun(one, other, nested, n, coarse.near, 1, coarse);
+    return film ? { ...film, before: coarse.F } : coarse;
+  }
+  // On the way from discs to the outlines the film may tear, and not if it begins with discs that are closer.
+  const exact = round(one) && round(other);
+  const ways = WAYS.filter(([, steps]) => !haste || steps === 1);
+  return some(
+    exact || (!nested && strangers(one, other)) ? ways.slice(0, 1) : ways,
+    ([near, steps]) => begun(one, other, nested, n, near, steps),
+  );
+}
+/** Twice as many corners each way, halfway between those of a band. */
+function halved({ places }: Film, n: number): Float64Array {
+  const rows = places.length / (3 * n);
+  const fine = new Float64Array(3 * (2 * rows - 1) * 2 * n);
+  for (let j = 0; j < 2 * rows - 1; j++)
+    for (let i = 0; i < 2 * n; i++) {
+      const at = [j >> 1, (j + 1) >> 1].flatMap((row) =>
+        [i >> 1, ((i + 1) >> 1) % n].map((column) => 3 * (row * n + column)),
+      );
+      for (let k = 0; k < 3; k++)
+        fine[3 * (2 * j * n + i) + k] = at.reduce((sum, p) => sum + places[p + k], 0) / 4;
+    }
+  return fine;
+}
+interface Joined extends Answer {
+  near: number;
+  /** F on the coarser net. */
+  before?: number;
+}
+/** The same, begun from the film of two discs like them, or of two that are as much closer as `near` says. */
+function begun(
+  one: Region,
+  other: Region,
+  nested: boolean,
+  n: number,
+  near: number,
+  steps: number,
+  coarse?: Film,
+): Joined | null {
+  const inner =
+    nested || (round(one) && round(other))
+      ? [one, other].map(({ middle, mean }) => ({ middle, r: mean }))
+      : discs(one, other);
+  const [{ middle: o }, { middle: e }] = inner;
+  const far = apart(o, e);
+  const [c, s] = far > 1e-9 ? [(e[0] - o[0]) / far, (e[1] - o[1]) / far] : [1, 0];
+  // Near enough to one another to have a film, and not so near as to touch.
+  const pair: Pair = { x1: 0, r1: inner[0].r, x2: far, r2: inner[1].r };
+  const most = (LEAST + 1 / LEAST) / 2 - 0.02;
+  const wanted = Math.max(1.0006, 1 + near * (Math.min(most, inversive(pair)) - 1));
   if (nested) {
     // (r1² + r2² − d²) / (2 r1 r2) as wanted, by the inner one.
     const { r1 } = pair;
@@ -191,69 +338,80 @@ export function joined(one: Region, other: Region, nested: boolean, n: number): 
     [pair.r1, pair.r2] = [k * r1, k * r2];
   }
   const K = constantOf(Math.max(ratioFor(inversive(pair)), LEAST + 1e-6));
-  const rows = 2 * Math.round(n / 5) + 1;
+  const rows = Math.round((n * 5) / 24) * 2 + 1;
   const lines = profile(K, rows, 0.04);
   const move = carry(pair);
-  const angles = spread(move, Math.sqrt(lines[0][0]), n);
-  const count = rows * n;
-  const places = new Float64Array(3 * count);
-  for (let j = 0; j < rows; j++)
-    for (let i = 0; i < n; i++) {
-      const f = angles[i];
-      const [rho, z] = lines[j];
-      const [x, y, h] = move([rho * Math.cos(f), rho * Math.sin(f), z]);
-      places.set(
-        [one.middle[0] + c * x - s * y, one.middle[1] + s * x + c * y, h],
-        3 * (j * n + i),
-      );
-    }
+  /** Where the film of the discs has its row at this angle. */
+  const start = ([rho, z]: readonly number[], f: number): Vec3 => {
+    const [x, y, h] = move([rho * Math.cos(f), rho * Math.sin(f), z]);
+    return [o[0] + c * x - s * y, o[1] + s * x + c * y, h];
+  };
+  const edges = [lines[0], lines[rows - 1]];
   // Which rim is which: the first row lies on the disc that is nearer to it.
-  const about = (row: number, { middle }: Region, r: number) => {
+  const about = (middle: Vec2, r: number) => {
     let off = 0;
-    for (let i = 0; i < n; i += 4) {
-      const p = 3 * (row * n + i);
-      off += Math.abs(Math.hypot(places[p] - middle[0], places[p + 1] - middle[1]) - r);
+    for (let f = 0; f < 6; f += 0.5) {
+      const [x, y] = start(edges[0], f);
+      off += Math.abs(Math.hypot(x - middle[0], y - middle[1]) - r);
     }
     return off;
   };
-  const first = about(0, one, pair.r1) < about(0, other, pair.r2) ? [one, other] : [other, one];
-  // The rows follow their rims to the outlines.
-  const rims = first.map((region, side) => {
-    const row = side ? rows - 1 : 0;
-    return Array.from({ length: n }, (_, i): Rim => {
-      const p = 3 * (row * n + i);
-      return rim(
-        region,
-        Math.atan2(places[p + 1] - region.middle[1], places[p] - region.middle[0]),
-      );
+  const order = about(o, pair.r1) < about(e, pair.r2) ? [0, 1] : [1, 0];
+  /** Where the ends of a column go: out from the middles of the discs to the outlines. */
+  const views = order.map((i) => seen([one, other][i], inner[i].middle));
+  const ends = (f: number) =>
+    order.map((which, side) => {
+      const [x, y] = start(edges[side], f);
+      const { middle } = inner[which];
+      return rim([one, other][which], views[side](Math.atan2(y - middle[1], x - middle[0])));
     });
-  });
+  /** By how much the way from rim to rim becomes longer: where regions come close, the film is as much lower. */
+  const scale = (f: number): number => {
+    const [[p, q], [a, b]] = [edges.map((e) => start(e, f)), ends(f).map((r) => r.at)];
+    return Math.hypot(a[0] - b[0], a[1] - b[1]) / Math.hypot(p[0] - q[0], p[1] - q[1]);
+  };
+  const angles = spread((f) => start([Math.sqrt(lines[0][0]), 0], f), scale, n);
+  const count = rows * n;
+  const places = new Float64Array(3 * count);
+  for (let j = 0; j < rows; j++)
+    for (let i = 0; i < n; i++) places.set(start(lines[j], angles[i]), 3 * (j * n + i));
+  const rims = [0, 1].map((side) => angles.map((f) => ends(f)[side]));
+  const shrink = angles.map(scale);
   /** Where the corners of both rims belong. */
   const feet = rims.map((list, side) =>
-    list.map((r, i) => footing(r, places[3 * ((side ? rows - 1 : 0) * n + i) + 2])),
+    list.map((r, i) => footing(r, shrink[i] * places[3 * ((side ? rows - 1 : 0) * n + i) + 2])),
   );
   const fixed = new Uint8Array(count);
   fixed.fill(1, 0, n);
   fixed.fill(1, count - n);
   const index = Uint32Array.from(strips(rows, n));
-  const film = follow({ places, index, fixed, round: n }, (X, part) => {
+  if (coarse) places.set(halved(coarse, n / 2));
+  // Each column turns and grows with its ends, as a whole: it stays similar to that of the discs.
+  const film = follow({ places, index, fixed, round: n }, steps, (X, part) => {
     for (let i = 0; i < n; i++) {
-      const [a, b] = feet.map((list, side) => {
-        const p = 3 * ((side ? rows - 1 : 0) * n + i);
-        return [part * (list[i][0] - X[p]), part * (list[i][1] - X[p + 1])];
-      });
-      for (let j = 0; j < rows; j++) {
-        const t = j / (rows - 1);
-        const [v, w] = [(1 - t) ** 2 * (1 + 2 * t), t * t * (3 - 2 * t)];
-        const p = 3 * (j * n + i);
-        X[p] += v * a[0] + w * b[0];
-        X[p + 1] += v * a[1] + w * b[1];
+      const [p, q] = [3 * i, 3 * ((rows - 1) * n + i)];
+      const [a, b] = [p, q].map((at) => [X[at], X[at + 1]]);
+      const [to, end] = [p, q].map((at, side) =>
+        feet[side][i].map((x, k) => X[at + k] + part * (x - X[at + k])),
+      );
+      const [x, y] = [b[0] - a[0], b[1] - a[1]];
+      const [u, v] = [end[0] - to[0], end[1] - to[1]];
+      const long = x * x + y * y;
+      const [re, im] = [(u * x + v * y) / long, (v * x - u * y) / long];
+      for (let at = p; at <= q; at += 3 * n) {
+        const [e, f] = [X[at] - a[0], X[at + 1] - a[1]];
+        X[at] = to[0] + re * e - im * f;
+        X[at + 1] = to[1] + im * e + re * f;
+        X[at + 2] *= Math.hypot(re, im);
       }
+      X.set(to, p);
+      X.set(end, q);
     }
   });
   if (!film || pinched(film, rows, n)) return null;
   return {
     ...film,
+    near,
     F: film.finite + collar(rims[0], film.places, 0) + collar(rims[1], film.places, count - n),
   };
 }
@@ -291,28 +449,46 @@ export interface Films {
   /** One for each region. */
   apart: Drawn[];
   joined: Drawn | null;
+  /** Whether there may be a joined film that was not found. */
+  open: boolean;
 }
-const drawn = (film: Answer, rough: Answer | null): Drawn => ({
+const drawn = (film: Answer, before: number | undefined, off: number): Drawn => ({
   places: Float32Array.from(film.places),
   normals: Float32Array.from(film.normals),
   bend: Float32Array.from(film.bend),
   index: film.index,
   // The error falls with the square of the size of the triangles: two nets tell what a perfect one would give.
-  F: rough ? film.F + (film.F - rough.F) / 3 : film.F,
-  error: Math.max(1e-3 * film.F, rough ? Math.abs(film.F - rough.F) / 3 : 0.02 * film.F),
+  F: before ? film.F + (film.F - before) / 3 : film.F,
+  error: Math.max(off * film.F, before ? Math.abs(film.F - before) : 0.02 * film.F),
   most: film.bend.reduce((a, b) => Math.max(a, b), 0),
 });
+/** Of films over discs F is known exactly; so many digits of it are shown. */
+const exactly = (film: Drawn | null, F: number): Drawn | null =>
+  film && { ...film, F, error: 2e-3 };
+
 /** Both kinds of film over one region or two; `fine` once they have come to rest. */
 export function films(first: readonly number[], second: readonly number[], fine: boolean): Films {
   const regions = (second.length ? [first, second] : [first]).map(regionOf);
-  const both = (find: (n: number) => Answer | null): Drawn | null => {
-    const film = find(fine ? FINE : ROUGH);
-    return film && drawn(film, fine ? find(ROUGH) : null);
-  };
-  const apart = regions.map((r) => both((n) => cap(even(r, n), r.middle, r.mean)));
+  const n = fine ? FINE : ROUGH;
+  const domes = regions.map((r) => {
+    const [film, rough] = (fine ? [FINE, ROUGH] : [ROUGH]).map((n) =>
+      cap(even(r, n), r.middle, r.mean),
+    );
+    const dome = film && drawn(film, rough?.F, 2.5e-3);
+    return round(r) ? exactly(dome, 2 * Math.PI) : dome;
+  });
   const [one, other] = regions;
-  return {
-    apart: apart.filter((x) => x !== null),
-    joined: other ? both((n) => joined(one, other, within(first, second), n)) : null,
-  };
+  const nested = Boolean(other) && within(first, second);
+  const film = other ? joined(one, other, nested, n, !fine) : null;
+  // Between crooked regions side by side the net is stretched: other beginnings give another F, by up to so much.
+  const off =
+    !other || nested || (round(one) && round(other)) ? 2.5e-3 : film?.before ? 0.02 : 0.05;
+  let joins = film && drawn(film, film.before, off);
+  if (joins && round(one) && round(other)) {
+    const x2 = Math.hypot(other.middle[0] - one.middle[0], other.middle[1] - one.middle[1]);
+    const ratio = ratioFor(inversive({ x1: 0, r1: one.mean, x2, r2: other.mean }));
+    joins = ratio > LEAST ? exactly(joins, finite(constantOf(ratio))) : null;
+  }
+  const open = Boolean(other) && !joins && !(round(one) && round(other)) && !strangers(one, other);
+  return { apart: domes.filter((x) => x !== null), joined: joins, open };
 }

@@ -1,5 +1,5 @@
 import { camera, claim, numbers, oracle, toggle, view } from '../../app/view';
-import { constantOf, finite, inversive, LAST_K, LEAST, ratioFor, ratioOf } from './exact';
+import { finite, inversive, LAST_K, LEAST, ratioFor, ratioOf } from './exact';
 import { parted, regionOf, SIZE, tamed, type Rim } from './curve';
 import { cap, joined } from './film';
 import { along, crowd } from './kernel';
@@ -52,10 +52,11 @@ const snap = () => {
 
 export default view({
   mathematics: 'numerical',
-  error: 'areas to four thousandths; the film between two discs is known exactly, and compared',
+  error:
+    'areas to four thousandths, for a film between two crooked regions side by side to five hundredths; for discs exactly',
   physics: 'toy',
   standing: md`
-That entanglement is an area is part of holography: a conjecture with a great many tests, in which the formula itself has been derived [1304.4926]. The space above the table has a negative cosmological constant, unlike ours, and the quantum system must have very many components. With fewer, the snap is softened.
+That entanglement is an area is part of holography: a conjecture with a great many tests, in which the formula itself has been derived [1304.4926]. The space above the table has a negative cosmological constant, unlike ours, and the quantum system must have very many components, strongly coupled. With fewer, the snap is softened.
   `,
   cheats: md`
 The film is infinite, for lengths grow without bound towards the table: we show the finite part of its area. The colours are those of soap, which drains and is thin at the top; they mean nothing. Of endlessly many threads 260 are drawn. We compare two kinds of film, one for each region and one that joins both rims once; that nothing else is less is proved only where threads prove it.
@@ -67,9 +68,9 @@ The film is infinite, for lengths grow without bound towards the table: we show 
 
     Bring _two regions_ together. At first each has its own film, and to leading order they know nothing of one another. Then the films **snap**: one that joins both rims has become smaller. For two equal discs this happens when their middles are 2.195 radii apart. The joined film is there before, up to 2.256 radii, but it loses.
 
-    _Threads of light_ tell the same in another way. Let as many threads as possible run from the region to the rest, nowhere closer together than one for each $4G$ of area. As many as get through, so large is the least film: it is the narrowest place [1604.00354]. Ours are the simplest: geodesics at right angles to the film, which here are half circles. If the film is curved by no more than $|k|=1$, they draw apart on both sides, and **that proves that no film is smaller**. Where it bends more they crowd, and turn {red|red}: these threads prove nothing then, though others might. A film that joins two rims always has such a place.
+    _Threads of light_ tell the same in another way. Let as many threads as possible run from the region to the rest, nowhere closer together than one for each $4G$ of area. As many as get through, so large is the least film: it is the narrowest place [1604.00354]. Ours are the simplest: geodesics at right angles to the film, which here are half circles. If the film is curved by no more than $|k|=1$, they nowhere come closer on either side, and **that proves that no film is smaller**. Where it bends more they crowd, and turn {red|red}: these threads prove nothing then, though others might. A film that joins two rims always has such a place.
 
-    What quantum gravity adds to films and threads is worked out now [2510.22601], [2610.03929]. Between the two kinds of film lies a third, larger than both, over which one would have to climb; it is thought to measure how hard it is to read what lies behind it [1912.00228], [2401.06678].
+    What quantum gravity adds to films and threads is worked out now [2510.22601], [2610.03929]. As long as both kinds of film exist, a third lies between them, larger than both, over which one would have to climb; it is thought to measure how hard it is to read what lies behind it [1912.00228], [2401.06678].
   `,
   controls,
   actions: {
@@ -125,7 +126,7 @@ For two discs the joined film exists up to $(d^2-r_1^2-r_2^2)/2r_1r_2=1.546$ and
       `,
       'exact',
       md`
-Krtouš and Zelnikov [1406.7659]; Fonda, Giomi, Salvio and Tonni [1411.3608]; more digits computed here
+Krtouš and Zelnikov [1406.7659]; Fonda, Giomi, Salvio and Tonni [1411.3608], which prints 2.192 for the first distance in radii, where [1406.7659] and our integrals give 2.195
       `,
     ),
     claim(
@@ -152,7 +153,7 @@ A film all of whose curvatures lie below 1 is a dome without holes
       `,
       'theorem',
       md`
-Epstein 1986, [doi:10.1515/crll.1986.372.96](https://doi.org/10.1515/crll.1986.372.96)
+After Epstein 1986, [doi:10.1515/crll.1986.372.96](https://doi.org/10.1515/crll.1986.372.96); there are no holes because the geodesics at right angles fill the space once
       `,
     ),
   ],
@@ -160,10 +161,10 @@ Epstein 1986, [doi:10.1515/crll.1986.372.96](https://doi.org/10.1515/crll.1986.3
     oracle(
       'The film over an ellipse, twice as long as wide: F',
       () => ellipse(2),
-      7.4523,
-      0.015,
+      7.454722,
+      0.008,
       md`
-an independent program with other nets; twice the 3.728 of [1411.3608]
+a separate program without nets; twice the 3.728 of [1411.3608]
       `,
     ),
     oracle(
@@ -192,13 +193,15 @@ an independent program with other nets; twice the 3.728 of [1411.3608]
       'the same',
     ),
     oracle(
-      'The same constant for a ring as for two discs that a conformal map takes to it',
+      'The ring to which a conformal map takes these two discs: F, by triangles',
       () => {
-        const pair = { x1: 0, r1: 1, x2: 2.1, r2: 1 };
-        return finite(constantOf(ratioFor(inversive(pair)))) / finite(constantOf(ratioFor(1.205)));
+        const ring = ratioFor(inversive({ x1: 0, r1: 1, x2: 2.1, r2: 1 }));
+        const [a, b] = [regionOf(disc(0, 0, 1)), regionOf(disc(0, 0, ring))];
+        const [f, r] = [96, 48].map((n) => joined(a, b, true, n)!.F);
+        return f + (f - r) / 3;
       },
-      1,
-      1e-9,
+      15.8504,
+      0.04,
       'the motions of hyperbolic space change no area',
     ),
     oracle(
