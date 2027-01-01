@@ -7,8 +7,9 @@ import type { Control, Controls, State } from './view';
  */
 export function toAddress(view: string, controls: Controls, state: State): string {
   const parts = Object.entries(controls).flatMap(([name, c]) => {
-    const text = write(state[name]);
-    return text === write(c.value) ? [] : [`${name}=${text}`];
+    const digits = c.kind === 'numbers' ? c.digits : undefined;
+    const text = write(state[name], digits);
+    return text === write(c.value, digits) ? [] : [`${name}=${text}`];
   });
   return `#/${view}${parts.length ? `?${parts.join('&')}` : ''}`;
 }
@@ -28,12 +29,12 @@ export function readState(controls: Controls, query: string): State {
 }
 
 /** A slider may stand at an exact value; what the hand has moved is not so exact. */
-const short = (x: number, digits = 5) => String(Number(x.toPrecision(digits)));
-const write = (v: State[string]): string =>
+const short = (x: number, digits: number) => String(Number(x.toPrecision(digits)));
+const write = (v: State[string], digits = 5): string =>
   typeof v === 'number'
     ? short(v, 9)
     : typeof v === 'object'
-      ? v.map((x) => short(x)).join(',')
+      ? v.map((x) => short(x, digits)).join(',')
       : typeof v === 'boolean'
         ? v
           ? 'yes'

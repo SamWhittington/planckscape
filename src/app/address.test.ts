@@ -29,6 +29,12 @@ test('an address says only what is unusual, and gives it back', () => {
   expect(readState(controls, query)).toEqual(state);
 });
 
+test('it keeps five digits of a number, or as many as a control asks for', () => {
+  const fine = { at: numbers([0], [[-9, 9]], [1, 1], 8), eye: numbers([0], [[-9, 9]]) };
+  const address = toAddress('hole', fine, { at: [Math.PI], eye: [Math.PI] });
+  expect(address).toBe('#/hole?at=3.1415927&eye=3.1416');
+});
+
 describe('addresses typed by hand', () => {
   test.each([
     ['spin=7', { spin: 0.998 }],

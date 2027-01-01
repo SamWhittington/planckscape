@@ -71,6 +71,8 @@ export interface Numbers {
   limits: readonly (readonly [number, number])[];
   /** How many numbers there may be. */
   count: readonly [number, number];
+  /** How many digits of each the address keeps: 5, if nothing else is said. */
+  digits?: number;
 }
 export type Control = Slider | Choice | Toggle | Numbers;
 export type Controls = Record<string, Control>;
@@ -111,7 +113,8 @@ export const numbers = (
   value: readonly number[],
   limits: Numbers['limits'],
   count: Numbers['count'] = [value.length, value.length],
-): Numbers => ({ kind: 'numbers', value, limits, count });
+  digits?: number,
+): Numbers => ({ kind: 'numbers', value, limits, count, digits });
 /** Azimuth and elevation (radians) and distance of the eye: turned by dragging the picture. */
 export const camera = (
   value: readonly [number, number, number],
