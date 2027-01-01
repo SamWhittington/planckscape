@@ -151,7 +151,7 @@ export default function counting(stage: Stage, store: Store<S>): ViewPicture<S> 
       if (Math.hypot(at[0] - from.x, at[1] - from.y) < 0.07)
         return ({ x, y }) => store.set({ vacuum: chart.from(chart.within([x, y])) });
       const start = chart;
-      return ({ x, y }) =>
+      return (near, { x, y } = near) =>
         store.set({ map: [...start.pulled([from.x, from.y], [x, y]), s.map[3]] });
     },
     tap({ x, y }) {

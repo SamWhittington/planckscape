@@ -181,7 +181,7 @@ export default function bounce(stage: Stage, store: Store<S>): ViewPicture<S> {
     grab(from) {
       if (s.where === 'ride') {
         const [yaw, pitch] = s.gaze;
-        return (to) =>
+        return (near, to = near) =>
           store.set({ gaze: [yaw + (to.x - from.x) * 0.8, pitch - (to.y - from.y) * 0.8] });
       }
       const size = shared.star.value;

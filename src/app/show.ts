@@ -35,7 +35,7 @@ export class Show {
   private picture: ViewPicture<S> | null = null;
   private stop = () => {};
   private readonly pointers = new Map<number, Point>();
-  private hold: ((to: Point) => void) | undefined;
+  private hold: ReturnType<NonNullable<ViewPicture<S>['grab']>>;
   private spin = { azimuth: 0, elevation: 0, at: 0, frame: 0 };
   private read = 0;
   /** Where the first pointer went down, until it has moved. */
@@ -162,6 +162,7 @@ export class Show {
   }
 
   private release(): void {
+    if (this.hold) this.picture?.drop?.();
     this.hold = undefined;
     delete this.stage.canvas.dataset.held;
   }
@@ -190,7 +191,8 @@ export class Show {
     if (this.touch && Math.hypot(now.x - this.touch.x, now.y - this.touch.y) < STILL) return;
     this.touch = null;
     if (this.hold) {
-      this.hold(this.stage.place(now.x, now.y));
+      const hand = this.stage.place(now.x, now.y);
+      this.hold(this.stage.nearest(hand), hand);
     } else if (this.pointers.size === 2) {
       const other = [...this.pointers].find(([id]) => id !== e.pointerId)![1];
       const span = (p: Point) => Math.max(20, Math.hypot(p.x - other.x, p.y - other.y));

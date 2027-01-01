@@ -300,7 +300,7 @@ export default function necklace(stage: Stage, store: Store<S>): ViewPicture<S> 
       if (s.camera[2] < FAR || touched(at) < 0) return undefined;
       // Outwards the beads come loose.
       const [from, start] = [Math.hypot(at.x, at.y), s.k0];
-      return (to) => {
+      return (near, to = near) => {
         const k0 = start + PULL * (Math.hypot(to.x, to.y) - from);
         store.set({ k0: Number(Math.min(8, Math.max(0, k0)).toFixed(2)) });
       };

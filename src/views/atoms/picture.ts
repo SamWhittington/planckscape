@@ -273,7 +273,7 @@ export default function atoms(stage: Stage, store: Store<S>): ViewPicture<S> {
       // Sideways the hand flies; upwards it turns the eye as ever.
       let turning = false;
       const camera = [...s.camera];
-      return (to) => {
+      return (near, to = near) => {
         const [dx, dy] = [to.x - at.x, to.y - at.y];
         if (!turning && Math.abs(dy) > 0.12 && Math.abs(dy) > 2 * Math.abs(dx)) turning = true;
         if (turning)

@@ -48,6 +48,8 @@ const FINEST = 3;
 /** Samples of a picture at rest; until the first few are there, the picture before stays. */
 const REST = 48;
 const FEW = 4;
+/** What the hand holds stays this far inside of the edge (CSS pixels). */
+const EDGE = 12;
 /** No step of time is longer (s): that the page was hidden is not a part of a film. */
 const LONGEST = 0.5;
 /** The names of renderers that draw without a graphics card. */
@@ -169,6 +171,14 @@ export class Stage {
     const box = this.canvas.getBoundingClientRect();
     const { x, y, unit } = this.middle();
     return { x: (clientX - box.left - x) * unit, y: (box.bottom - clientY - y) * unit };
+  }
+
+  /** The place nearest to this one that can be seen: on the canvas, and not behind the panel. */
+  nearest({ x, y }: { x: number; y: number }): { x: number; y: number } {
+    const { unit, ...middle } = this.middle();
+    const wide = Math.max(0, middle.x - EDGE) * unit;
+    const high = Math.max(0, this.height - middle.y - EDGE) * unit;
+    return { x: Math.min(wide, Math.max(-wide, x)), y: Math.min(high, Math.max(-high, y)) };
   }
 
   /** The mean light in a rectangle of the picture at rest, for measurements (RGBA, linear). */

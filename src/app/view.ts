@@ -181,8 +181,14 @@ export interface ViewPicture<S> extends Picture {
   facts?(): Fact[];
   /** What is to be seen, in words, for those who cannot see it. */
   words?(): string;
-  /** The hand takes hold of something: what follows it, or nothing, and then the view turns. */
-  grab?(at: Point): ((to: Point) => void) | undefined;
+  /**
+   * The hand takes hold of something: what follows it, or nothing, and then the view turns. The hand may go
+   * out of the picture, but what it holds stays there: `to` is the nearest place in it. For what only turns
+   * or slides under the hand there is `hand`, where that really is.
+   */
+  grab?(at: Point): ((to: Point, hand?: Point) => void) | undefined;
+  /** The hand lets go of it. */
+  drop?(): void;
   /** A touch without a movement. */
   tap?(at: Point): void;
   /**

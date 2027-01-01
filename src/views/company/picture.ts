@@ -166,7 +166,8 @@ export default function company(stage: Stage, store: Store<S>): ViewPicture<S> {
       if (s.magnify > 0) {
         const [gx, gy] = s.place;
         const k = u.glass.value.z / (1 - u.glass.value.z);
-        return (to) => store.set({ place: [gx - k * (to.x - from.x), gy - k * (to.y - from.y)] });
+        return (near, to = near) =>
+          store.set({ place: [gx - k * (to.x - from.x), gy - k * (to.y - from.y)] });
       }
       // A hole is taken by its shadow, whose size on the sky is about four masses.
       let i = -1;

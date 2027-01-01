@@ -157,7 +157,7 @@ export default function threads(stage: Stage, store: Store<S>): ViewPicture<S> {
       // Far out the silk turns as a whole when the phase does: so it follows the hand.
       const [cx, cy] = middle().map((c) => c / size());
       let last = Math.atan2(from.y - cy, from.x - cx);
-      return ({ x, y }) => {
+      return (near, { x, y } = near) => {
         const now = Math.atan2(y - cy, x - cx);
         const by = Math.atan2(Math.sin(now - last), Math.cos(now - last));
         last = now;

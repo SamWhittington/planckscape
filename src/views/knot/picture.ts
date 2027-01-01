@@ -182,11 +182,11 @@ export default function knot(stage: Stage, store: Store<S>): ViewPicture<S> {
       // The nearest piece of the particle, through the walls, may be taken hold of: then it is its mass that moves.
       if (meets(d)) {
         const { mass } = s;
-        return (to) =>
+        return (near, to = near) =>
           store.set({ mass: Math.min(0.2499, Math.max(0.1251, mass + 0.03 * (to.y - at.y))) });
       }
       const from = pose.turn.clone();
-      return (to) => {
+      return (near, to = near) => {
         look(from, -WIDE * (to.x - at.x), -WIDE * (to.y - at.y));
         keep();
       };
