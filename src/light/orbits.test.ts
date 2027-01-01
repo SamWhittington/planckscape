@@ -1,10 +1,13 @@
 import { expect, test } from 'vitest';
 import gold from '../../oracles/orbits.json';
+import { eye, trace } from './kerr';
 import {
+  brink,
   circle,
   circling,
   drift,
   echo,
+  fallTime,
   flux,
   lastStable,
   lightCircles,
@@ -120,4 +123,58 @@ test('one who falls drifts in the azimuth of ingoing light at the rate a / ((r^2
       4,
     );
   expect(drift(1e6, a, q2)).toBeCloseTo(0, 5);
+});
+
+test.each([
+  [0.94, 0],
+  [0.5, 0.25],
+  [0.3, 0],
+  [0, 0.6],
+  [0, 0],
+])(
+  'who falls sees the edges of the dark where traced rays have them: spin %f, charge squared %f',
+  (a, q2) => {
+    const root = Math.sqrt(1 - a * a - q2);
+    for (const r of [20, 3.2, 2.2, 1 + root, 1 - 0.6 * root, 1 - 0.95 * root]) {
+      const { west, east, blue } = brink(r, a, q2);
+      const ray = (yaw: number) =>
+        eye(r, Math.PI / 2, a, q2, [-Math.cos(yaw), 0, Math.sin(yaw)], true);
+      const edge = (sky: number, dark: number) => {
+        for (let i = 0; i < 40; i++) {
+          const x = (sky + dark) / 2;
+          if (trace(ray(x), a, q2, 1e9, 1e9, false, true, 8, 20_000)[2][3] === 1) sky = x;
+          else dark = x;
+        }
+        return sky;
+      };
+      const middle = (west + east) / 2;
+      const found = edge(middle - 3, middle);
+      expect(found).toBeCloseTo(west, 4);
+      expect(edge(middle + 3, middle)).toBeCloseTo(east, 4);
+      expect(blue * ray(found)[2][0]).toBeCloseTo(1, 3);
+    }
+  },
+);
+
+test('towards the inner horizon the light at the edge grows bluer as one over the distance', () => {
+  for (const [a, q2] of [
+    [0.94, 0],
+    [0.5, 0.25],
+  ]) {
+    const last = 1 - Math.sqrt(1 - a * a - q2);
+    const blue = (x: number) => x * brink(last + x, a, q2).blue;
+    expect(blue(1e-5) / blue(1e-6)).toBeCloseTo(1, 3);
+  }
+});
+
+test('from the horizon of a hole without spin to its centre it takes 4/3 M', () => {
+  expect(fallTime(2, 0, 1, 0, 0)).toBeCloseTo(4 / 3, 5);
+  // On the axis of a rotating hole, by another rule.
+  const [a, n] = [0.8, 20_000];
+  let sum = 0;
+  for (let i = 0; i < n; i++) {
+    const r = 1 + (4 * (i + 0.5)) / n;
+    sum += (4 / n) * Math.sqrt((r * r + a * a) / (2 * r));
+  }
+  expect(fallTime(5, 1, 0, a, 0)).toBeCloseTo(sum, 4);
 });

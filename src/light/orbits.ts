@@ -170,6 +170,54 @@ export function thinning(r: number, th: number, a: number, q2: number, c: number
   return Math.exp(found[0] - found[1]);
 }
 
+/**
+ * The edges of the dark for one who falls from rest in the plane of the equator: at which angles, east of
+ * straight inwards, the light is seen that circles with the hole (west) and against it (east), and by which
+ * factor the frequency of the first is raised. Towards the inner horizon that grows without bound.
+ */
+export function brink(
+  r: number,
+  spin: number,
+  q2: number,
+): { west: number; east: number; blue: number } {
+  const a = Math.max(spin, 1e-7);
+  const D = delta(r, a, q2);
+  const R2 = r * r + a * a;
+  const A = R2 * R2 - D * a * a;
+  const seen = (c: number) => {
+    const [L, K] = circling(c, a, q2);
+    const P = R2 - a * L;
+    const root = Math.sqrt(R2 * (R2 - D) * Math.max(0, P * P - D * K));
+    // Within its circle this light falls too, and both parts nearly cancel unless P < 0.
+    const radial =
+      r > c
+        ? (R2 * P + root) / D
+        : P > 0
+          ? (R2 * (P * P + K * (R2 - D))) / (R2 * P + root)
+          : (R2 * P - root) / D;
+    const blue = (radial + a * (L - a)) / (r * r);
+    const out =
+      (1 / blue - 1 - (a * (2 * r - q2) * L) / (A * blue)) / Math.sqrt(1 - (r * r * D) / A);
+    return { blue, yaw: Math.atan2((-L * r) / (blue * Math.sqrt(A)), -out) };
+  };
+  const [near, far] = lightCircles(a, q2).map(seen);
+  return { west: near.yaw, east: far.yaw, blue: near.blue };
+}
+
+/** The time that passes on the clock of one who falls from rest far away, at the polar angle th, between two radii. */
+export function fallTime(from: number, to: number, th: number, a: number, q2: number): number {
+  const n = 400;
+  const [lo, hi] = [Math.sqrt(to), Math.sqrt(from)];
+  let sum = 0;
+  // In the square root of r, in which it is smooth down to the centre.
+  for (let i = 0; i < n; i++) {
+    const x = lo + ((i + 0.5) * (hi - lo)) / n;
+    const r = x * x;
+    sum += (2 * x * (r * r + (a * Math.cos(th)) ** 2)) / Math.sqrt((2 * r - q2) * (r * r + a * a));
+  }
+  return (sum * (hi - lo)) / n;
+}
+
 /** By how much the azimuth of ingoing light has changed for one who falls from far away to r. */
 export function drift(r: number, a: number, q2: number): number {
   let sum = 0;
