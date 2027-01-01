@@ -1,5 +1,9 @@
 import { expect, test, type Locator } from '@playwright/test';
+import { HAS_CARD } from './browsers.ts';
 import { complaints, difference, open, picture, rest, VIEWS } from './helpers.ts';
+
+/** Why some tests run in one browser only: pictures are compared, whose resolution follows the machine without a card. */
+const LONG = 'the long form, in one browser and with a graphics card';
 
 /** What every view must do, found on the page as a visitor finds it. */
 for (const view of VIEWS)
@@ -32,10 +36,7 @@ for (const view of VIEWS)
     test('each control changes the picture and brings it back', async ({ page, browserName }, {
       project,
     }) => {
-      test.skip(
-        browserName !== 'chromium' || project.name === 'phone',
-        'the long form, in one browser',
-      );
+      test.skip(browserName !== 'chromium' || project.name === 'phone' || !HAS_CARD, LONG);
       const wrong = complaints(page);
       await open(page, view);
       const scenes = page.getByRole('group', { name: 'Scenes' }).getByRole('button');
@@ -76,10 +77,7 @@ for (const view of VIEWS)
     });
 
     test('an address brings back every scene', async ({ page, browserName }, { project }) => {
-      test.skip(
-        browserName !== 'chromium' || project.name === 'phone',
-        'the long form, in one browser',
-      );
+      test.skip(browserName !== 'chromium' || project.name === 'phone' || !HAS_CARD, LONG);
       const wrong = complaints(page);
       await open(page, view);
       const scenes = page.getByRole('group', { name: 'Scenes' }).getByRole('button');

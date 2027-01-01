@@ -36,16 +36,17 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install chromium webkit
+      - run: npx playwright install chromium firefox webkit
       - run: npm run test:gpu
 
+  # The browsers too; only the phone is tested without a card, which every machine can do.
   browsers:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.project == 'phone' && 'ubuntu-latest' || 'macos-latest' }}
     strategy:
       fail-fast: false
       matrix:
         project: [chromium, firefox, webkit, phone]
-        # Without a graphics card one machine would need hours for all views.
+        # One machine would need an hour or more for all views.
         shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7

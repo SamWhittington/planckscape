@@ -2,11 +2,11 @@ import { mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+/** Whether the tests have a graphics card: on a Mac they do, here and at GitHub. */
+export const HAS_CARD = process.platform === 'darwin';
+
 /** What makes Chromium draw on the real graphics card without a window. */
-export const CARD =
-  process.platform === 'darwin'
-    ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']
-    : [];
+export const CARD = HAS_CARD ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : [];
 
 /** A home of its own for Firefox, which on a Mac may not find its profile otherwise. */
 export function firefoxHome(): Record<string, string> {

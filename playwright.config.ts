@@ -1,15 +1,15 @@
 import { defineConfig, devices } from '@playwright/test';
-import { CARD, firefoxHome } from './e2e/browsers.ts';
+import { CARD, firefoxHome, HAS_CARD } from './e2e/browsers.ts';
 
 /** Another port lets several checkouts run their tests at once. */
 const PORT = Number(process.env.PORT ?? 4411);
 const CI = Boolean(process.env.CI);
-/** Without a graphics card, as on CI's Linux machines, Chromium draws by software. */
+/** Without a graphics card Chromium draws by software. */
 const SOFT = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 const SLOW = { timeout: 240_000, expect: { timeout: 90_000 } };
 const chromium = {
   channel: 'chromium',
-  launchOptions: { args: process.platform === 'darwin' ? CARD : SOFT },
+  launchOptions: { args: HAS_CARD ? CARD : SOFT },
 };
 
 export default defineConfig({
