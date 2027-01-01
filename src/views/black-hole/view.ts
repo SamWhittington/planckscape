@@ -26,7 +26,7 @@ export const controls = {
     1,
     0.45,
     'How deep',
-    'From 30 masses away to the inner horizon, or without spin and charge to just before the centre',
+    'From 30 masses away to the inner horizon, or with little spin and charge to just before the centre',
     {
       step: 0.001,
       when: (s: { observer: string }) => s.observer === 'falls',
@@ -72,7 +72,7 @@ export default view({
 Outside the horizon this geometry has passed every test, from the orbits of stars to gravitational waves and the images of the Event Horizon Telescope. The inside is theory.
   `,
   cheats: md`
-The hole has stood alone for ever; a real one is a collapsed star. The colours are those of a disc of 5600 K, and its threads are drawn, not simulated. A real disc hides most of the ring. The fall ends at the inner horizon, which nature would not leave intact, or, without spin and charge, just before the centre.
+The hole has stood alone for ever; a real one is a collapsed star. The colours are those of a disc of 5600 K, and its threads are drawn, not simulated. A real disc hides most of the ring. Within the horizon the film runs ever slower. It ends at the inner horizon, which nature would not leave intact, or, with little spin and charge, just before the centre, where we close the eye.
   `,
   about: md`
     Every point of this picture is one ray of light, followed back through the exact spacetime of a rotating, charged black hole to the {gold|gas}, to a star, or into the dark.
@@ -81,7 +81,7 @@ The hole has stood alone for ever; a real one is a collapsed star. The colours a
 
     At its edge sits a thin {gold|ring}. It is made of light that went round the hole half a turn or more. Within it lies a thinner ring of light that made one more half turn, and so on without end; each is a complete, squeezed picture of the whole sky. _Unfold the ring_ stretches them apart. Theory says by which factor each is thinner than the last, $\gold{e^{\gamma}}$, and the picture measures it. The proposed space telescope BHEX wants to do the same with a real hole [2406.12917].
 
-    _Fall in_, and nothing special happens at the horizon. You see the sky all the way: it does not shrink to a point behind you, as is often said.
+    _Fall in_, and nothing special happens at the horizon. You see the sky all the way: it does not shrink to a point behind you, as is often said. If the hole rotates, the dark stays a disc with the whole world around it. At one edge you meet the light that went round with the hole, bluer and bluer, until beside it all else is dark. In nature such streams would end your fall [0811.1926].
   `,
   controls,
   actions: { dive: ['Fall in', 'Let go, from rest far away, and drag to look around'] },
@@ -127,10 +127,10 @@ The hole has stood alone for ever; a real one is a collapsed star. The colours a
       gas: 'dense',
       unfold: 0,
       orders: false,
-      spin: 0.8,
+      spin: 0.94,
       charge: 0,
-      depth: 0.66,
-      gaze: [-0.32, 0.03],
+      depth: 0.77,
+      gaze: [0.69, 0],
     },
   },
   repair: (s) => ({
@@ -166,6 +166,15 @@ Each ring of light is thinner than the one before, far enough in, by a factor th
       'theorem',
       md`
 [1907.04329], [1910.12873]
+      `,
+    ),
+    claim(
+      md`
+Towards the inner horizon of a rotating hole, light that goes round with it fast enough is seen ever bluer, without bound; all other light is not
+      `,
+      'theorem',
+      md`
+From the equations of Carter 1968, [doi:10.1103/PhysRev.174.1559](https://doi.org/10.1103/PhysRev.174.1559)
       `,
     ),
     claim(

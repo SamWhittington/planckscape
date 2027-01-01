@@ -17,6 +17,7 @@ uniform int gas;       /* 0 none, 1 dense, 2 thin */
 uniform float heat;    /* its greatest temperature (K) */
 uniform bool orders;   /* tint light by its half turns round the hole */
 uniform float clock;
+uniform float bright;  /* what the eye makes of the light: near the end of a fall its range is beyond any number kept */
 uniform mat3 heaven;   /* from the axes of the hole to those of the galaxy */
 out vec4 colour;
 
@@ -55,6 +56,8 @@ float threads(float r, float phi, float speed) {
   return sum;
 }
 
+/* Light beyond this is white with a halo, however much more there is. */
+const float MOST = 400.0;
 const vec3 TINT[5] = vec3[5](vec3(1), vec3(1, .62, .08), vec3(.06, .38, 1), vec3(1, .1, .2), vec3(.1, .75, .32));
 vec3 tinted(vec3 c, int order) {
   return orders && order > 0 ? pow(luminance(c), 0.8) * TINT[1 + (order - 1) % 4] * 1.5 : c;
@@ -131,5 +134,5 @@ void main() {
     mat3 to = heaven * mat3(c, s, 0, -s, c, 0, 0, 0, 1);
     light += through * tinted(sky(to * dir, to * dx, to * dy, 1.0 / keep.x), l.m3);
   }
-  colour = vec4(light, 1);
+  colour = vec4(min(light * bright, MOST), 1);
 }

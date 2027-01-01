@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { onStage } from '../../app/onstage';
 import type { StateOf } from '../../app/view';
 import { shadow } from '../../light/orbits';
-import blackHole from './picture';
+import blackHole, { radiusOf } from './picture';
 import { controls } from './view';
 
 const [WIDTH, HEIGHT] = [500, 300];
@@ -51,4 +51,56 @@ test('unfolded by nothing, the ring is the ordinary picture', async () => {
   const error = a.reduce((s, x, i) => s + Math.abs(x - b[i]), 0) / a.length;
   expect(size).toBeGreaterThan(0.01);
   expect(error / size).toBeLessThan(0.02);
+});
+
+test.each([
+  [0.94, 0],
+  [0, 0],
+])('a fall goes on through the horizon to its end: spin %f, charge %f', async (spin, charge) => {
+  const { stage, store, picture, draw } = await onStage(blackHole, controls, { spin, charge });
+  const brightest = () => {
+    const { width, height } = draw(1);
+    return stage.read(0, 0, width, height).reduce((a, b) => Math.max(a, b), 0);
+  };
+  const outer = 1 + Math.sqrt(1 - spin ** 2 - charge ** 2);
+  picture.act!.dive();
+  let [within, before] = [0, Infinity];
+  for (let t = 0; picture.urged; t += 1 / 30) {
+    expect(t).toBeLessThan(25);
+    picture.step!(1 / 30);
+    const r = radiusOf(store.get());
+    expect(r).toBeLessThan(before);
+    before = r;
+    if (r < outer) within += 1 / 30;
+    // The eye closes with the last of the way, and not before.
+    if (Math.round(30 * t) % 30 === 0 && picture.urged) expect(brightest()).toBeGreaterThan(0.5);
+  }
+  expect(within).toBeGreaterThan(5);
+  expect(store.get().depth).toBe(1);
+  expect(picture.look!.exposure).toBe(0);
+  await expect.poll(() => picture.figure!()?.title).toMatch(/end of your fall/);
+});
+
+test('deep inside a hole without spin the ring of light has no gaps', async () => {
+  // To the west, along the edge of the dark; the disc would hide a part of it.
+  const { light } = await draw(
+    { spin: 0, gas: 'none', observer: 'falls', depth: 0.88, gaze: [-1.35, 0] },
+    4,
+  );
+  const rows = Array.from({ length: 30 }, (_, i) => Math.max(...light(0, 20 * i, 2 * WIDTH)));
+  expect(Math.min(...rows)).toBeGreaterThan(0.005);
+});
+
+test('who takes hold of the picture looks where they want, and goes on falling', async () => {
+  const { store, picture } = await onStage(blackHole, controls);
+  picture.act!.dive();
+  for (let i = 0; i < 60; i++) picture.step!(1 / 30);
+  picture.grab!({ x: 0, y: 0 })!({ x: 1, y: 0.2 });
+  const { gaze, depth } = store.get();
+  picture.step!(1 / 30);
+  expect(store.get().gaze).toEqual(gaze);
+  expect(store.get().depth).toBeGreaterThan(depth);
+  // Whoever sets the depth by hand ends the fall.
+  store.set({ depth: 0.5 });
+  expect(picture.urged).toBe(false);
 });

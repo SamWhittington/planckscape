@@ -1,9 +1,9 @@
 /** The small drawings beside the black hole. */
 import type { Figure, Point } from '../../app/view';
 import { eye, horizon } from '../../light/kerr';
-import { lastStable } from '../../light/orbits';
+import { fallTime, lastStable } from '../../light/orbits';
 import { path } from '../../light/path';
-import { OUTER, WIDE, type S } from './picture';
+import { floor, inner, OUTER, WIDE, type S } from './picture';
 
 /** The way of the light that is seen at a place of the picture, from the side. */
 export function way(at: Point, s: S): Figure {
@@ -56,6 +56,48 @@ export function way(at: Point, s: S): Figure {
       { points: circle(OUTER), colour: '#8a6a3a', faint: true },
       { points: round, colour: '#5b6577', fill: '#000', closed: true },
       ...pieces.map((p) => ({ ...p, colour: '#e9c46a' })),
+    ],
+  };
+}
+
+/** The dark at the end of a fall, explained: the radius against the clock of the one who fell. */
+export function ending(s: S): Figure {
+  const [a, q2, th] = [s.spin, s.charge ** 2, Math.PI / 2 - s.camera[1]];
+  const [end, top, whole] = [floor(a, q2), 4, 190];
+  const all = fallTime(top, end, th, a, q2);
+  const at = (r: number): [number, number] => [
+    14 + whole * (1 - fallTime(r, end, th, a, q2) / all),
+    12 + (138 * r) / top,
+  ];
+  const level = (r: number, colour: string) => ({
+    points: [
+      [14, at(r)[1]],
+      [212, at(r)[1]],
+    ] as const,
+    colour,
+    faint: true,
+  });
+  const [outer, last] = [1 / horizon(a, q2), inner(a, q2)];
+  const arrives = end < last + 0.01 * (outer - last);
+  return {
+    title: arrives
+      ? 'The end of your fall, at the inner horizon. What a real one is like, nobody knows'
+      : 'The end of your fall, just before the centre, where the theory ends too',
+    box: [226, 168],
+    lines: [
+      level(outer, '#9fb4d8'),
+      ...(arrives ? [level(last, '#e9c46a')] : []),
+      {
+        points: Array.from({ length: 41 }, (_, i) => at(end + (top - end) * (1 - i / 40) ** 2)),
+        colour: '#e9c46a',
+      },
+    ],
+    words: [
+      { at: [16, at(outer)[1] + 5], text: 'horizon', colour: '#9fb4d8' },
+      { at: [150, 2], text: 'your clock →', colour: '#8a94a6' },
+      ...(arrives
+        ? [{ at: [16, at(last)[1] + 5] as const, text: 'inner horizon', colour: '#e9c46a' }]
+        : []),
     ],
   };
 }

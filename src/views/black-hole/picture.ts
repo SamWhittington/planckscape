@@ -6,7 +6,17 @@ import { Pass } from '../../gpu/pass';
 import type { Stage } from '../../gpu/stage';
 import { floats } from '../../gpu/textures';
 import { eye, horizon } from '../../light/kerr';
-import { circle, drift, echo, flux, lastStable, shadow, thinning } from '../../light/orbits';
+import {
+  brink,
+  circle,
+  drift,
+  echo,
+  fallTime,
+  flux,
+  lastStable,
+  shadow,
+  thinning,
+} from '../../light/orbits';
 import { heaven, skyUniforms } from '../../look/sky';
 import shader from './picture.glsl';
 import type { controls } from './view';
@@ -20,13 +30,25 @@ export const OUTER = 17;
 export const WIDE = 0.38;
 /** The fall begins this far away. */
 const START = 30;
+/** Who falls nears the inner horizon by this share of what is left in a second: in truth it is over in an instant. */
+const SLOW = 0.6;
+/** So far beside the edge of the dark looks who falls, and no further than its middle. */
+const BESIDE = 0.75;
 
-/** How deep the fall can be followed: to the inner horizon, or close to the singularity. */
-const floor = (a: number, q2: number) =>
-  Math.max(1.004 * (1 - Math.sqrt(Math.max(0, 1 - a * a - q2))), 0.12);
+export const inner = (a: number, q2: number) => 1 - Math.sqrt(Math.max(0, 1 - a * a - q2));
+/** Where the fall ends: hardly above the inner horizon, or close to the centre. */
+export const floor = (a: number, q2: number) => {
+  const r = inner(a, q2);
+  return Math.max(r + 0.008 * (1 - r), 0.04);
+};
 export const radiusOf = (s: S): number => {
   const least = floor(s.spin, s.charge ** 2);
   return s.observer === 'falls' ? least + (START - least) * (1 - s.depth) ** 3 : s.camera[2];
+};
+/** The direction in which who falls sees most: the dark, and the light that burns at its edge. */
+const ahead = (r: number, a: number, q2: number): [number, number] => {
+  const { west, east } = brink(r, a, q2);
+  return [west + Math.min(BESIDE, (east - west) / 2), 0];
 };
 
 export default function blackHole(stage: Stage, store: Store<S>): ViewPicture<S> {
@@ -46,6 +68,7 @@ export default function blackHole(stage: Stage, store: Store<S>): ViewPicture<S>
     heat: { value: 5600 },
     orders: { value: false },
     clock: { value: 0 },
+    bright: { value: 1 },
     // Where the hole stands in the sky is our choice: towards the galaxy's centre and its north pole.
     heaven: { value: heaven([-1, -0.42, 0.13], [-0.1, 0.75, 0.7]) },
   });
@@ -55,7 +78,8 @@ export default function blackHole(stage: Stage, store: Store<S>): ViewPicture<S>
     old.value = floats(rows);
   };
   let s = store.get();
-  let diving = false;
+  /** Whether the fall goes on by itself, whether it also turns the eye, and whether it is just taking a step. */
+  let [diving, led, stepping] = [false, false, false];
   let edge: ReturnType<typeof shadow>;
   let theory = { growth: 0, thinner: 0 };
   let exposure = 1;
@@ -64,25 +88,43 @@ export default function blackHole(stage: Stage, store: Store<S>): ViewPicture<S>
   let drawings: typeof import('./drawings') | undefined;
   let coming: Promise<void> | undefined;
 
+  /**
+   * The fall makes light ahead brighter and light behind darker, and the eye adapts to where it looks: to light
+   * sent with E times the frequency seen, or in the dark to that at its edge. In the end it closes.
+   */
+  const adapt = (r: number, E: number) => {
+    const [a, q2] = [s.spin, s.charge ** 2];
+    const { blue } = brink(r, a, q2);
+    // All that hot gas radiates grows with the fourth power of the shift; what one sees of the stars, hardly more
+    // than with the first. Neither goes dark at once where the light at the edge outshines it.
+    const least = (most: number, where: number) => most / (1 + (blue / where) ** 2);
+    const stars = Math.max(E, 1 / blue, least(0.03, 400));
+    const gas = Math.min(40, Math.max(E ** 3, blue ** -3, least(0.02, 60)));
+    u.bright.value = s.orders ? 1 : s.gas === 'none' ? stars : gas;
+    const end = floor(a, q2);
+    const open = Math.min(1, (r - end) / (1.5 * (end - inner(a, q2))));
+    exposure = open * open * (3 - 2 * open);
+  };
+  const fallen = () => s.observer === 'falls' && s.depth === 1;
   const place = () => {
     const [q2, r] = [s.charge ** 2, radiusOf(s)];
     const th = Math.PI / 2 - s.camera[1];
     const falls = s.observer === 'falls';
-    u.eyeAt.value.set(r, th, s.camera[0] + (falls ? drift(r, s.spin, q2) : 0), falls ? 0.85 : WIDE);
+    // The deeper, the more of the sky is in view.
+    const wide = falls ? 0.85 + 0.7 / (1 + (r * horizon(s.spin, q2)) ** 2) : WIDE;
+    u.eyeAt.value.set(r, th, s.camera[0] + (falls ? drift(r, s.spin, q2) : 0), wide);
     const [yaw, pitch] = falls ? s.gaze : [0, 0];
-    const ahead = new Vector3(
+    const gaze = new Vector3(
       -Math.cos(yaw) * Math.cos(pitch),
       -Math.sin(pitch),
       Math.sin(yaw) * Math.cos(pitch),
     );
     const right = new Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-    const up = new Vector3().crossVectors(right, ahead);
-    u.gaze.value.set(ahead.x, right.x, up.x, ahead.y, right.y, up.y, ahead.z, right.z, up.z);
+    const up = new Vector3().crossVectors(right, gaze);
+    u.gaze.value.set(gaze.x, right.x, up.x, gaze.y, right.y, up.y, gaze.z, right.z, up.z);
     u.fall.value = falls;
-    // The fall makes light ahead brighter and light behind darker: the eye adapts to where it looks.
-    const [E] = eye(r, th, s.spin, q2, ahead.toArray(), true)[2];
-    exposure = falls ? Math.min(40, Math.max(0.03, Math.abs(E) ** 3)) : 1;
-    if (falls) return;
+    if (falls) return adapt(r, eye(r, th, s.spin, q2, gaze.toArray(), true)[2][0]);
+    u.bright.value = exposure = 1;
     edge = shadow(r, th, s.spin, q2, 128);
     u.middle.value = edge.middle;
     if (s.unfold === 0) return;
@@ -95,8 +137,11 @@ export default function blackHole(stage: Stage, store: Store<S>): ViewPicture<S>
   return {
     get look(): Partial<Look> {
       return s.orders
-        ? { curve: 'paint', exposure: 0.8, halo: 0.03 }
+        ? { curve: 'paint', exposure: 0.8 * exposure, halo: 0.03 }
         : { curve: 'light', exposure, halo: 0.08 };
+    },
+    get urged() {
+      return diving;
     },
     set(state, changed) {
       s = state;
@@ -114,21 +159,23 @@ export default function blackHole(stage: Stage, store: Store<S>): ViewPicture<S>
       u.unfold.value = s.unfold;
       u.orders.value = s.orders;
       u.straight.value = s.straight;
-      if (s.observer !== 'falls') diving = false;
+      if (s.observer !== 'falls' || (changed.has('depth') && !stepping)) diving = false;
       if (s.observer === 'falls' || s.unfold > 0 || s.straight) sight = null;
       place();
     },
     step(dt) {
       u.clock.value += PACE * dt;
       if (diving) {
-        // The clock of the one who falls, for whom the last part would be over in an instant.
+        // By the clock of the one who falls, until that would be too fast to see.
         const [a, q2, r] = [s.spin, s.charge ** 2, radiusOf(s)];
         const speed = Math.sqrt((2 * r - q2) * (r * r + a * a)) / (r * r);
         const least = floor(a, q2);
-        const next = Math.max(least, r - Math.min(speed * dt * PACE, 0.25 * r * dt * 2));
+        const next = Math.max(least, r - dt * Math.min(PACE * speed, SLOW * (r - inner(a, q2))));
+        diving = next > least;
         const depth = 1 - Math.cbrt((next - least) / (START - least));
-        diving = depth < 0.999;
-        store.set({ depth: diving ? depth : 1 });
+        stepping = true;
+        store.set(led ? { depth, gaze: ahead(next, a, q2) } : { depth });
+        stepping = false;
       }
       return s.gas !== 'none' || diving;
     },
@@ -139,7 +186,7 @@ export default function blackHole(stage: Stage, store: Store<S>): ViewPicture<S>
     act: {
       dive() {
         store.set({ observer: 'falls', unfold: 0, depth: 0.3, gaze: [0, 0] });
-        diving = true;
+        diving = led = true;
       },
     },
     tap(at) {
@@ -147,13 +194,14 @@ export default function blackHole(stage: Stage, store: Store<S>): ViewPicture<S>
       sight = again || s.observer === 'falls' || s.unfold > 0 ? null : at;
     },
     figure() {
-      if (!sight) return null;
+      if (!sight && !fallen()) return null;
       coming ??= stage.wait(import('./drawings').then((d) => (drawings = d)));
-      return drawings?.way(sight, s) ?? null;
+      return (sight ? drawings?.way(sight, s) : drawings?.ending(s)) ?? null;
     },
     grab(from) {
       if (s.observer !== 'falls') return undefined;
       const [yaw, pitch] = s.gaze;
+      led = false;
       return (to) =>
         store.set({ gaze: [yaw - (to.x - from.x) * 0.9, pitch - (to.y - from.y) * 0.9] });
     },
@@ -177,7 +225,23 @@ export default function blackHole(stage: Stage, store: Store<S>): ViewPicture<S>
           hint: 'The last stable circle of matter',
         },
       ];
-      if (s.observer === 'falls') return list;
+      if (s.observer === 'falls') {
+        const left = fallTime(r, floor(a, q2), Math.PI / 2 - s.camera[1], a, q2);
+        const { blue } = brink(r, a, q2);
+        list.push(
+          {
+            name: 'Left on your clock',
+            value: M(left),
+            hint: 'To the end of the fall. In the hole of our galaxy one M is 21 seconds',
+          },
+          {
+            name: 'Light at the edge',
+            value: `${Number(blue.toPrecision(3)).toLocaleString('en-GB')} × its frequency`,
+            hint: 'Of the light that circles with the hole. At the inner horizon it has no limit',
+          },
+        );
+        return list;
+      }
       const wide = edge.rims[0][1] + edge.rims.at(-1)![1];
       const angle = Math.atan(edge.middle + wide / 2) - Math.atan(edge.middle - wide / 2);
       list.push({
@@ -194,6 +258,7 @@ export default function blackHole(stage: Stage, store: Store<S>): ViewPicture<S>
       return list;
     },
     words() {
+      if (fallen()) return 'The end of a fall into a black hole: all is dark.';
       const what = s.gas === 'none' ? 'A bare black hole' : 'A black hole with a glowing disc';
       return `${what} of spin ${s.spin}, seen from a distance of ${radiusOf(s).toFixed(1)} masses, before the Milky Way.`;
     },
