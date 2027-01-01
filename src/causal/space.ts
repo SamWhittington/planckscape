@@ -105,7 +105,8 @@ export abstract class Space<T extends Traveller = Traveller> {
   abstract load(list: readonly number[]): T;
 
   /** The engine of somebody who stays where they are: it also stops what is left of a movement up or down. */
-  hover = (m: T): Vec3 => {
+  hover: Engine = (someone) => {
+    const m = someone as T;
     const { E } = upright(m, this.around(m));
     const need = this.weight(m);
     if (!Number.isFinite(need)) return [0, 0, 0];

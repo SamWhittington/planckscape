@@ -175,6 +175,23 @@ export interface Figure {
   words?: { at: readonly [number, number]; text: string; colour?: string }[];
 }
 
+/** What is said of one of several things that a view shows: in front of what it says of all of them. */
+export interface Chapter {
+  name: string;
+  /** Who found it, and when. */
+  by: string;
+  line: string;
+  mathematics: keyof typeof MATHEMATICS;
+  error?: string;
+  physics: keyof typeof PHYSICS;
+  standing: string;
+  cheats: string;
+  about: string;
+  claims: Claim[];
+}
+/** A small drawing of a scene, as the paths of an SVG of 84 by 62, and the class of each in app.css. */
+export type Mini = readonly (readonly [kind: string, path: string])[];
+
 export interface ViewPicture<S> extends Picture {
   /** Take over the state; the names of what has changed. */
   set(state: S, changed: ReadonlySet<keyof S>): void;
@@ -213,10 +230,16 @@ export interface View<C extends Controls = Controls> {
   /** What is to be seen and why it matters. */
   about: string;
   controls: C;
-  /** Buttons: the names of what the picture can do, with label and hint. */
-  actions?: Record<string, [label: string, hint: string]>;
+  /** Buttons: the names of what the picture can do, with label and hint, and when it can. */
+  actions?: Record<string, [label: string, hint: string, when?: (state: StateOf<C>) => boolean]>;
   /** States worth seeing, by name. */
   scenes: Record<string, Partial<StateOf<C>>>;
+  /** Their small drawings, where a name alone says too little. */
+  minis?: Record<string, Mini>;
+  /** Controls that may move while a scene still counts as the same; without it the camera. */
+  loose?: readonly (keyof C)[];
+  /** What is told of the thing that is shown now, if they are several. */
+  chapter?: (state: StateOf<C>) => Chapter;
   /** Makes a state consistent: what cannot be together is changed. */
   repair?: (state: StateOf<C>) => StateOf<C>;
   /** What the picture is compared with while the key C is held, and in words. */

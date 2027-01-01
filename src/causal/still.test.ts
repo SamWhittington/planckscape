@@ -199,13 +199,15 @@ describe.each(Object.entries(spaces))('the diagram of %s', (key, S) => {
       between(Math.max(-1, bottom), Math.min(4, top)),
     )
     .map((at) => S.put(at as unknown as Vec2))
-    // Hardly beside a horizon the labels have no digits left.
-    .filter(
-      (m): m is Walker => m !== null && S.sphere(m.r) > least * 0.2 && Math.abs(S.f(m.r)) > 1e-7,
-    );
+    .filter((m) => m !== null && S.sphere(m.r) > least * 0.2)
+    // Whoever stands closer to a horizon than this is put a little further from it.
+    .filter((m): m is Walker => {
+      const near = Math.min(1, ...S.horizons.map((h) => Math.abs(m!.r - h)));
+      return near > 3e-6 * S.plan.size;
+    });
 
-  test('a place leads to an event, and back', () => {
-    fc.assert(
+  test('a place leads to an event, and back', async () => {
+    await fc.assert(
       fc.property(anywhere, (m) => {
         const again = S.load(S.save(m));
         for (const x of [S.at(again), S.at(S.put(S.at(m)) ?? m)])
@@ -215,8 +217,8 @@ describe.each(Object.entries(spaces))('the diagram of %s', (key, S) => {
     );
   });
 
-  test('no traveller outruns light, whatever the engine does', () => {
-    fc.assert(
+  test('no traveller outruns light, whatever the engine does', async () => {
+    await fc.assert(
       fc.property(anywhere, fc.tuple(...[0, 1, 2].map(() => fc.double({ min: -0.3, max: 0.3, noNaN: true }))), fc.boolean(), (m, push, hover) => {
         for (let i = 0, was = S.at(m); i < 25 && !m.end; i++) {
           S.go(m, 0.1, hover ? S.hover : () => push as [number, number, number]);
@@ -232,8 +234,8 @@ describe.each(Object.entries(spaces))('the diagram of %s', (key, S) => {
     ); // prettier-ignore
   });
 
-  test('light runs at 45 degrees, and never faster', () => {
-    fc.assert(
+  test('light runs at 45 degrees, and never faster', async () => {
+    await fc.assert(
       fc.property(anywhere, fc.double({ min: 0, max: 1, noNaN: true }), (m, share) => {
         for (const psi of [0, Math.PI, Math.PI * (0.02 + 0.96 * share)]) {
           let was: Vec2 | undefined;

@@ -30,13 +30,13 @@ const pour = (rate: number, bare: boolean): Story => ({
 });
 const wave = new Wave([{ strength: 0.16371, at: 5, wide: 2.2 }, { strength: 0.08, at: 12.5, wide: 1.6 }]); // prettier-ignore
 const spaces: [string, Space, number[][]][] = [
-  ['a star', new Star() as Space, [[0, 0, 15, -9], [0, 0, 6, 1], [0, 0, 1.5, 3]]],
-  ['a hole that evaporates', new Falling(dying(0.008)) as Space, [[0, 0, 9, -8], [0, 0, 1, 20], [0, 0, 5, 50]]],
-  ['a smooth core', new Falling(dying(0.009, 0.5)) as Space, [[0, 0, 8, -8], [0, 0, 1, 12], [0, 0, 0.5, 30]]],
-  ['a bare singularity', new Falling(pour(0.051, true)) as Space, [[0, 0, 11, -6], [0, 0, 4, 18]]],
-  ['a hidden one', new Falling(pour(0.1, false)) as Space, [[0, 0, 11, -6], [0, 0, 1, 15]]],
-  ['a wave', wave as Space, [[0, 0, 0.4, 8.4], [0, 0, 6, 14], [0, 0, 9, 13]]],
-  ['our universe', new Cosmos() as Space, [[0, 0, 1, 20], [0, 0, 30, 40]]],
+  ['a star', new Star(), [[0, 0, 15, -9], [0, 0, 6, 1], [0, 0, 1.5, 3]]],
+  ['a hole that evaporates', new Falling(dying(0.008))   , [[0, 0, 9, -8], [0, 0, 1, 20], [0, 0, 5, 50]]],
+  ['a smooth core', new Falling(dying(0.009, 0.5))   , [[0, 0, 8, -8], [0, 0, 1, 12], [0, 0, 0.5, 30]]],
+  ['a bare singularity', new Falling(pour(0.051, true))   , [[0, 0, 11, -6], [0, 0, 4, 18]]],
+  ['a hidden one', new Falling(pour(0.1, false))   , [[0, 0, 11, -6], [0, 0, 1, 15]]],
+  ['a wave', wave   , [[0, 0, 0.4, 8.4], [0, 0, 6, 14], [0, 0, 9, 13]]],
+  ['our universe', new Cosmos()   , [[0, 0, 1, 20], [0, 0, 30, 40]]],
 ]; // prettier-ignore
 const at = (place: number[], speed = 0): number[] => [...place, speed, 0, 1, 0, 0, 0, 0, 0];
 

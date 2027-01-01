@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MATHEMATICS, PHYSICS, type Oracle, type View } from './view';
+import { MATHEMATICS, PHYSICS, type Chapter, type Oracle, type View } from './view';
 
 type Result = { value: number; good: boolean } | 'runs' | undefined;
 
@@ -12,7 +12,8 @@ const shown = (x: number, o: Oracle) => {
 };
 
 /** Why believe this? The labels, the claims with their sources, and the tests, run here and now. */
-export default function Trust({ view }: { view: View }) {
+export default function Trust({ view, chapter }: { view: View; chapter?: Chapter }) {
+  const told = chapter ?? view;
   const [results, setResults] = useState<Result[]>([]);
   const run = async () => {
     const found: Result[] = view.oracles.map(() => 'runs');
@@ -31,20 +32,20 @@ export default function Trust({ view }: { view: View }) {
   const good = done.filter((r) => r.good).length;
   return (
     <div className="page">
-      <h2>How sure is this?</h2>
+      <h2>How sure is this{chapter && `: ${chapter.name}`}?</h2>
       <dl className="labels">
         <dt>
-          Mathematics: <strong>{view.mathematics}</strong>
+          Mathematics: <strong>{told.mathematics}</strong>
         </dt>
         <dd>
-          {MATHEMATICS[view.mathematics]}
-          {view.error && `: ${view.error}`}
+          {MATHEMATICS[told.mathematics]}
+          {told.error && `: ${told.error}`}
         </dd>
         <dt>
-          Physics: <strong>{view.physics}</strong>
+          Physics: <strong>{told.physics}</strong>
         </dt>
         <dd>
-          {PHYSICS[view.physics]}. <span dangerouslySetInnerHTML={{ __html: view.standing }} />
+          {PHYSICS[told.physics]}. <span dangerouslySetInnerHTML={{ __html: told.standing }} />
         </dd>
       </dl>
       <h2>Tests, on your machine</h2>
@@ -77,7 +78,7 @@ export default function Trust({ view }: { view: View }) {
       )}
       <h2>What we claim, and where it is shown</h2>
       <ul className="claims">
-        {view.claims.map((c) => (
+        {[...(chapter?.claims ?? []), ...view.claims].map((c) => (
           <li key={c.text}>
             <span dangerouslySetInnerHTML={{ __html: c.text }} /> <em>{c.status}</em>{' '}
             <small dangerouslySetInnerHTML={{ __html: c.source }} />

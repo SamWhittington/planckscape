@@ -16,7 +16,7 @@ export const prose = (): Plugin => ({
     // Every browser that draws our pictures reads woff2: the other two formats of the fonts go.
     if (/katex\.min\.css$/.test(id))
       return { code: code.replace(/,url\([^)]+\.(?:woff|ttf)\) format\([^)]+\)/g, ''), map: null };
-    if (!/\/view\.ts$/.test(id) || !code.includes('md`')) return;
+    if (!/\/(view|chapters)\.ts$/.test(id) || !code.includes('md`')) return;
     return {
       code: code.replace(/\bmd`((?:[^`\\]|\\[^])*)`/g, (_, text: string) =>
         JSON.stringify(render(text)),

@@ -231,6 +231,74 @@ a {
   color: var(--text);
 }
 
+/* Scenes as small drawings: two rows, which are moved sideways where they do not fit. */
+.minis {
+  display: grid;
+  grid: repeat(2, auto) / auto-flow 78px;
+  gap: 4px;
+  margin-inline: -20px;
+  padding: 2px 20px 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+  scroll-padding: 0 20px;
+}
+.minis button {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 6px 3px 7px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  line-height: 1.25;
+}
+.minis button[aria-pressed='true'] {
+  border-color: var(--gold);
+}
+.minis svg {
+  width: 100%;
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+.minis .horizon,
+.minis .edge {
+  stroke: var(--gold);
+}
+.minis .edge,
+.minis .centre {
+  stroke-dasharray: 3 3;
+}
+.minis .infinity,
+.minis .wall,
+.minis .ages {
+  stroke: var(--blue);
+}
+.minis .singularity {
+  stroke: var(--red);
+}
+.minis .star {
+  stroke: #c98a5a;
+}
+.chapter {
+  display: grid;
+}
+.page .chapter h2 {
+  color: var(--text);
+  font: 460 20px/1.2 var(--serif);
+}
+.chapter p {
+  color: var(--gold);
+  font-size: 12px;
+}
+.chapter .line {
+  margin-top: 6px;
+  color: var(--text);
+  font-size: 16px;
+}
+
 .field {
   display: grid;
   gap: 5px;
@@ -379,6 +447,9 @@ input[type='range']::-moz-range-thumb {
 .cheats p,
 .labels dd {
   color: var(--muted);
+}
+.cheats p + p {
+  margin-top: 4px;
 }
 .prose p + p {
   margin-top: 10px;
