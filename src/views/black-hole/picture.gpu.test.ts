@@ -12,8 +12,9 @@ async function draw(state: Partial<StateOf<typeof controls>>, samples: number) {
     height: HEIGHT,
     samples: 1,
   });
-  // The files of the sky arrive in their time.
-  await new Promise((next) => setTimeout(next, 400));
+  // The files of the sky arrive in their time; until then the picture is not at rest.
+  it.stage.invalidate();
+  await expect.poll(() => 'still' in it.stage.canvas.dataset).toBe(true);
   it.draw(samples);
   return it;
 }
