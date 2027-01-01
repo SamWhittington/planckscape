@@ -95,10 +95,16 @@ The film is infinite, for lengths grow without bound towards the table: we show 
     },
   },
   repair: (s) => {
-    const first = tamed(s.first);
-    const second = s.two ? parted(first, tamed(s.second)) : [...s.second];
-    const short = (x: number) => Math.round(1e4 * x) / 1e4;
-    return { ...s, first: first.map(short), second: second.map(short) };
+    const short = (list: readonly number[]) => list.map((x) => Math.round(1e4 * x) / 1e4);
+    let [first, second] = [short(s.first), short(s.second)];
+    // Rounding may break by a hair what was just mended: until nothing changes any more.
+    for (let i = 0; i < 9; i++) {
+      const before = String([first, second]);
+      first = short(tamed(first));
+      if (s.two) second = short(parted(first, short(tamed(second))));
+      if (String([first, second]) === before) break;
+    }
+    return { ...s, first, second };
   },
   compare: { with: { threads: true }, name: 'With threads' },
   claims: [

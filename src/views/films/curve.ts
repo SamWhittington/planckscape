@@ -94,16 +94,29 @@ export const APART = 0.06;
 const [LEAST, MOST] = [0.12, 1.5];
 /** Neighbouring radii differ at most by this factor, or the outline would have horns. */
 const STEEP = 1.35;
+/** What is mended keeps clear of every limit by this much, and so holds also when its numbers are rounded. */
+const ROOM = 2e-3;
 
 /** Mends a region: no radius too short, too long or too different from its neighbours, beginning with those of one spoke. */
 export function tamed(list: readonly number[], from = 0): number[] {
   const r = list.slice(2, SIZE).map((x) => Math.min(MOST, Math.max(LEAST, x)));
-  for (const way of [1, -1])
-    for (let k = 0; k < SPOKES / 2; k++) {
-      const i = (from + way * k + SPOKES) % SPOKES;
-      const next = (i + way + SPOKES) % SPOKES;
-      r[next] = Math.min(r[i] * STEEP, Math.max(r[i] / STEEP, r[next]));
-    }
+  const steep = r.some((x, i) => {
+    const next = r[(i + 1) % SPOKES];
+    return Math.max(x / next, next / x) > STEEP + 2 * ROOM;
+  });
+  const mend = (count: number, least: number) => {
+    for (const way of [1, -1])
+      for (let k = 0; k < count; k++) {
+        const i = (((from + way * k) % SPOKES) + SPOKES) % SPOKES;
+        const next = (i + way + SPOKES) % SPOKES;
+        r[next] = Math.min(r[i] * STEEP, Math.max(r[i] * least, r[next]));
+      }
+  };
+  if (steep) {
+    mend(SPOKES / 2, 1 / STEEP);
+    // Where the two ways round meet, the longer one gives way; this does not reach back to the spoke itself.
+    mend(2 * SPOKES, 0);
+  }
   return [list[0], list[1], ...r];
 }
 /** The region round which the hand has drawn, if it encloses anything. */
@@ -149,26 +162,26 @@ const WAYS = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].map((n) => (n * Math.PI) 
 export function parted(one: readonly number[], other: readonly number[]): number[] {
   const a = regionOf(one);
   const clear = (list: readonly number[], nested: boolean) =>
-    gap(a, regionOf(list), nested) >= APART;
-  let list = [...other];
+    gap(a, regionOf(list), nested) >= (list === other ? APART : APART + ROOM);
+  let list: readonly number[] = other;
   if (within(one, other)) {
     while (!clear(list, true) && Math.max(...list.slice(2)) > LEAST)
       list = [list[0], list[1], ...list.slice(2).map((x) => Math.max(LEAST, 0.94 * x))];
-    if (clear(list, true)) return list;
+    if (clear(list, true)) return [...list];
   }
   const [x, y] = [list[0] - one[0], list[1] - one[1]];
   const long = Math.hypot(x, y);
   const [c, s] = long > 1e-6 ? [x / long, y / long] : [1, 0];
-  if (clear(list, false)) return list;
+  if (clear(list, false)) return [...list];
   const on = (v: number) => Math.min(TABLE, Math.max(-TABLE, v));
   for (const way of WAYS) {
     const [dx, dy] = [c * Math.cos(way) - s * Math.sin(way), s * Math.cos(way) + c * Math.sin(way)];
-    let now = list;
+    let now: readonly number[] = list;
     // As many steps as the table is long from corner to corner; at its border they go on along it.
     for (let step = 0; step < 240; step++) {
       now = [on(now[0] + 0.03 * dx), on(now[1] + 0.03 * dy), ...now.slice(2)];
-      if (clear(now, false)) return now;
+      if (clear(now, false)) return [...now];
     }
   }
-  return list;
+  return [...list];
 }

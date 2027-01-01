@@ -27,6 +27,8 @@ import {
   ratioOf,
   SNAP,
 } from './exact';
+import { initial } from '../../app/store';
+import view from './view';
 import { bounds, cap, films, FINE, joined, ROUGH } from './film';
 import { along, crowd } from './kernel';
 import { mean } from './relax';
@@ -304,5 +306,36 @@ test('a dome is found over every shape', async () => {
       expect(apart[0].error / apart[0].F).toBeLessThan(0.03);
     }),
     { numRuns: 30 },
+  );
+});
+
+test('a region that was mended has no horns, and is not mended again', async () => {
+  const places = fc.tuple(fc.double({ min: -2.4, max: 2.4, noNaN: true }), fc.double({ min: -2.4, max: 2.4, noNaN: true })); // prettier-ignore
+  const radii = fc.array(fc.double({ min: 0.1, max: 1.6, noNaN: true }), { minLength: 10, maxLength: 10 }); // prettier-ignore
+  const steepest = (list: readonly number[]) =>
+    Math.max(...list.slice(2).map((x, i, r) => Math.max(x / r[(i + 1) % 10], r[(i + 1) % 10] / x)));
+  const settles = (first: readonly number[], second: readonly number[]) => {
+    const once = view.repair!({ ...initial(view.controls), first, second, two: true });
+    for (const list of [once.first, once.second]) expect(steepest(list)).toBeLessThan(1.355);
+    expect(view.repair!(once)).toEqual(once);
+  };
+  await fc.assert(
+    fc.property(places, radii, places, radii, fc.boolean(), (a, r, b, q, near) =>
+      settles([...a, ...r], [...(near ? a : b), ...q]),
+    ),
+    { numRuns: 4000 },
+  );
+  // Outlines whose two ways round met in a horn, and regions that were only just clear of one another.
+  settles(
+    [-1.8292, -2.4, 0.4543, 0.6134, 0.4543, 0.6134, 0.4543, 0.6134, 0.6134, 0.4543, 0.4543, 0.4543],
+    [-1.7446, -2.3065, 0.239, 0.177, 0.239, 0.3172, 0.235, 0.12, 0.12, 0.12, 0.1443, 0.1949],
+  );
+  settles(
+    [0, -2.4, 0.598, 0.649, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],
+    [0, -2.4, 0.221, 0.298, 1.6, 0.1, 1.6, 0.1, 0.1, 0.1, 0.1, 1.6],
+  );
+  settles(
+    [0, 0, 0.87235, 0.1, 0.1, 0.64305, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],
+    [0, 0, 0.41305, 0.1, 0.41305, 0.55845, 0.1, 0.31205, 0.1, 0.30595, 0.1, 0.1],
   );
 });
