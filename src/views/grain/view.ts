@@ -90,11 +90,11 @@ Kapovich and Millson 1996, [doi:10.4310/jdg/1214459218](https://doi.org/10.4310/
     ),
     claim(
       md`
-Moved by the volume, each area vector obeys $\dot{\mathbf A}_i=\tfrac12\,\mathbf c_i\times\mathbf A_i$, where $\mathbf c_i$ leads from the centre of mass to the centre of the face
+Moved by the volume, each area vector obeys $\dot{\vec A}_i=\tfrac12\,\vec c_i\times\vec A_i$, where $\vec c_i$ leads from the centre of mass to the centre of the face
       `,
       'exact',
       md`
-derived here from $dV=\tfrac12\sum_i\mathbf c_i\cdot d\mathbf A_i$ and the bracket of [1211.7311], and checked by another program against differences of the volume
+derived here from $dV=\tfrac12\sum_i\vec c_i\cdot d\vec A_i$ and the bracket of [1211.7311], and checked by another program against differences of the volume
       `,
     ),
     claim(
