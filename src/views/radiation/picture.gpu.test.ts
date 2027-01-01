@@ -9,7 +9,7 @@ const SIZE = { width: 600, height: 400 };
 /** The film comes from a worker, first coarse and then in full. */
 async function seen(state: Parameters<typeof onStage<typeof controls>>[2] = {}) {
   const it = await onStage(picture, controls, state, { ...SIZE, samples: 2 });
-  await expect.poll(() => it.picture.busy, { timeout: 20_000 }).toBe(false);
+  await expect.poll(() => it.picture.busy).toBe(false);
   it.stage.invalidate();
   it.draw(8);
   return it;

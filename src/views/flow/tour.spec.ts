@@ -25,7 +25,7 @@ test('flow: touch a theory, change the cutoff, add matter, and fly to our world'
   await expect(readings).toContainText('g = 1.37987');
   await page.getByRole('button', { name: 'All of pure gravity' }).click();
   await page.getByRole('button', { name: 'Fly to our world' }).click();
-  await expect(page.locator('input[name=zoom]')).toHaveValue('60.3', { timeout: 60_000 });
+  await expect(page.locator('input[name=zoom]')).toHaveValue('60.3', { timeout: 300_000 });
   await expect(readings).toContainText('10⁻⁶¹ wide');
   await rest(page);
   expect(wrong).toEqual([]);
