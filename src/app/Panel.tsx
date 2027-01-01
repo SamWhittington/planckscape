@@ -195,11 +195,13 @@ function Scenes({
   onChoose: (scene: Partial<StateOf<Controls>>) => void;
 }) {
   const list = useRef<HTMLDivElement>(null);
-  // The one that is shown may lie far along a row that does not fit.
+  const shown = Object.entries(scenes).find(([, scene]) => pressed(scene))?.[0];
+  // The one that is shown may lie far along a row that does not fit: it comes to the middle, its neighbours beside it.
   useEffect(() => {
     const [row, one] = [list.current!, list.current!.querySelector('[aria-pressed=true]')];
-    if (one instanceof HTMLElement) row.scrollLeft = one.offsetLeft - row.clientWidth / 2;
-  }, []);
+    if (one instanceof HTMLElement)
+      row.scrollLeft = one.offsetLeft + (one.offsetWidth - row.clientWidth) / 2;
+  }, [shown]);
   return (
     <div ref={list} className={minis ? 'scenes minis' : 'scenes'} role="group" aria-label="Scenes">
       {Object.entries(scenes).map(([name, scene]) => (
