@@ -1,9 +1,50 @@
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { WINGS, type Card, type View } from '../app/view';
+import { fromAddress, readState, toAddress } from '../app/address';
+import { allowed, initial, keeper } from '../app/store';
+import { WINGS, type Card, type Control, type State, type View } from '../app/view';
 import { WALKS } from '../app/walks';
 
 const cards = import.meta.glob<Card>('./*/card.ts', { eager: true, import: 'default' });
 const views = import.meta.glob<View>('./*/view.ts', { eager: true, import: 'default' });
+/** Any value that a control allows, the ends of its range more often than others. */
+const any = (c: Control): fc.Arbitrary<State[string]> => {
+  const between = (low: number, high: number) =>
+    fc.oneof(fc.constantFrom(low, high), fc.double({ min: low, max: high, noNaN: true }));
+  if (c.kind === 'slider') {
+    const steps = Math.round((c.max - c.min) / c.step);
+    return fc
+      .oneof(fc.constantFrom(0, steps), fc.integer({ min: 0, max: steps }))
+      .map((n) => Number(Math.min(c.max, c.min + n * c.step).toFixed(9)));
+  }
+  if (c.kind === 'toggle') return fc.boolean();
+  if (c.kind === 'choice') return fc.constantFrom(...Object.keys(c.options));
+  const limits = (i: number) => c.limits[Math.min(i, c.limits.length - 1)];
+  return fc
+    .integer({ min: c.count[0], max: c.count[1] })
+    .chain((n) =>
+      fc.tuple(
+        ...Array.from({ length: n }, (_, i) =>
+          between(Math.max(-20, limits(i)[0]), Math.min(20, limits(i)[1])),
+        ),
+      ),
+    );
+};
+/** By how much two states differ at most; 1 if they are not of the same kind. */
+const apart = (a: State, b: State) =>
+  Math.max(
+    ...Object.keys(a).map((k) => {
+      const [x, y] = [a[k], b[k]].map((v) => (typeof v === 'object' ? v : [v]));
+      if (x.length !== y.length) return 1;
+      return Math.max(
+        0,
+        ...x.map(
+          (u, i) =>
+          typeof u === 'number' ? Math.abs(u - Number(y[i])) / (1 + Math.abs(u)) : u === y[i] ? 0 : 1, // prettier-ignore
+        ),
+      );
+    }),
+  );
 /** What a reader sees of a text. */
 const plain = (html: string) =>
   html.replace(/<annotation[^]*?<\/annotation>/g, '').replace(/<[^>]+>/g, '');
@@ -62,6 +103,33 @@ describe.each(Object.entries(views))('%s', (path, view) => {
         }
       }
     expect(Object.keys(view.scenes).length).toBeGreaterThan(1);
+  });
+
+  test('whatever its controls allow is put right once, stays allowed, and comes back from its address', async () => {
+    const { controls } = view;
+    const states = fc.record(Object.fromEntries(Object.entries(controls).map(([k, c]) => [k, any(c)]))); // prettier-ignore
+    const pause = () => new Promise((next) => setTimeout(next));
+    const until = performance.now() + 2500;
+    await fc.assert(
+      fc.asyncProperty(states, async (asked) => {
+        if (performance.now() > until) return;
+        const store = keeper(view, initial(controls));
+        store.set(asked as never);
+        const state = store.get() as State;
+        for (const [k, c] of Object.entries(controls)) {
+          const value = allowed(c, state[k]);
+          expect(value, `${k} = ${state[k]}`).toBeDefined();
+          expect(apart({ [k]: state[k] }, { [k]: value! }), `${k} = ${state[k]}`).toBeLessThan(1e-9); // prettier-ignore
+        }
+        const again = (view.repair ?? ((s) => s))(state as never) as State;
+        expect(apart(state, again), 'put right twice').toBeLessThan(5e-4);
+        const { query } = fromAddress(toAddress('x', controls, state));
+        const back = keeper(view, readState(controls, query) as never).get() as State;
+        expect(apart(state, back), 'from its address').toBeLessThan(5e-4);
+        await pause();
+      }),
+      { numRuns: 150 },
+    );
   });
 
   test('its texts say enough, plainly, and with sources', () => {
