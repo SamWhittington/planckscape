@@ -3,6 +3,7 @@ import { afterEach, expect, test } from 'vitest';
 import { initial, Store } from '../../app/store';
 import type { StateOf } from '../../app/view';
 import { Eye } from '../../gpu/eye';
+import { onStage } from '../../app/onstage';
 import { Stage } from '../../gpu/stage';
 import { lens, type Quadric } from '../../polytope/universe';
 import foam from './picture';
@@ -77,6 +78,30 @@ test('the four bubbles end in the picture where they end in theory', async () =>
     }
   }
   expect(edges).toBeGreaterThan(5);
+});
+
+test('a bubble follows the hand, and stays where that rests', async () => {
+  const { store, picture, draw } = await onStage(
+    foam,
+    controls,
+    { ...view.scenes['S² × S¹'] } as never,
+    { repair: view.repair as never, samples: 1 },
+  );
+  await expect.poll(() => (draw(), picture.busy ?? false)).toBe(false);
+  const begin = store.get();
+  let pulled = 0;
+  for (let i = 0; i < 400; i++) {
+    const at = { x: (i % 20) / 10 - 0.95, y: Math.floor(i / 20) / 10 - 0.95 };
+    const hold = picture.grab!(at);
+    if (!hold || pulled++ > 11) continue;
+    const to = { x: -0.6 * at.x + 0.1, y: 0.5 - at.y };
+    hold(to);
+    const there = store.get().seeds;
+    for (let k = 0; k < 4; k++) hold(to);
+    store.get().seeds.forEach((x, k) => expect(x).toBeCloseTo(there[k], 3));
+    store.set(begin);
+  }
+  expect(pulled).toBeGreaterThan(3);
 });
 
 test("Newton's colours: black where a film vanishes, then white, straw, purple, blue", () => {

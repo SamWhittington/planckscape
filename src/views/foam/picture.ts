@@ -213,8 +213,10 @@ export default function foam(stage: Stage, store: Store<S>): ViewPicture<S> {
       if (c < 0) return undefined;
       u.held.value = c;
       const [i, g] = [Math.floor(c / universe.copies), c % universe.copies];
+      // In one plane all the way: one through where the bubble is now would move with it.
+      const from = laid.middles[c];
       return (to) => {
-        const x = universe.find(light(eye.onto(to, laid.middles[c]).toArray()));
+        const x = universe.find(light(eye.onto(to, from).toArray()));
         const home = universe.fly(universe.copy(universe.inverse(g), x), -s.flight);
         write(seeds.map((seed, k) => (k === i ? { ...seed, at: home } : seed)));
       };
