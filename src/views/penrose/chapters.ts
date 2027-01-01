@@ -27,7 +27,7 @@ What the singularity of a white hole would send out is not known: it is shown as
   about: md`
     A place is inside the black hole when both of its rays upwards end on the {red|singularity}. That line lies flat because it is a moment and not a place: once inside you can steer, but you cannot miss it.
 
-    Fall in and turn round. Half of your sky is now that of the other universe. Somebody from there can meet you here, and neither of you can tell anyone outside.
+    Fall in and turn round. A part of your sky is now that of the other universe. Somebody from there can meet you here, and neither of you can tell anyone outside.
   `,
   claims: [
     claim(
@@ -342,7 +342,7 @@ The stars are painted on the walls.
   about: md`
     In holography each {blue|wall} carries a quantum theory. The pair of them, entangled, is this hole. Its two sides touch within, though no signal can cross from one to the other.
 
-    The {red|singularities} and the walls cannot both be straight. That is real: light sent inwards from both walls at the middle moment misses itself at the singularity.
+    The {red|singularities} and the walls cannot both be straight. That is real: light that is sent inwards from both walls at the middle moment meets the singularity before it meets itself.
   `,
   claims: [
     claim(
@@ -543,7 +543,7 @@ Light whose mass grows as $\mu v$ leaves a singularity bare if $\mu$ is at most 
       `,
       'theorem',
       md`
-Joshi 2007, [doi:10.1017/CBO9780511536274](https://doi.org/10.1017/CBO9780511536274), chapter 3
+Papapetrou 1985, in A Random Walk in Relativity and Cosmology; Singh and Vaz [gr-qc/0002018]
       `,
     ),
   ],

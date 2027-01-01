@@ -34,7 +34,7 @@ The threads show in which direction theories change, not how fast. Blue and gold
   about: md`
     Every point of this silk is a theory of gravity at one scale. Upwards gravity is stronger, and to the right the cosmological constant is larger; both are measured in units of the scale itself. The threads run as a theory does when one looks at larger and larger scales. Touch the silk, and a {gold|golden thread} follows one theory both ways, with a pearl for each factor of ten.
 
-    At small scales all threads near the {white|large pearl} spiral out of it. It is a **fixed point**: there gravity looks the same at every smaller scale, and stays finite without strings or loops. This is **asymptotic safety**. A theory that begins there has only two numbers left to measure, as the two exponents say.
+    At small scales all threads near the {white|large pearl} spiral out of it. It is a **fixed point**: there gravity looks the same at every smaller scale, and stays finite without strings or loops. This is **asymptotic safety**. In this approximation a theory that begins there has only two numbers left to measure, as its two exponents say.
 
     The {blue|blue} part is classical physics: $G$ is constant. In the {gold|golden} part it falls like $1/k^2$. Our universe is the {red|red line}. It leaves the fixed point, goes almost exactly to the point without gravity, and turns away before it gets there, since the cosmological constant is not quite nought. _Fly to our world_: one must magnify by sixty powers of ten to see it turn [hep-th/0410119].
 
