@@ -198,7 +198,10 @@ test('a film lasts as long on a slow machine, and begins at its beginning', asyn
   await start(picture('colour = vec4(1.);', film));
   await expect.poll(() => steps.length).toBeGreaterThan(3);
   expect(steps[0]).toBeLessThan(0.05);
-  for (const dt of steps.slice(1, 4)) expect(dt).toBeGreaterThan(0.24);
+  // A browser gives a frame the time at which the screen last changed: one may seem shorter by that, but not all of them.
+  const three = steps.slice(1, 4);
+  for (const dt of three) expect(dt).toBeGreaterThan(0.2);
+  expect(three.reduce((sum, dt) => sum + dt, 0)).toBeGreaterThan(0.75 - 0.04);
 });
 
 test('without a card one sample is enough, but not before all light is there', async () => {
