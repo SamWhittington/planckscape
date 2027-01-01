@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# A newer push takes the place of an older one, whose jobs would only keep machines from it.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -71,6 +76,7 @@ jobs:
     needs: [check, card, browsers]
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pages: write
       id-token: write
     concurrency:
@@ -80,5 +86,9 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # A run that is started again late must not put an older site back.
+      - run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA" || { echo "::error::main has moved on, and its own run publishes it"; exit 1; }
+        env:
+          GH_TOKEN: ${{ github.token }}
       - id: deployment
         uses: actions/deploy-pages@v5
