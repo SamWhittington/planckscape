@@ -37,7 +37,11 @@ test.each(Object.entries(views).map(([path, load]) => [path.split('/')[2], load]
     await expect.poll(() => 'still' in stage.canvas.dataset).toBe(true);
     const [whole, tiles] = [await blocks(stage, SIZE), await blocks(stage, TILE)];
     expect(Math.max(...whole) - Math.min(...whole)).toBeGreaterThan(20);
-    expect(Math.max(...whole.map((x, i) => Math.abs(x - tiles[i])))).toBeLessThan(3);
+    // Where they differ, and by how much, if they do.
+    const seams = [...whole].flatMap((x, i) =>
+      Math.abs(x - tiles[i]) < 3 ? [] : [[i, x, tiles[i]]],
+    );
+    expect(seams).toEqual([]);
   },
 );
 
