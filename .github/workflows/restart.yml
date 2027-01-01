@@ -1,0 +1,30 @@
+name: Restart
+
+# When GitHub has no machine for a job it drops it, and nothing is published. Such jobs are started again here; tests
+# that failed are not. See scripts/restart.mjs.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+  contents: read
+
+concurrency: restart-${{ github.event.workflow_run.id }}
+
+jobs:
+  dropped:
+    # For this event github.sha is the last commit of main.
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.head_sha == github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node scripts/restart.mjs ${{ github.event.workflow_run.id }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
