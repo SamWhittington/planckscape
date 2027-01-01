@@ -57,18 +57,30 @@ export function close(from: Net, places: Float64Array): Solution | null {
     back(from);
   }
   const floor = new Float64Array(n);
-  for (;;) {
+  /** Where the way is known to be right, and how far the next stride shrinks the gaps. */
+  let sure: { net: Net; r: Float64Array<ArrayBuffer>; t: number } | null = null;
+  let shrink = SHRINK;
+  stride: for (;;) {
     // Newton's method, in shorter steps where a full one would sink a corner: each must stay out by half of what it
     // is out now or shall be, whichever is less (as Kitagawa, Mérigot and Thibert do for optimal transport).
     let [most, all] = off(t);
     for (let i = 0; i < n; i++)
       floor[i] = Math.min(angle[i] - pyramids.gap[i], (1 - t) * angle[i]) / 2;
     const good = Math.max(1e-10, 3e-3 * t);
+    const enough = steps + PATIENCE;
     while (most > good) {
       const step = matrix.solve(pyramids, r, rest);
       const kept = copy(net);
       for (let part = 1; ; part /= 2) {
-        if (steps++ > MOST || part < 1e-6) return null;
+        if (steps++ > MOST) return null;
+        if (sure && steps > enough) {
+          // The stride was too long: back, and a shorter one. Short enough, each arrives.
+          back(sure.net);
+          shrink = Math.sqrt(shrink);
+          [r, t] = [sure.r, further(sure.t, shrink)];
+          stand(r);
+          continue stride;
+        }
         // In r², in which moving the apex is a linear change that leaves all triangles as they are.
         const now = r.map((x, i) => Math.sqrt(x * (x + 2 * part * step[i])));
         if (stand(now) && floor.every((x, i) => angle[i] - pyramids.gap[i] >= x)) {
@@ -83,13 +95,19 @@ export function close(from: Net, places: Float64Array): Solution | null {
     }
     // Where all gaps close the apex may be anywhere: one stops while they still say where it is.
     if (t <= LAST) break;
-    t = Math.max(LAST, t * SHRINK, t > 0.9 ? 1 - 10 * (1 - t) : 0);
+    sure = { net: copy(net), r, t };
+    t = further(t, shrink);
   }
   return { net, r, gap: Math.max(...pyramids.gap.map(Math.abs)), steps };
 }
 const LAST = 1e-8;
 const SHRINK = 0.1;
 const MOST = 1500;
+/** A stride that takes more steps than this will hardly arrive. */
+const PATIENCE = 60;
+/** The next share of the gaps: that much smaller, or, where nearly all is open, that much further from 1. */
+const further = (t: number, shrink: number) =>
+  Math.max(LAST, t * shrink, t > 0.9 ? 1 - (1 - t) / shrink : 0);
 
 /** What the pyramids over the triangles are, for given r. */
 class Pyramids {

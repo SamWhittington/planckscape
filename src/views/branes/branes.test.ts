@@ -181,7 +181,16 @@ test('any convex polyhedron comes back from the lengths on its surface', async (
         for (let j = 0; j < i; j++)
           expect(Math.hypot(X[3 * i] - X[3 * j], X[3 * i + 1] - X[3 * j + 1], X[3 * i + 2] - X[3 * j + 2])).toBeCloseTo(Math.hypot(...stretched[i].map((x, k) => x - stretched[j][k])), 4); // prettier-ignore
     }),
-    { numRuns: 40 },
+    {
+      numRuns: 40,
+      // A stride too long leads astray on these.
+      examples: [
+        [17, 18],
+        [53814, 11],
+        [87422, 9],
+        [253447, 11],
+      ],
+    },
   );
 });
 
