@@ -59,6 +59,7 @@ export class Show {
     canvas.addEventListener('pointermove', this.move);
     canvas.addEventListener('pointerup', this.up);
     canvas.addEventListener('pointercancel', this.up);
+    canvas.addEventListener('lostpointercapture', this.up);
     canvas.addEventListener('wheel', this.wheel, { passive: false });
     // Without these Safari magnifies the page with the picture on it, which blurs it.
     canvas.addEventListener('gesturestart', this.pinch as EventListener, { passive: false });
@@ -85,8 +86,13 @@ export class Show {
   close(): void {
     this.stop();
     cancelAnimationFrame(this.spin.frame);
+    // What the hand held goes with its picture.
+    this.release();
+    this.pointers.clear();
+    this.touch = null;
     this.stage.show(null);
     this.picture = null;
+    this.store = null;
     this.view = null;
   }
 
@@ -155,22 +161,31 @@ export class Show {
     this.store.set({ camera } as Partial<S>);
   }
 
+  private release(): void {
+    this.hold = undefined;
+    delete this.stage.canvas.dataset.held;
+  }
+
   private down = (e: PointerEvent): void => {
     const { canvas } = this.stage;
+    // The other buttons, and this one with Ctrl on a Mac, open the menu of the browser.
+    if (e.button !== 0 || e.ctrlKey) return;
     canvas.setPointerCapture(e.pointerId);
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     cancelAnimationFrame(this.spin.frame);
     this.spin = { ...this.spin, azimuth: 0, elevation: 0 };
     this.touch = this.pointers.size === 1 ? { x: e.clientX, y: e.clientY } : null;
+    this.release();
     if (this.pointers.size === 1)
       this.hold = this.picture?.grab?.(this.stage.place(e.clientX, e.clientY));
-    else this.hold = undefined;
     canvas.dataset.held = this.hold ? 'thing' : 'view';
   };
 
   private move = (e: PointerEvent): void => {
     const last = this.pointers.get(e.pointerId);
     if (!last) return;
+    // It was let go where the page did not see it.
+    if (!e.buttons) return this.up(e);
     const now = { x: e.clientX, y: e.clientY };
     if (this.touch && Math.hypot(now.x - this.touch.x, now.y - this.touch.y) < STILL) return;
     this.touch = null;
@@ -196,15 +211,14 @@ export class Show {
   };
 
   private up = (e: PointerEvent): void => {
-    this.pointers.delete(e.pointerId);
-    delete this.stage.canvas.dataset.held;
-    if (this.pointers.size) return;
-    if (this.touch && this.picture?.tap) {
+    if (!this.pointers.delete(e.pointerId) || this.pointers.size) return;
+    const coasts = !this.hold && e.timeStamp - this.spin.at < 60 && this.stage.playing;
+    this.release();
+    if (this.touch && e.type === 'pointerup' && this.picture?.tap) {
       this.picture.tap(this.stage.place(this.touch.x, this.touch.y));
       this.stage.invalidate();
     }
-    const coasts = !this.hold && e.timeStamp - this.spin.at < 60 && this.stage.playing;
-    this.hold = undefined;
+    this.touch = null;
     if (coasts) this.coast(performance.now());
   };
 

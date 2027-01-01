@@ -67,6 +67,7 @@ export function App() {
       const store = keeper(view, read);
       setReport(NOTHING);
       setTrouble('');
+      setComparing(false);
       setOpen({ card, view, store });
       document.title = `${card.name} · Planckscape`;
       await show.current?.open(view, store);
