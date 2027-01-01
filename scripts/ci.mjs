@@ -47,7 +47,7 @@ const planned = new Set(
         ? (named.length ? named : projects).map((p) =>
             run.replace('${{ matrix.project }}', p).replace(/ --shard .+$/, ''),
           )
-        : run.replace(' --with-deps', ''),
+        : run.replaceAll(' --with-deps', ''),
     );
   }),
 );
