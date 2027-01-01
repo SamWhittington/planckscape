@@ -54,8 +54,10 @@ numbers, so write differences exactly; double precision by pairs of floats is de
 ## Pictures
 
 The stage (`gpu/stage.ts`) calls `draw(frame)` for one sample in linear light into `frame.target`; it averages samples while the
-picture rests, blends them while only time runs, and lowers the resolution if the machine cannot keep up. Do not touch
-the canvas. A frame may be one tile of a still of 7680 × 4320 pixels: take places from `frame.lens`, the shape of the whole
+picture rests. While it moves each frame is a mean of a few samples of one moment, as many as the card has time for; only if the
+card itself is too slow does the resolution fall (`gpu/pace.ts`), and then the picture is enlarged along its edges. So time moves on
+in `step`, not in `draw`; what computes in `draw` and has not arrived says so with `stage.invalidate()`. Do not touch the
+canvas. A frame may be one tile of a still of 7680 × 4320 pixels: take places from `frame.lens`, the shape of the whole
 from `frame.half`, and nothing from the size of the canvas. `step(dt)` moves time on, by nothing up to half
 a second at once, and returns whether anything moves; at rest nothing is drawn. Where no card draws (`stage.software`),
 what costs much for every frame waits until `stage.resting`. `look` sets exposure,
@@ -64,7 +66,12 @@ halo and curve: `light` for glowing things, `paint` for bodies, `data` where col
 - Rays: `Pass` with a shader that includes `gpu/lens.glsl` (`place()`: the free space is 2 across) or `gpu/eye.glsl`
   (`eyeRay()` for the camera of `gpu/eye.ts`).
 - The hand: `grab(at)` returns a function that follows the hand, or nothing, and then the camera of the control `camera`
-  turns. `Eye.nearest`, `Eye.project` and `Eye.onto` find and move things in space. `tap(at)` is a touch without a move.
+  turns. It is called with the place in the picture that is nearest to the hand, so that nothing is pulled out of sight, and with
+  the place of the hand itself for what only turns under it. `drop()` is called when the hand lets go. `Eye.nearest`, `Eye.project`
+  and `Eye.onto` find and move things in space. `tap(at)` is a touch without a move.
+- A hand that rests moves nothing: what follows it is computed from where things and the eye were when it took hold, and not
+  from where they are now. `app/hand.gpu.test.ts` pulls at everything in every view and checks this.
+- The store keeps every number within the limits of its control, whoever sets it, and refuses what is no number.
 - State lives in the store. `store.set({…})` from the picture, and `set(state, changed)` comes back. Never keep a second copy.
 - Dispose of every texture, pass, geometry and worker in `dispose()`.
 - While a worker computes, `get busy()` is true, and for a file that is on its way there is `stage.wait(promise)`: until then
