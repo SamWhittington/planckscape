@@ -16,6 +16,7 @@ import { sure } from '../../app/format';
 import type { Store } from '../../app/store';
 import type { Figure, Point, StateOf, ViewPicture } from '../../app/view';
 import { Eye } from '../../gpu/eye';
+import { grid } from '../../gpu/grid';
 import { Pass } from '../../gpu/pass';
 import type { Stage } from '../../gpu/stage';
 import backdrop from '../../look/backdrop.glsl';
@@ -333,22 +334,6 @@ function shapeOf(s: S): Figure {
       { points: side.map((p) => at(p, -1)), colour: '#e9c46a' },
     ],
   };
-}
-
-function grid(m: number, n: number): BufferGeometry {
-  const cell = new Float32Array(2 * (m + 1) * (n + 1));
-  const index = new Uint32Array(6 * m * n);
-  for (let j = 0; j <= n; j++)
-    for (let i = 0; i <= m; i++)
-      cell.set([(2 * i) / m - 1, (2 * j) / n - 1], 2 * (j * (m + 1) + i));
-  for (let j = 0, k = 0; j < n; j++)
-    for (let i = 0; i < m; i++, k += 6) {
-      const a = j * (m + 1) + i;
-      index.set([a, a + 1, a + m + 2, a, a + m + 2, a + m + 1], k);
-    }
-  return new BufferGeometry()
-    .setAttribute('cell', new BufferAttribute(cell, 2))
-    .setIndex(new BufferAttribute(index, 1));
 }
 
 /** Lines as strips: each place twice, with the next one to tell the direction. */

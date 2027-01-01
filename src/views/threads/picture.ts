@@ -1,4 +1,4 @@
-import { DataTexture, LinearFilter, RepeatWrapping, RGFormat, Vector2, Vector3 } from 'three';
+import { Vector2, Vector3 } from 'three';
 import { power } from '../../app/format';
 import type { Store } from '../../app/store';
 import type { Fact, Figure, StateOf, ViewPicture } from '../../app/view';
@@ -6,6 +6,7 @@ import { Pass } from '../../gpu/pass';
 import type { Stage } from '../../gpu/stage';
 import type { Vec2 } from '../../kernel/types';
 import { Jewels, type Bead, type Wire } from '../../look/jewels';
+import { silk, weave as thicken } from '../../look/silk';
 import { ray, saddle, smooth, spectrum, type State } from './spectrum';
 import shader from './picture.glsl';
 import type { controls } from './view';
@@ -22,20 +23,6 @@ const PACE = 14;
 /** The width of the veil: that of the two-sphere above each point of a thread, times this. */
 const VEIL = 0.055;
 
-/** Even noise that repeats, the same at every start. */
-function dust(): DataTexture {
-  const size = 256;
-  let seed = 7;
-  const data = Uint8Array.from({ length: 2 * size * size }, () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed >>> 24;
-  });
-  const t = new DataTexture(data, size, size, RGFormat);
-  t.wrapS = t.wrapT = RepeatWrapping;
-  t.minFilter = t.magFilter = LinearFilter;
-  t.needsUpdate = true;
-  return t;
-}
 /** From a phase to another, in degrees and the shorter way: after 180 the silk is the same. */
 const apart = (from: number, to: number) => ((((to - from + 90) % 180) + 180) % 180) - 90;
 const turned = (phase: number) => ((phase % 180) + 180) % 180;
@@ -46,9 +33,7 @@ export default function threads(stage: Stage, store: Store<S>): ViewPicture<S> {
     scale: { value: 1 },
     phase: { value: new Vector2() },
     count: { value: 3 },
-    grain: { value: 0.002 },
-    offset: { value: 0 },
-    noise: { value: dust() },
+    ...silk(),
     zeros: { value: new Float32Array(24) },
   });
   const u = pass.uniforms;
@@ -135,8 +120,7 @@ export default function threads(stage: Stage, store: Store<S>): ViewPicture<S> {
     },
     draw(frame) {
       u.lens.value.copy(frame.lens);
-      u.grain.value = 1.15 * (stage.place(1, 0).x - stage.place(0, 0).x);
-      u.offset.value = (0.5 + frame.sample * 0.6180339887) % 1;
+      thicken(u, stage, frame);
       pass.draw(stage.renderer, frame.target);
       jewels.draw(stage.renderer, frame);
     },
