@@ -258,6 +258,7 @@ Bardeen, Press and Teukolsky 1972, [doi:10.1086/151796](https://doi.org/10.1086/
     ['company', 'sets two holes side by side'],
     ['merger', 'lets one swallow the other'],
     ['fuzzball', 'has no horizon, and can look much the same'],
+    ['radiation', 'shows how a horizon makes particles out of empty space'],
     ['penrose', 'maps all of space and time round such a hole, and lets you fly there'],
   ],
   picture: () => import('./picture'),
