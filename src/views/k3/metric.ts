@@ -306,6 +306,9 @@ export interface Metric {
   sigma: number;
 }
 
+/** Beyond this σ a fit is no metric to speak of. */
+export const POOR = 0.5;
+
 /** For each form at each point: p (1), p_a (2 pairs) and p_ab̄ (11, 22, and 12 as a pair). */
 const PARTS = 9;
 function tabulate(q: Quartic, basis: Basis, s: Sample): Float32Array {

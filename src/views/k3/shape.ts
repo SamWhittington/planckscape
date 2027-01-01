@@ -1,6 +1,6 @@
 import { gauss, localAt } from './curvature';
 import type { Metric, Quartic } from './metric';
-import { gradient, height, type Mesh } from './surface';
+import { gradient, height, reach, type Mesh } from './surface';
 
 export interface Shaped {
   /** Gauss curvature at every corner of the mesh. */
@@ -43,7 +43,10 @@ export function shaped(q: Quartic, metric: Metric, { places, index }: Mesh): Sha
   return { curvature, area, bend };
 }
 
-/** A geodesic of the surface, and so of the whole K3: from a point, along a tangent, for a length (Runge, Kutta). */
+/**
+ * A geodesic of the surface, and so of the whole K3: from a point, along a tangent, for a length (Runge, Kutta). Where
+ * the fit is no metric, as it can be near a node, the line ends.
+ */
 export function geodesic(
   q: Quartic,
   metric: Metric,
@@ -55,6 +58,7 @@ export function geodesic(
   const x = [...from];
   const v = [...along];
   const out = [...x];
+  const wide = reach(q);
   for (let k = Math.round(length / step); k > 0; k--) {
     // Two coordinates run freely; the third follows from the quartic, where it is steepest.
     const slope = gradient(q, x[0], x[1], x[2]);
@@ -95,7 +99,10 @@ export function geodesic(
     const [u4, y4] = [go(u, a3, step), go(y, u3, step)];
     const a4 = pull(y4, u4);
     const mean = (a: number[], b: number[], c: number[], d: number[]) => a.map((z, n) => (z + 2 * b[n] + 2 * c[n] + d[n]) / 6); // prettier-ignore
-    x.splice(0, 3, ...lift(go(y, mean(u, u2, u3, u4), step)));
+    const next = lift(go(y, mean(u, u2, u3, u4), step));
+    const stays = Math.hypot(...next.map((w, i) => w - x[i])) < 0.25 * wide;
+    if (!stays || Math.abs(height(q, next[0], next[1], next[2])) > 1e-6 * (1 + wide ** 4)) break;
+    x.splice(0, 3, ...next);
     const w = go(u, mean(a1, a2, a3, a4), step);
     const n = gradient(q, x[0], x[1], x[2]);
     [v[i], v[j], v[tied]] = [w[0], w[1], -(n[i] * w[0] + n[j] * w[1]) / n[tied]];

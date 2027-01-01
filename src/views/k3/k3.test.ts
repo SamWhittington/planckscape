@@ -127,6 +127,25 @@ test('a pull takes the surface to the hand by the least change', async () => {
   expect(reach({ a: 0, b: 0, c: 1 })).toBe(0);
 });
 
+test('where the fit is no metric the geodesic ends, and never leaves the surface', () => {
+  for (const q of [
+    { a: -0.85, b: -4, c: 0.5 },
+    { a: -0.85, b: -2.61, c: -2 },
+    { a: 1.8, b: -3.89, c: 4 },
+  ]) {
+    const metric = solve(q, 4, sample(q, 200));
+    const from = onto(q, [...mesh(q, 20).places.subarray(0, 3)]);
+    const [u, v] = gradient(q, ...from);
+    const line = geodesic(q, metric, from, [v, -u, 0].map((x) => x / Math.hypot(u, v)), 14, 0.025); // prettier-ignore
+    expect(line.every(Number.isFinite)).toBe(true);
+    for (let i = 0; i < line.length; i += 3) {
+      const p = [...line.subarray(i, i + 3)] as [number, number, number];
+      expect(Math.hypot(...p)).toBeLessThan(1.01 * Math.sqrt(3) * reach(q));
+      expect(Math.abs(height(q, ...p))).toBeLessThan(1e-5 * (1 + reach(q) ** 4));
+    }
+  }
+});
+
 test('σ at other points than those of the fit is about the same where the surface is smooth, and no less', () => {
   for (const [q, most] of [
     [{ a: 0, b: 0, c: -1 }, 1.3],

@@ -7,7 +7,7 @@ import type { Stage } from '../../gpu/stage';
 import { Bodies, GOLD, type Paint, type Shape } from '../../look/bodies';
 import { ball, together, tube } from '../../look/shapes';
 import { remote } from '../../worker/remote';
-import type { Metric } from './metric';
+import { POOR, type Metric } from './metric';
 import { shaped } from './shape';
 import { gradient, height, mesh, nodes, reach, through, type Mesh } from './surface';
 import type { controls } from './view';
@@ -32,9 +32,6 @@ const HALF = 2.6;
 /** Cells of the grid for the picture that must be there at once. */
 const QUICK = 32;
 
-/** Beyond this σ a fit is no metric to speak of. */
-const POOR = 0.5;
-
 export default function k3(stage: Stage, store: Store<S>): ViewPicture<S> {
   const eye = new Eye(0.3);
   const bodies = new Bodies(stage, eye);
@@ -58,7 +55,7 @@ export default function k3(stage: Stage, store: Store<S>): ViewPicture<S> {
     for (let v = 0; v < n; v++) {
       const g = gradient(s, places[3 * v], places[3 * v + 1], places[3 * v + 2]);
       const m = Math.hypot(...g) || 1;
-      const k = curvature[v];
+      const k = Number.isFinite(curvature[v]) ? curvature[v] : 0;
       const share = Math.abs(k) / (Math.abs(k) + HALF);
       const to = k > 0 ? ROUND : SADDLE;
       for (let a = 0; a < 3; a++) {

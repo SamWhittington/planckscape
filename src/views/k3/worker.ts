@@ -1,5 +1,5 @@
 import { serve } from '../../worker/serve';
-import { miss, sample, solve, type Metric, type Quartic, type Sample } from './metric';
+import { miss, POOR, sample, solve, type Metric, type Quartic, type Sample } from './metric';
 import { geodesic, shaped } from './shape';
 import { gradient, mesh, onto } from './surface';
 
@@ -56,7 +56,7 @@ function threadOf(
   { start, aim, length }: Thread,
   places: Float64Array,
 ) {
-  if (!places.length) return new Float64Array(0);
+  if (!places.length || !(metric.sigma < POOR)) return new Float64Array(0);
   let best = 0;
   let least = Infinity;
   for (let i = 0; i < places.length; i += 3) {
