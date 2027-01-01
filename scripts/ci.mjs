@@ -26,7 +26,7 @@ process.chdir(git('rev-parse', '--show-toplevel'));
 
 /** What these jobs run, each command once and whole for every project of the matrix: they share one checkout. */
 const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
-const projects = /project: \[(.+)\]/.exec(workflow)[1].split(', ');
+const projects = [...new Set([...workflow.matchAll(/project: (\w+)/g)].map((m) => m[1]))];
 const wanted = process.argv.slice(2);
 const unknown = wanted.filter((a) => ![...JOBS, ...projects].includes(a));
 if (unknown.length)

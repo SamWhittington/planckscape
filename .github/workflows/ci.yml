@@ -40,15 +40,22 @@ jobs:
       - run: npx playwright install || npx playwright install
       - run: npm run test:gpu
 
-  # The browsers too; only the phone is tested without a card, which every machine can do.
+  # The browsers too; only the phone is tested without a card, which every machine can do. GitHub gives us five
+  # Macs at once and drops jobs that wait too long for one: so there are five such jobs, this matrix and the card.
   browsers:
     runs-on: ${{ matrix.project == 'phone' && 'ubuntu-latest' || 'macos-latest' }}
     strategy:
       fail-fast: false
       matrix:
-        project: [chromium, firefox, webkit, phone]
-        # One machine would need an hour or more for all views.
-        shard: [1, 2, 3, 4]
+        include:
+          - { project: chromium, shard: 1/2 }
+          - { project: chromium, shard: 2/2 }
+          - { project: firefox, shard: 1/1 }
+          - { project: webkit, shard: 1/1 }
+          - { project: phone, shard: 1/4 }
+          - { project: phone, shard: 2/4 }
+          - { project: phone, shard: 3/4 }
+          - { project: phone, shard: 4/4 }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -57,7 +64,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps || npx playwright install --with-deps
-      - run: npm run test:e2e -- --project ${{ matrix.project }} --shard ${{ matrix.shard }}/4
+      - run: npm run test:e2e -- --project ${{ matrix.project }} --shard ${{ matrix.shard }}
 
   deploy:
     if: github.ref == 'refs/heads/main'
