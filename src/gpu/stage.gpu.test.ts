@@ -83,6 +83,41 @@ test('what a person has set going runs also while all else is paused', async () 
   await expect.poll(() => stage.time).toBeGreaterThan(before + 0.1);
 });
 
+test('a frame of a picture that moves shows one moment, and not a mean of several', async () => {
+  let now = 0;
+  const seen: [light: number, now: number][] = [];
+  const make = (s: Stage): Picture => {
+    const plain = picture('colour = vec4(value, 0., 0., 1.);')(s);
+    const step = () => ++now > 0;
+    // The samples are all drawn with the light of this moment.
+    return { ...plain, step, draw: (f) => plain.draw({ ...f, sample: now }) };
+  };
+  stage = new Stage(host, () => seen.push([stage.read(10, 10, 1, 1)[0], now]));
+  stage.show(make);
+  await expect.poll(() => seen.length).toBeGreaterThan(60);
+  for (const [light, moment] of seen) expect(Math.abs(light - moment)).toBeLessThan(0.05);
+});
+
+test('a picture that is still on its way is drawn once in a frame', async () => {
+  let left = 90;
+  let frames = 0;
+  const samples: number[] = [];
+  const make = picture('colour = vec4(1.);');
+  stage = new Stage(host, () => frames++);
+  stage.show((s) => {
+    const plain = make(s);
+    const draw: Picture['draw'] = (f) => {
+      if (!s.resting && left > 0) samples.push(f.sample);
+      if (left-- > 0) s.invalidate();
+      plain.draw(f);
+    };
+    return { ...plain, draw };
+  });
+  await expect.poll(() => left).toBeLessThan(0);
+  expect(samples.every((n) => n === 0)).toBe(true);
+  expect(frames).toBeGreaterThan(75);
+});
+
 test('a film lasts as long on a slow machine, and begins at its beginning', async () => {
   const steps: number[] = [];
   const film = {

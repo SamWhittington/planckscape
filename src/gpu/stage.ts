@@ -7,7 +7,7 @@ import {
   type WebGLRenderTarget,
 } from 'three';
 import { Developer, LOOK, type Look } from './develop';
-import { HELD_MS, Pace, STILL_MS } from './pace';
+import { HELD_MS, Pace, STILL_MS, type Cost } from './pace';
 import { Samples } from './samples';
 
 /** One sample of a picture: draw it here, in linear light. */
@@ -46,8 +46,6 @@ const DENSITY = 2;
 /** Samples of a picture at rest; until the first few are there, the picture before stays. */
 const REST = 48;
 const FEW = 4;
-/** While time runs and nothing else changes, frames fade into one another like this many samples. */
-const MEMORY = 6;
 /** No step of time is longer (s): that the page was hidden is not a part of a film. */
 const LONGEST = 0.5;
 /** The names of renderers that draw without a graphics card. */
@@ -55,8 +53,9 @@ const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 
 /**
  * The canvas and its one graphics context, for all pictures of the tool. A picture is drawn as
- * samples, each shifted by a part of a pixel, whose mean is shown: one a frame while it moves, at
- * the resolution the machine manages, and dozens once it rests. Nothing is drawn after that.
+ * samples, each shifted by a part of a pixel, whose mean is shown: while it moves as many in a frame as
+ * the machine manages, and dozens once it rests. Nothing is drawn after that. All samples of a frame show
+ * the same moment: a mean of several would be blurred.
  */
 export class Stage {
   readonly renderer: WebGLRenderer;
@@ -238,10 +237,12 @@ export class Stage {
     if (moves) this.time += dt;
     if (changed || moves) {
       if (!pace.calibrated) pace.calibrate(this.software ? this.probe() : 0);
-      const scale = this.full * pace.moving;
-      if (changed || scale !== this.density) this.samples = 0;
-      this.density = scale;
-      this.sample(1 / Math.min(this.samples + 1, MEMORY));
+      if (pace.doubtful) pace.measured(this.cost());
+      this.density = this.full * pace.moving;
+      this.samples = 0;
+      // Who asks for another frame while drawing is still on the way: a second sample would show a later moment.
+      do this.sample(1 / (this.samples + 1));
+      while (this.samples < pace.samples && !this.changed);
       this.develop();
       // The next frame the browser offers tells whether this one kept up.
       cancelAnimationFrame(this.watch);
@@ -309,6 +310,26 @@ export class Stage {
       return performance.now() - started;
     });
     return Math.min(...times);
+  }
+
+  /** What a sample of the picture as it is costs the card: drawn at two sizes, and waited for. */
+  private cost(): Cost {
+    const time = (scale: number) => {
+      this.density = this.full * scale;
+      this.samples = 0;
+      this.sample(1);
+      // What the page has done until here is not the card's cost.
+      const started = performance.now();
+      this.read(0, 0, 1, 1);
+      return performance.now() - started;
+    };
+    this.read(0, 0, 1, 1);
+    const scale = this.pace.moving;
+    // First the small one: with it goes what a new shape costs once.
+    const part = time(scale / 2);
+    const all = time(scale);
+    const more = Math.max(0, all - part) / 0.75;
+    return { fixed: Math.max(0, all - more), area: more / scale ** 2 };
   }
 
   /** Of the whole canvas at full resolution. */

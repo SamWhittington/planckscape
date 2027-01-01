@@ -241,7 +241,10 @@ export class Bodies {
 
   draw(frame: Frame): void {
     const { renderer } = this.stage;
-    this.gather(renderer, this.stage.resting ? RESTING : this.gathered === 0 ? FIRST : MORE);
+    const { resting } = this.stage;
+    // Of a picture that moves, all samples of a frame have the same light.
+    if (resting || frame.sample === 0)
+      this.gather(renderer, resting ? RESTING : this.gathered === 0 ? FIRST : MORE);
     this.night.uniforms.lens.value.copy(frame.lens);
     this.night.draw(renderer, frame.target);
     renderer.setRenderTarget(frame.target);
