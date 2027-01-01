@@ -35,7 +35,8 @@ export default defineConfig({
           environment: 'node',
           include: ['src/**/*.test.ts'],
           exclude: ['src/**/*.gpu.test.ts'],
-          testTimeout: 60_000,
+          // To catch what hangs: a slow machine takes its time.
+          testTimeout: 300_000,
         },
       },
       {

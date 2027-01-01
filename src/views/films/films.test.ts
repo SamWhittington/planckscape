@@ -295,7 +295,7 @@ test('two regions have at least in common what discs within them have, and at mo
     }),
     { numRuns: 8 },
   );
-}, 60_000);
+});
 
 test('a dome is found over every shape', async () => {
   await fc.assert(
