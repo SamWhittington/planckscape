@@ -29,10 +29,13 @@ const NOTHING: Report = { facts: [], words: '', figure: null };
 const QUIET = 250;
 /** On a small screen the panel lies below the picture, and the small drawing in it, not to cover the picture. */
 const NARROW = matchMedia('(max-width: 720px)');
-const onWidth = (then: () => void) => {
-  NARROW.addEventListener('change', then);
-  return () => NARROW.removeEventListener('change', then);
+/** Here a small drawing beside the picture would cover a part of it. */
+const SMALL = matchMedia('(max-width: 1100px), (max-height: 760px)');
+const onChange = (list: MediaQueryList) => (then: () => void) => {
+  list.addEventListener('change', then);
+  return () => list.removeEventListener('change', then);
 };
+const [onNarrow, onSmall] = [NARROW, SMALL].map(onChange);
 
 export function App() {
   const host = useRef<HTMLElement>(null);
@@ -189,7 +192,8 @@ export function App() {
   }, [open, play, press, step]);
 
   const compare = open?.view.compare;
-  const narrow = useSyncExternalStore(onWidth, () => NARROW.matches);
+  const narrow = useSyncExternalStore(onNarrow, () => NARROW.matches);
+  const small = useSyncExternalStore(onSmall, () => SMALL.matches);
   const drawing = report.figure && <Inset figure={report.figure} />;
   return (
     <div className="app" data-bare={bare} data-folded={folded}>
@@ -230,7 +234,7 @@ export function App() {
             view={open.view}
             store={open.store}
             facts={report.facts}
-            drawing={narrow && drawing}
+            drawing={small && drawing}
             onAct={(name) => show.current?.act(name)}
             onOpen={go}
           />
@@ -279,7 +283,7 @@ export function App() {
         </button>
       </section>
       <Suspense>
-        {!narrow && drawing}
+        {!small && drawing}
         {gallery && (
           <Gallery current={open?.card.id ?? ''} onOpen={go} onClose={() => setGallery(false)} />
         )}

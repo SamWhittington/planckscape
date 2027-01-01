@@ -68,6 +68,21 @@ for (const [width, height] of [
     expect(wide).toBeLessThanOrEqual(width);
   });
 
+test('a small drawing lies beside the picture only where there is room', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, 'globe');
+  await expect(page.locator('.inset')).toBeVisible();
+  await expect(page.locator('.panel .inset')).toHaveCount(0);
+  for (const [width, height] of [
+    [1024, 900],
+    [1440, 700],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(page.locator('.panel .inset')).toHaveCount(1);
+    await expect(page.locator('.inset')).toHaveCount(1);
+  }
+});
+
 test('the gallery shows every view and opens it', async ({ page }) => {
   await open(page, VIEWS[0]);
   await page.keyboard.press('g');
