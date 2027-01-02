@@ -163,11 +163,13 @@ test('every grain has the areas asked for: flat, in a sphere and in hyperbolic s
         // In a space so large the angles hardly differ from flat ones, and flat grains lose digits.
         const most = far === 1e4 ? 2e-4 : 5e-6;
         areas.forEach((a, i) => expect(Math.abs(area(g, i) / a - 1)).toBeLessThan(most));
+        // Digits are lost by the square of how near the centre lies to a face.
+        const near = Math.min(...g.faces.map((f) => Math.abs(f[3])));
         g.corners.forEach((c, i) =>
           g.faces.forEach((f, n) => {
             const side = dot(f.slice(0, 3), c) + f[3] * (1 - g.k * dot(c, c));
             if (i === n) expect(side).toBeLessThan(0);
-            else expect(Math.abs(side)).toBeLessThan(1e-9);
+            else expect(Math.abs(side)).toBeLessThan(1e-12 / near ** 2);
           }),
         );
       },
