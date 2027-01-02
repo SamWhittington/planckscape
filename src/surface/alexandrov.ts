@@ -1,3 +1,5 @@
+import { dissect, factored, solve } from '../maths/cholesky';
+import { Heap } from '../maths/heap';
 import { areaOf, missing, next, turn, type Net } from './net';
 
 /**
@@ -15,7 +17,8 @@ export interface Solution {
   steps: number;
 }
 
-export function close(from: Net, places: Float64Array): Solution | null {
+/** `near` are the distances on a body much like this one, to begin with. Nothing comes back if it is not like enough. */
+export function close(from: Net, places: Float64Array, near?: Float64Array): Solution | null {
   const { n } = from;
   const copy = (net: Net) => ({
     ...net,
@@ -27,7 +30,10 @@ export function close(from: Net, places: Float64Array): Solution | null {
   });
   const net = copy(from);
   const pyramids = new Pyramids(net);
-  const matrix = new Sparse(net, dissect(net, places));
+  const around: number[][] = Array.from({ length: n }, () => []);
+  net.from.forEach((v, h) => around[v].push(net.from[net.twin[h]]));
+  const order = dissect(n, (i, hear) => around[i].forEach(hear), places);
+  const matrix = new Sparse(net, order);
   let r = new Float64Array(n);
   let steps = 0;
   const stand = (now: Float64Array) => now.every((x) => x > 0) && pyramids.stand(now);
@@ -49,13 +55,29 @@ export function close(from: Net, places: Float64Array): Solution | null {
   };
   // Seen from far away the gaps are together 1 − A/4πr² of all that is missing.
   const size = Math.sqrt(areaOf(net) / (4 * Math.PI));
-  let t = 0.9;
-  for (let k = 0; ; k++, t = 1 - (1 - t) / 3) {
-    if (k > 20) return null;
-    r.fill(size / Math.sqrt(1 - t));
-    if (stand(r)) break;
-    back(from);
+  let t = NEARLY;
+  if (near) {
+    // From a body nearly like it only the last of the way is left. Where a corner hardly stands out it may have sunk a
+    // little: with a share of what is round, on which all stand out, it comes up again.
+    const round = near.reduce((s, x) => s + x * x, 0) / n;
+    const bulge = BULGES.find((part) => {
+      r = Float64Array.from(near, (x) => Math.sqrt((1 - part) * x * x + part * round));
+      if (stand(r)) return true;
+      back(from);
+      return false;
+    });
+    if (bulge === undefined) return null;
+    t = Math.max(t, bulge);
+  } else {
+    t = 0.9;
+    for (let k = 0; ; k++, t = 1 - (1 - t) / 3) {
+      if (k > 20) return null;
+      r.fill(size / Math.sqrt(1 - t));
+      if (stand(r)) break;
+      back(from);
+    }
   }
+  const [last, limit] = near ? [SEEN, FEW] : [LAST, MOST];
   const floor = new Float64Array(n);
   /** Where the way is known to be right, and how far the next stride shrinks the gaps. */
   let sure: { net: Net; r: Float64Array<ArrayBuffer>; t: number } | null = null;
@@ -72,7 +94,7 @@ export function close(from: Net, places: Float64Array): Solution | null {
       const step = matrix.solve(pyramids, r, rest);
       const kept = copy(net);
       for (let part = 1; ; part /= 2) {
-        if (steps++ > MOST) return null;
+        if (steps++ > limit) return null;
         if (sure && steps > enough) {
           // The stride was too long: back, and a shorter one. Short enough, each arrives.
           back(sure.net);
@@ -94,13 +116,21 @@ export function close(from: Net, places: Float64Array): Solution | null {
       }
     }
     // Where all gaps close the apex may be anywhere: one stops while they still say where it is.
-    if (t <= LAST) break;
+    if (t <= last) break;
     sure = { net: copy(net), r, t };
-    t = further(t, shrink);
+    t = Math.max(last, further(t, shrink));
   }
   return { net, r, gap: Math.max(...pyramids.gap.map(Math.abs)), steps };
 }
 const LAST = 1e-8;
+/**
+ * From a body that is nearly the one wanted: the share of the gaps with which one begins, enough to say where the apex is; how much
+ * rounder it may have to be; where one stops, which no eye can tell from the end; and after how many steps it was not near enough.
+ */
+const NEARLY = 1e-2;
+const BULGES = [0, 0.01, 0.03, 0.1];
+const SEEN = 1e-5;
+const FEW = 45;
 const SHRINK = 0.1;
 const MOST = 1500;
 /** A stride that takes more steps than this will hardly arrive. */
@@ -185,36 +215,7 @@ class Pyramids {
   }
 }
 
-/** An order in which to eliminate the corners: those that separate the two halves of a part come last. */
-function dissect({ n, faces, from, twin }: Net, places: Float64Array): Int32Array {
-  const near: number[][] = Array.from({ length: n }, () => []);
-  for (let h = 0; h < 3 * faces; h++) near[from[h]].push(from[twin[h]]);
-  const order: number[] = [];
-  const mark = new Int32Array(n);
-  let marks = 0;
-  const part = (list: number[]) => {
-    if (list.length < 12) return void order.push(...list);
-    const wide = [0, 1, 2].map((k) => {
-      const all = list.map((i) => places[3 * i + k]);
-      return Math.max(...all) - Math.min(...all);
-    });
-    const k = wide.indexOf(Math.max(...wide));
-    const sorted = [...list].sort((a, b) => places[3 * a + k] - places[3 * b + k]);
-    const half = sorted.length >> 1;
-    const [low, high] = [sorted.slice(0, half), sorted.slice(half)];
-    marks++;
-    for (const i of high) mark[i] = marks;
-    const wall = low.filter((i) => near[i].some((j) => mark[j] === marks));
-    const walls = new Set(wall);
-    part(low.filter((i) => !walls.has(i)));
-    part(high);
-    order.push(...wall);
-  };
-  part(Array.from({ length: n }, (_, i) => i));
-  return Int32Array.from(order);
-}
-
-/** The derivatives of the gaps by r, a symmetric matrix as sparse as the net, and its solution by L D Lᵀ (Davis 2005). */
+/** The derivatives of the gaps by r, a symmetric matrix as sparse as the net, and its solution. */
 class Sparse {
   private readonly rank: Int32Array;
 
@@ -250,60 +251,9 @@ class Sparse {
       row[fill[j]] = i;
       value[fill[j]++] = v;
     }
-    const parent = new Int32Array(n).fill(-1);
-    const flag = new Int32Array(n);
-    const count = new Int32Array(n);
-    for (let k = 0; k < n; k++) {
-      flag[k] = k;
-      for (let p = start[k]; p < start[k + 1]; p++)
-        for (let i = row[p]; flag[i] !== k; i = parent[i]) {
-          if (parent[i] < 0) parent[i] = k;
-          count[i]++;
-          flag[i] = k;
-        }
-    }
-    const column = new Int32Array(n + 1);
-    for (let k = 0; k < n; k++) column[k + 1] = column[k] + count[k];
-    const L = new Float64Array(column[n]);
-    const at = new Int32Array(column[n]);
-    count.fill(0);
-    flag.fill(-1);
-    const Y = new Float64Array(n);
-    const pattern = new Int32Array(n);
-    for (let k = 0; k < n; k++) {
-      let top = n;
-      flag[k] = k;
-      for (let p = start[k]; p < start[k + 1]; p++) {
-        let i = row[p];
-        Y[i] += value[p];
-        let m = 0;
-        for (; flag[i] !== k; i = parent[i]) {
-          pattern[m++] = i;
-          flag[i] = k;
-        }
-        while (m > 0) pattern[--top] = pattern[--m];
-      }
-      for (; top < n; top++) {
-        const i = pattern[top];
-        const y = Y[i];
-        Y[i] = 0;
-        const stop = column[i] + count[i];
-        for (let p = column[i]; p < stop; p++) Y[at[p]] -= L[p] * y;
-        const l = y / D[i];
-        D[k] -= l * y;
-        at[stop] = k;
-        L[stop] = l;
-        count[i]++;
-      }
-    }
     const x = new Float64Array(n);
     for (let k = 0; k < n; k++) x[k] = b[order[k]];
-    for (let k = 0; k < n; k++)
-      for (let p = column[k]; p < column[k + 1]; p++) x[at[p]] -= L[p] * x[k];
-    for (let k = n - 1; k >= 0; k--) {
-      x[k] /= D[k];
-      for (let p = column[k]; p < column[k + 1]; p++) x[k] -= L[p] * x[at[p]];
-    }
+    solve(factored(n, start, row, value, D), x);
     const out = new Float64Array(n);
     for (let k = 0; k < n; k++) out[order[k]] = x[k];
     return out;
@@ -324,13 +274,9 @@ export function layOut({ net, r }: Pick<Solution, 'net' | 'r'>): Float64Array {
   known[i] = known[j] = 1;
   // Always the triangle next whose corner is nearest compared with the edge from which it is reached: so errors do not grow.
   const reach = (h: number) => length[h] / Math.max(length[next(h)], length[next(next(h))]);
-  const queue = [0];
-  while (queue.length) {
-    let best = 0;
-    for (let q = 1; q < queue.length; q++) if (reach(queue[q]) > reach(queue[best])) best = q;
-    const h = queue[best];
-    queue[best] = queue.at(-1)!;
-    queue.pop();
+  const queue = new Heap();
+  queue.add(0, 0);
+  for (let h = queue.take(); h >= 0; h = queue.take()) {
     const f = (h / 3) | 0;
     if (done[f]) continue;
     done[f] = 1;
@@ -353,7 +299,7 @@ export function layOut({ net, r }: Pick<Solution, 'net' | 'r'>): Float64Array {
       const w = Math.sqrt(Math.max(0, y * y - s * s));
       for (let k = 0; k < 3; k++) X[3 * v + k] = X[A + k] + x * e[k] + s * out[k] - w * side[k];
     }
-    queue.push(twin[h], twin[h1], twin[h2]);
+    for (const e of [h, h1, h2]) if (!done[(twin[e] / 3) | 0]) queue.add(twin[e], reach(twin[e]));
   }
   return X;
 }
