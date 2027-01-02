@@ -103,7 +103,11 @@ export function App() {
     turns.current++;
     setFaded(false);
     // At the door it is the door that says what is seen.
-    if (atDoor()) return setDoor((d) => d ?? 'door');
+    if (atDoor()) {
+      // After the graphics card had let go of the picture it shows it anew.
+      setTrouble('');
+      return setDoor((d) => d ?? 'door');
+    }
     setDoor(null);
     await look(window.location.hash);
   }, [look]);
@@ -227,6 +231,7 @@ export function App() {
       get: () => store()?.get(),
       set: (patch: object) => store()?.set(patch),
       press: (name: string) => show.current?.act(name),
+      slow: () => show.current?.stage.software ?? false,
     };
   }, [look]);
   /** Goes in, with the picture as it is now, or if it is still on its way to where it will be. */

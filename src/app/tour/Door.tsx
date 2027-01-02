@@ -11,6 +11,8 @@ export interface Scene {
   get: () => State | undefined;
   set: (patch: Partial<State>) => void;
   press: (name: string) => void;
+  /** Whether no graphics card draws here, and every new picture takes long. */
+  slow: () => boolean;
 }
 /** Each picture behind the door stays so long (s), if nobody takes the tour. */
 const STAYS = 9;
@@ -64,7 +66,7 @@ export default function Door({
     const stop = TOUR[at];
     const all = touring ? lasts(stop) : STAYS;
     // The next picture is fetched while this one is seen.
-    void entry(TOUR[(at + 1) % TOUR.length].at.split('?')[0])?.load().then((view) => view.picture()); // prettier-ignore
+    void entry(TOUR[(at + 1) % TOUR.length].at.split('?')[0])?.load().then((view) => view.picture()).catch(() => {}); // prettier-ignore
     const run = async () => {
       await scene.look(stop);
       if (over) return;
@@ -83,7 +85,7 @@ export default function Door({
         if (time < all) frame = requestAnimationFrame(tick);
         else if (touring && at === TOUR.length - 1) onStay(stop);
         // Behind the door the last stop is the first one again.
-        else if (touring || !calm)
+        else if (touring || !(calm || scene.slow()))
           setStop({ at: (at + 1) % (touring ? TOUR.length : TOUR.length - 1), turn: 0 });
       };
       frame = requestAnimationFrame(tick);
@@ -173,7 +175,7 @@ export default function Door({
               const card = entry(id)!;
               return (
                 <button key={id} type="button" aria-current={id === shown || undefined} ref={id === shown ? (bar as never) : undefined} title={card.line} onClick={() => onOpen(id)}>
-                  <img src={card.poster} alt="" width={320} height={200} />
+                  <img src={card.poster} alt="" width={320} height={200} loading="lazy" />
                   <span>{card.name}</span>
                 </button>
               );

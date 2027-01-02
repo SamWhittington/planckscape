@@ -290,7 +290,7 @@ export class Window {
     if (!still && (!this.images || (this.lit && !lanterns.whole) || (resting && !this.calm))) {
       this.calm = resting;
       lanterns.sight.look(space, this.m, resting);
-      this.images = this.lit ? lanterns.soften(lanterns.see(space, this.m, this.gasOf)) : [];
+      this.images = this.lit ? lanterns.soften(lanterns.see(space, this.m, this.gasOf)) : lanterns.clear();
     }
     this.adapt(pane);
     this.fresh = false;

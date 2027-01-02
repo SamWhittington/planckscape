@@ -213,8 +213,14 @@ export class Lanterns {
 
   constructor(private readonly stage: Stage) {}
 
-  open(space: Space): void {
+  /** None are to be seen, and none of them fades in where it was when they come again. */
+  clear(): Image[] {
     this.shown.clear();
+    return [];
+  }
+
+  open(space: Space): void {
+    this.clear();
     this.swarm = new Swarm(space);
   }
 

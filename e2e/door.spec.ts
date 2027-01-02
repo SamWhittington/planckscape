@@ -76,7 +76,8 @@ test('the tour goes by itself from one picture to the next', async ({ page }) =>
   await door(page);
   await tour(page).click();
   await expect(page.locator('.words')).toContainText('This is a black hole');
-  await expect(page.locator('.words')).toContainText('two skies', { timeout: 15_000 });
+  // Where frames come slowly its clock does too.
+  await expect(page.locator('.words')).toContainText('two skies', { timeout: 80_000 });
 });
 
 test('whoever leaves while the next picture is on its way comes to where they wanted', async ({
@@ -101,4 +102,21 @@ test('whoever leaves while the next picture is on its way comes to where they wa
   await page.waitForTimeout(1200);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('The gem');
   expect(wrong).toEqual([]);
+});
+
+test('after the graphics card has let go of the picture the door shows it again', async ({
+  page,
+}) => {
+  await door(page);
+  await rest(page);
+  await page.evaluate(() => {
+    const gl = document.querySelector('canvas')!.getContext('webgl2')!;
+    const lose = gl.getExtension('WEBGL_lose_context')!;
+    lose.loseContext();
+    setTimeout(() => lose.restoreContext(), 300);
+  });
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('alert')).toBeHidden();
+  await expect(tour(page)).toBeVisible();
+  await rest(page);
 });
