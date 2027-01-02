@@ -190,11 +190,11 @@ export class Stage {
     return out;
   }
 
-  /** Draws and waits until the picture is at rest: for tests and stills. */
-  settle(samples = REST): Frame {
+  /** Draws and waits until the picture is at rest: for tests and stills; or, for tests, as a picture that moves is drawn. */
+  settle(samples = REST, resting = true): Frame {
     cancelAnimationFrame(this.request);
     clearTimeout(this.rest);
-    this.resting = true;
+    this.resting = resting;
     this.samples = 0;
     this.density = this.full;
     let frame!: Frame;

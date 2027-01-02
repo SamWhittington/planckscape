@@ -74,9 +74,29 @@ halo and curve: `light` for glowing things, `paint` for bodies, `data` where col
 - The store keeps every number within the limits of its control, whoever sets it, and refuses what is no number.
 - State lives in the store. `store.set({…})` from the picture, and `set(state, changed)` comes back. Never keep a second copy.
 - Dispose of every texture, pass, geometry and worker in `dispose()`.
+- A drawing from `figure()` lies beside the picture where there is room, and else in the panel. With `live` it is asked for
+  with every frame and always lies beside it, on a phone small in the corner.
 - While a worker computes, `get busy()` is true, and for a file that is on its way there is `stage.wait(promise)`: until then
   the picture does not count as at rest.
 - What a button sets going runs also for those who have switched motion off: `get urged()` is true meanwhile.
+
+## Motion
+
+Whoever pulls at something looks at frames, not at pictures at rest. Nothing may leap from one frame to the next, and nothing flicker.
+
+- _Draw the numbers of now._ What a worker found for numbers of a moment ago never replaces what is seen for those of now.
+  What can be found within a frame is found in the page itself, exactly: symmetry, one factorisation for many right sides, and
+  starting from the last answer often make that possible.
+- _Glide._ Answers come in jumps. `maths/spring.ts` holds by how much the picture still differs from the last one, and lets that
+  fade without a jump of place or speed; at rest nothing is left of it. Where a hair's breadth of the hand changes all, let
+  the numbers themselves glide, as in `k3`: then every frame is still an exact picture of something.
+- _Keep the net._ Each new net has small errors of its own, which flicker in every reflection. Take the old one along with what moves.
+- _No way back from the picture to the hand._ What the hand picks out is looked up in the picture as it was when it took hold:
+  by the one that follows it, it may go to and fro for ever.
+- _Motion ends._ `urged` is true while something glides; `draw` while `stage.resting` shows the end. What is at rest depends on
+  the state alone, never on the way there.
+
+`app/smooth.gpu.test.ts` pulls at views frame by frame and finds the greatest leap: a view whose things are pulled belongs there.
 
 ## Texts
 
@@ -101,7 +121,7 @@ npm run lint && npx tsc -b && npm run build
 ```
 
 Look at the picture at rest and moving, at the extremes of every control, at 1440 × 900 and on a phone (`--size 390x844
---touch`). A sample at 2880 × 1800 should cost less than 12 ms on an Apple M4 Pro; up to 60 is acceptable for a picture that
+--touch`), where the panel is a sheet of which only the head is seen until one pulls it up. A sample at 2880 × 1800 should cost less than 12 ms on an Apple M4 Pro; up to 60 is acceptable for a picture that
 rests, since the stage lowers the resolution while it moves.
 
 ## A view is finished when
