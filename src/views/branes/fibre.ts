@@ -84,25 +84,40 @@ let pr = 0, pi = 0, qr = 0, qi = 0; // prettier-ignore
 
 /** The product over the zeros at (a + ib, c + id), and its derivative towards (−v̄, ū). */
 function product(zeros: Float64Array, a: number, b: number, c: number, d: number): void {
-  pr = 1;
-  pi = qr = qi = 0;
+  let [r, i, s, t] = [1, 0, 0, 0];
   for (let k = 0; k < zeros.length; k += 4) {
-    const [ur, ui, v] = [zeros[k], zeros[k + 1], zeros[k + 2]];
+    const ur = zeros[k];
+    const ui = zeros[k + 1];
+    const v = zeros[k + 2];
     const x = a * v - (c * ur - d * ui);
     const y = b * v - (c * ui + d * ur);
     const X = -c * v - (a * ur + b * ui);
     const Y = d * v - (a * ui - b * ur);
-    [qr, qi] = [qr * x - qi * y + pr * X - pi * Y, qr * y + qi * x + pr * Y + pi * X];
-    [pr, pi] = [pr * x - pi * y, pr * y + pi * x];
+    const more = s * x - t * y + r * X - i * Y;
+    t = s * y + t * x + r * Y + i * X;
+    s = more;
+    const next = r * x - i * y;
+    i = r * y + i * x;
+    r = next;
   }
+  pr = r;
+  pi = i;
+  qr = s;
+  qi = t;
 }
 function values(m: Fibration, a: number, b: number, c: number, d: number): void {
   product(m.f, a, b, c, d);
   const s = m.scale.f;
-  [fr, fi, dfr, dfi] = [s * pr, s * pi, s * qr, s * qi];
+  fr = s * pr;
+  fi = s * pi;
+  dfr = s * qr;
+  dfi = s * qi;
   product(m.g, a, b, c, d);
   const [x, y] = m.scale.g;
-  [gr, gi, dgr, dgi] = [x * pr - y * pi, x * pi + y * pr, x * qr - y * qi, x * qi + y * qr];
+  gr = x * pr - y * pi;
+  gi = x * pi + y * pr;
+  dgr = x * qr - y * qi;
+  dgi = x * qi + y * qr;
 }
 
 /** f and g at the point (u, v). */
@@ -134,21 +149,32 @@ let rr = 0, ri = 0; // prettier-ignore
 function root(a: number, b: number, x = 1, y = 0): void {
   const s = Math.sqrt((Math.abs(a) + Math.hypot(a, b)) / 2);
   if (s === 0) rr = ri = 0;
-  else if (a >= 0) [rr, ri] = [s, b / (2 * s)];
-  else [rr, ri] = [Math.abs(b) / (2 * s), b < 0 ? -s : s];
-  if (rr * x + ri * y < 0) [rr, ri] = [-rr, -ri];
+  else {
+    const other = Math.abs(b) / (2 * s);
+    rr = a >= 0 ? s : other;
+    ri = (b < 0 ? -1 : 1) * (a >= 0 ? other : s);
+  }
+  if (rr * x + ri * y < 0) {
+    rr = -rr;
+    ri = -ri;
+  }
 }
 /** The arithmetic-geometric mean of two complex numbers less than a right angle apart, inverted, times π. */
 function mean(a: number, b: number, c: number, d: number): void {
   for (let i = 0; i < 12; i++) {
-    const [x, y] = [(a + c) / 2, (b + d) / 2];
+    const x = (a + c) / 2;
+    const y = (b + d) / 2;
     const off = (a - c) ** 2 + (b - d) ** 2;
     root(a * c - b * d, a * d + b * c, x, y);
-    [a, b, c, d] = [x, y, rr, ri];
+    a = x;
+    b = y;
+    c = rr;
+    d = ri;
     if (off < 1e-16 * (x * x + y * y)) break;
   }
   const n = Math.PI / (a * a + b * b);
-  [rr, ri] = [a * n, -b * n];
+  rr = a * n;
+  ri = -b * n;
 }
 
 const roots = new Float64Array(6);

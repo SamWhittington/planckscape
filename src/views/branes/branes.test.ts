@@ -2,7 +2,19 @@ import * as fc from 'fast-check';
 import { expect, test } from 'vitest';
 import gold from '../../../oracles/branes.json';
 import { close, layOut } from '../../surface/alexandrov';
-import { bodyOf, fullness, MIDDLE, ROUGH, solve } from './body';
+import {
+  apart,
+  bodyFrom,
+  bodyOf,
+  FINE,
+  fullness,
+  further,
+  MIDDLE,
+  ROUGH,
+  solve,
+  type Body,
+  type Step,
+} from './body';
 import {
   angles,
   balance,
@@ -19,7 +31,9 @@ import {
 import { CUBE, ICOSAHEDRON, OCTAHEDRON, PEAR, settled, TETRAHEDRON } from './models';
 import { missing, type Net } from '../../surface/net';
 import { lengthOf, meshOf } from './mesh';
+import { field, Glide } from './glide';
 import { drawn } from './pull';
+import { skin } from './skin';
 
 const at = (x: number, y: number): Vec => {
   const n = 1 + x * x + y * y;
@@ -291,3 +305,86 @@ function hull(points: readonly Vec[]): Net | null {
   );
   return { n, faces: faces.length, from, twin, length: new Float64Array(from.length), within: new Int32Array(0), weights: new Float64Array(0) }; // prettier-ignore
 }
+
+test('a body glides to the next: nothing that is seen leaps, and in the end it is the next one', () => {
+  const shape = (share: number) => {
+    const { body, branes } = solve(placesOf(CUBE), placesOf(ICOSAHEDRON), share, 1.3, ROUGH);
+    return skin(body!, branes.length);
+  };
+  const [one, two] = [shape(0.5), shape(0.56)];
+  const glide = new Glide();
+  glide.to(field(one));
+  expect(glide.moving).toBe(false);
+  const seen = (s: typeof one) => field({ ...s, ...(([places, normals]) => ({ places, normals }))(glide.seen(s.extra, 4, s.places, s.normals)) }); // prettier-ignore
+  /** How far places differ: of all but so many, and at most. */
+  const far = (a: Float32Array, b: Float32Array): [number, number] => {
+    const all: number[] = [];
+    for (let i = 0; i < a.length; i += 6) all.push(Math.hypot(a[i] - b[i], a[i + 1] - b[i + 1], a[i + 2] - b[i + 2])); // prettier-ignore
+    all.sort((x, y) => x - y);
+    return [all[Math.floor(0.95 * all.length)], all.at(-1)!];
+  };
+  const before = field(one);
+  glide.to(field(two));
+  const [all] = far(before, field(two));
+  expect(all).toBeGreaterThan(0.01);
+  // Another net, and yet one sees what one saw: only the very tip of a cone, under its stud, cannot be kept.
+  let last = seen(two);
+  const [most, tip] = far(before, last);
+  expect(most).toBeLessThan(0.2 * all);
+  expect(tip).toBeLessThan(0.015);
+  while (glide.moving) {
+    glide.step(1 / 60);
+    const now = seen(two);
+    expect(far(now, last)[0]).toBeLessThan(0.16 * all);
+    last = now;
+  }
+  const [places] = glide.seen(two.extra, 4, two.places, two.normals);
+  expect(places).toEqual(two.places);
+});
+
+test('while the hand moves one net goes along with the branes: nothing flickers, and it is the same body', () => {
+  const [f, g] = [placesOf(CUBE), placesOf(ICOSAHEDRON)];
+  const at = (body: Body) => {
+    const shape = field(skin(body, 24));
+    return Array.from({ length: shape.length / 6 }, (_, i) => shape.subarray(6 * i + 3, 6 * i + 6));
+  };
+  const middle = (a: Float32Array[], b: Float32Array[]) =>
+    a.map((n, i) => Math.hypot(...n.map((x, k) => x - b[i][k]))).sort((x, y) => x - y)[Math.floor(0.95 * a.length)]; // prettier-ignore
+  let last: Step | null = null;
+  const [along, anew]: number[][] = [[], []];
+  let [one, two]: (Float32Array[] | null)[] = [null, null];
+  for (let k = 0; k < 6; k++) {
+    const share = 0.5 + 0.003 * k;
+    const now: Step = further(f, g, share, 1.3, last);
+    if (last) expect(now.mesh.from).toBe(last.mesh.from);
+    last = now;
+    // From the body before one finds what one finds from nothing.
+    expect(apart(now.body!, bodyFrom(now.mesh)!, 24)).toBeLessThan(1.5e-3);
+    const [a, b] = [at(now.body!), at(solve(f, g, share, 1.3, ROUGH).body!)];
+    if (one && two) {
+      along.push(middle(one, a));
+      anew.push(middle(two, b));
+    }
+    [one, two] = [a, b];
+  }
+  const mean = (list: number[]) => list.reduce((a, b) => a + b) / list.length;
+  expect(mean(along)).toBeLessThan(0.25 * mean(anew));
+  // It is as good as the one that is found at rest.
+  const fine = solve(f, g, 0.515, 1.3, FINE);
+  const order = last!.branes.map((b) => fine.branes.findIndex((x) => Math.hypot(...x.at.map((v, i) => v - b.at[i])) < 1e-6)); // prettier-ignore
+  const way = (X: Float64Array, i: number, j: number) => Math.hypot(...[0, 1, 2].map((a) => X[3 * i + a] - X[3 * j + a])); // prettier-ignore
+  for (let i = 0; i < 24; i++)
+    for (let j = 0; j < i; j++)
+      expect(Math.abs(way(last!.body!.points, i, j) - way(fine.body!.points, order[i], order[j]))).toBeLessThan(0.006); // prettier-ignore
+});
+
+test('branes that come together, or leap, get a net of their own', () => {
+  const [f, g] = [placesOf(CUBE), placesOf(ICOSAHEDRON)];
+  const first = further(f, g, 0.5, 1.3, null);
+  const cube = further(f, g, 1, 1.3, first);
+  expect(cube.branes).toHaveLength(8);
+  expect(fullness(cube.body!)).toBeCloseTo(6 ** -1.5, 6);
+  const other = further(f, g, 0.5, -1.3, first);
+  expect(other.mesh.from).not.toBe(first.mesh.from);
+  expect(other.body).not.toBeNull();
+});

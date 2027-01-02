@@ -1,7 +1,7 @@
 /* The enamel of the body: which half of the fundamental domain τ is in, with gold wires where j(τ) is real. */
 uniform vec4 zerosF[8], zerosG[12]; /* pairs (u, v) with v real */
 uniform float turned; /* the phase between the two */
-uniform float still; /* τ is the same everywhere */
+uniform float still; /* 1 where τ is the same everywhere, and nothing is painted */
 
 vec2 by(vec2 a, vec2 b) { return vec2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x); }
 /* 4f³/27g² at a place of the sphere, as a direction in the plane: j is real where this is. */

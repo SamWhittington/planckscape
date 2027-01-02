@@ -51,7 +51,7 @@ export default view({
 The metric solves type IIB supergravity with 24 seven-branes, and it is what remains of a K3 surface with its Ricci-flat metric when the torus in it shrinks. Close to a brane supergravity cannot be trusted, and nowhere has such a world been observed.
   `,
   cheats: md`
-Only distances _on_ the body are physical: the space around it, and so its look from outside, is an aid to the eye. Its size is free, and here always the same. Studs, beads and wires have a thickness that we chose. A single brane makes no sharp tip, though it may look so: its curvature is spread around it, much of it very close.
+Only distances _on_ the body are physical: the space around it, and so its look from outside, is an aid to the eye. Its size is free, and here always the same. Studs, beads and wires have a thickness that we chose, and wires and shades fade where $f$ or $g$ is all but gone. While something changes, the body glides after what is computed by a fraction of a second; at rest it is that and nothing else. A single brane makes no sharp tip, though it may look so: its curvature is spread around it, much of it very close.
   `,
   about: md`
     A seven-brane fills eight of the ten dimensions of string theory and is a point in the two that remain. Carry a string round it, and the coupling $\tau$ of the theory comes back changed by an element of SL(2, ℤ). Each brane also bends the two dimensions by $\pi/6$, seen from afar. A sphere needs $4\pi$, and so there are 24 of them, no more and no fewer.

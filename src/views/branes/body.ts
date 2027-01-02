@@ -1,7 +1,7 @@
 import { close, layOut } from '../../surface/alexandrov';
 import { fibration, stacks, type Fibration, type Stack, type Vec } from './fibre';
 import { areaOf, delaunay, next, prune, type Net } from '../../surface/net';
-import { meshOf, type Fineness } from './mesh';
+import { carried, meshOf, type Fineness, type Mesh } from './mesh';
 
 /** The convex body whose surface has the metric of the branes, with the area 4π. */
 export interface Body {
@@ -14,19 +14,26 @@ export interface Body {
   pieces: Uint32Array;
   /** How many corners that polyhedron has. */
   corners: number;
+  /** How far each point is from a place within, by which the next body is found sooner. */
+  out: Float64Array;
 }
 
 /** What stands out by less than this share of the radius is left to its neighbours: more, if the solver finds no way. */
 const LEAST = [4e-4, 1.2e-3, 4e-3];
 
-export function bodyOf(m: Fibration, branes: readonly Stack[], fine: Fineness): Body | null {
-  const mesh = meshOf(m, branes, fine);
+export const bodyOf = (m: Fibration, branes: readonly Stack[], fine: Fineness): Body | null =>
+  bodyFrom(meshOf(m, branes, fine));
+/** `near` is how far the points were from within on a body much like it, if there is such. */
+export function bodyFrom(mesh: Mesh, near?: Float64Array): Body | null {
   for (const least of LEAST) {
     const { net, corners } = prune(mesh, least);
     const places = new Float64Array(3 * net.n);
     corners.forEach((v, i) => places.set(mesh.places.subarray(3 * v, 3 * v + 3), 3 * i));
     // Three corners make a body without inside: two equal triangles, back to back.
-    const solved = net.n === 3 ? { net } : close(net, places);
+    const solved =
+      net.n === 3
+        ? { net }
+        : (near && close(net, places, Float64Array.from(corners, (v) => near[v]))) || close(net, places); // prettier-ignore
     if (!solved) continue;
     const X = 'r' in solved ? layOut(solved) : triangle(net);
     if (!holds(solved.net, X)) continue;
@@ -40,10 +47,11 @@ export function bodyOf(m: Fibration, branes: readonly Stack[], fine: Fineness): 
         for (let a = 0; a < 3; a++) points[3 * v + a] += weights[3 * v + k] * X[c + a];
       }
     });
+    const out = Float64Array.from({ length: mesh.n }, (_, v) => Math.hypot(points[3 * v], points[3 * v + 1], points[3 * v + 2])); // prettier-ignore
     settle(points, mesh.places, areaOf(solved.net));
     const pieces = solved.net.from.map((v) => corners[v]);
     const triangles = even(fill(solved.net, corners), points);
-    return { points, places: mesh.places, triangles, pieces: Uint32Array.from(pieces), corners: net.n }; // prettier-ignore
+    return { points, places: mesh.places, triangles, pieces: Uint32Array.from(pieces), corners: net.n, out }; // prettier-ignore
   }
   return null;
 }
@@ -206,6 +214,31 @@ export function solve(
   const branes = stacks(f, g, m);
   return { body: bodyOf(m, branes, fine), branes };
 }
+
+/** A body with the net on which it was found, for the next. */
+export interface Step {
+  body: Body | null;
+  mesh: Mesh;
+  branes: Stack[];
+}
+/** The same for a hand that moves: on the net of the step before, if that can go along. */
+export function further(
+  f: readonly Vec[],
+  g: readonly Vec[],
+  share: number,
+  phase: number,
+  last: Step | null,
+): Step {
+  const m = fibration(f, g, share, phase);
+  const branes = stacks(f, g, m);
+  const along = last && carried(last.mesh, last.branes, m, branes);
+  const body = along && bodyFrom(along.mesh, last.body?.out);
+  if (body) return { ...along, body };
+  const mesh = meshOf(m, branes, SWIFT);
+  return { mesh, branes, body: bodyFrom(mesh) };
+}
+/** For a hand that moves. */
+const SWIFT: Fineness = { long: 0.22, shift: 1, short: 0.16, round: 1.6 };
 export const ROUGH: Fineness = { long: 0.45, shift: 0.7, short: 0.08 };
 export const MIDDLE: Fineness = { long: 0.3, shift: 0.5, short: 0.05 };
 export const FINE: Fineness = { long: 0.16, shift: 0.3, short: 0.025 };

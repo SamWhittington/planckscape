@@ -5,7 +5,7 @@ import type { Vec } from './fibre';
 
 /** The points of the body, where each is on the sphere of z, and the triangles between them. */
 export interface Surface {
-  points: Float64Array;
+  points: Float64Array | Float32Array;
   spots: Float64Array;
   triangles: Uint32Array;
 }

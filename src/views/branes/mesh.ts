@@ -20,6 +20,8 @@ export interface Fineness {
   long: number;
   shift: number;
   short: number;
+  /** How long edges may be that go round branes, by how far these are: without it as precision asks for. */
+  round?: number;
 }
 
 const MOST = 6000;
@@ -85,10 +87,12 @@ export function meshOf(m: Fibration, branes: readonly Stack[], fine: Fineness): 
   };
   /** The place at the share s of the way along an edge. */
   const along = (h: number, s: number): Vec => {
-    const [p, q] = [at(from[h]), at(from[twin[h]])];
-    const x = p.map((v, k) => v * (1 - s) + q[k] * s);
-    const n = Math.hypot(...x);
-    return [x[0] / n, x[1] / n, x[2] / n];
+    const [i, j] = [3 * from[h], 3 * from[twin[h]]];
+    const x = places[i] * (1 - s) + places[j] * s;
+    const y = places[i + 1] * (1 - s) + places[j + 1] * s;
+    const z = places[i + 2] * (1 - s) + places[j + 2] * s;
+    const n = Math.hypot(x, y, z);
+    return [x / n, y / n, z / n];
   };
   // A corner on an edge: put into one of its triangles, after which Delaunay turns the edge.
   const split = (h: number, s: number) => inside((h / 3) | 0, along(h, s));
@@ -151,52 +155,52 @@ export function meshOf(m: Fibration, branes: readonly Stack[], fine: Fineness): 
   /** How the length grows from a brane outwards: as the power 1/reach of the way on the sphere. */
   const reach = (b: Stack | undefined) => (b && !b.cusp ? 12 / (12 - b.count) : 1);
   let unit = 1;
-  /** Cuts edges until each is short enough. */
   const painted = branes.some((b) => b.cusp);
-  const refine = (long: number, shift: number, short: number) => {
-    for (let round = 0, cut = true; cut && round < 40; round++) {
+  /** Cuts edges until each is short enough. What was found short enough once stays so. */
+  const refine = (long: number, shift: number, short: number, round = 1) => {
+    const good = new Set<number>();
+    for (let pass = 0, cut = true; cut && pass < 40; pass++) {
       cut = false;
       const edges = 3 * mesh.faces;
       for (let h = 0; h < edges && mesh.n < MOST - 1; h++) {
         const t = twin[h];
         if (t < h) continue;
-        const [A, B] = [special.get(from[h]), special.get(from[t])];
-        const angle = distance(at(from[h]), at(from[t])) / 2;
+        const [i, j] = [from[h], from[t]];
+        const key = i < j ? i * MOST + j : j * MOST + i;
+        if (good.has(key)) continue;
+        const [A, B] = [special.get(i), special.get(j)];
+        const angle = distance(at(i), at(j)) / 2;
         const share = A && B ? 0.5 : A ? 0.5 ** reach(A) : B ? 1 - 0.5 ** reach(B) : 0.5;
         const p = along(h, share);
         // How near the edge comes to branes other than the one at its end, or the one that it goes round.
-        const [first, second = 9] = branes.map((x) => distance(x.at, along(h, 0.5))).sort((x, y) => x - y); // prettier-ignore
+        const middle = along(h, 0.5);
+        let [first, second] = [Infinity, 9];
+        for (const b of branes) {
+          const d = distance(b.at, middle);
+          if (d < first) [first, second] = [d, Math.min(first, 9)];
+          else if (d < second) second = d;
+        }
         const [speed, turn] = pace(m, pair(p, q));
         const s = A ? share : B ? 1 - share : 0;
         const l = speed * unit * angle * (A || B ? 2 * reach(A ?? B) * s : 1);
         const far = turn * angle * (A || B ? 2 * s : 1);
         // Where colours change they must also be seen to change evenly on the way to a stack.
-        const uneven = far > shift || (painted && !A && !B && angle > 0.4 * first);
-        if (!((A && B) || angle > Math.min(0.5, 0.45 * second) || l > long || (uneven && l > short))) continue; // prettier-ignore
+        const uneven = far > shift || (painted && !A && !B && angle > 0.4 * round * first);
+        if (!((A && B) || angle > Math.min(0.5, 0.45 * round * second) || l > long || (uneven && l > short))) {
+          good.add(key);
+          continue;
+        } // prettier-ignore
         split(h, share);
         cut = true;
       }
     }
   };
-  const measure = () => {
-    for (let h = 0; h < 3 * mesh.faces; h++) {
-      const t = twin[h];
-      if (t < h) continue;
-      const [a, b] = [special.get(from[h]), special.get(from[t])];
-      const middle = along(h, 0.5);
-      const near = branes.reduce((x, y) =>
-        distance(y.at, middle) < distance(x.at, middle) ? y : x,
-      );
-      const [p, q] = [pairs.subarray(4 * from[h]), pairs.subarray(4 * from[t])];
-      const l = unit * (a || b ? spoke(m, (a ?? b)!, a ? q : p) : lengthOf(m, near, p, q));
-      mesh.length[h] = mesh.length[t] = l;
-    }
-  };
+  const measure = () => lengths(m, branes, mesh, pairs, (v) => special.get(v), unit);
   // Coarsely, for the size of the whole.
-  refine(Infinity, 1.5, 0);
+  refine(Infinity, 1.5, 0, fine.round);
   measure();
   unit = Math.sqrt((4 * Math.PI) / areaOf(mesh));
-  refine(fine.long, fine.shift, fine.short);
+  refine(fine.long, fine.shift, fine.short, fine.round);
   measure();
   // Branes first.
   const order = new Int32Array(mesh.n);
@@ -218,6 +222,91 @@ export function meshOf(m: Fibration, branes: readonly Stack[], fine: Fineness): 
     weights: new Float64Array(0),
     places: sorted,
   };
+}
+/** Gives the edges of a net the lengths of the metric, times `unit`. */
+function lengths(
+  m: Fibration,
+  branes: readonly Stack[],
+  { from, twin, faces, length, places }: Mesh,
+  pairs: Float64Array,
+  special: (v: number) => Stack | undefined,
+  unit: number,
+): void {
+  for (let h = 0; h < 3 * faces; h++) {
+    const t = twin[h];
+    if (t < h) continue;
+    const [i, j] = [3 * from[h], 3 * from[t]];
+    const [a, b] = [special(from[h]), special(from[t])];
+    const [x, y, z] = [0, 1, 2].map((k) => places[i + k] + places[j + k]);
+    const n = Math.hypot(x, y, z);
+    const middle: Vec = [x / n, y / n, z / n];
+    const near = branes.reduce((x, y) => (distance(y.at, middle) < distance(x.at, middle) ? y : x));
+    const [p, q] = [pairs.subarray(4 * from[h]), pairs.subarray(4 * from[t])];
+    const l = unit * (a || b ? spoke(m, (a ?? b)!, a ? q : p) : lengthOf(m, near, p, q));
+    length[h] = length[t] = l;
+  }
+}
+
+/** No brane goes further than this while a net goes with it, on the sphere. */
+const FAR = 0.15;
+/** Places so near to branes go with them, and others less and less. */
+const REACH = 0.4;
+/**
+ * The same net a moment later: its corners on branes go with these, and the others along with those that are near. Each new net
+ * has other corners, and so its own small errors; on one that goes along they hardly change, and nothing flickers. Nothing
+ * comes back if the net would fold, or the branes are not those of before. The branes come in the order of its corners.
+ */
+export function carried(
+  mesh: Mesh,
+  before: readonly Stack[],
+  m: Fibration,
+  now: readonly Stack[],
+): { mesh: Mesh; branes: Stack[] } | null {
+  if (now.length !== before.length) return null;
+  const left = new Set(now);
+  const branes = before.map((b) => {
+    let [best, least]: [Stack | null, number] = [null, FAR];
+    for (const x of left) {
+      const d = distance(x.at, b.at);
+      if (d < least && x.count === b.count && x.fibre === b.fibre) [best, least] = [x, d];
+    }
+    if (best) left.delete(best);
+    return best;
+  });
+  if (branes.includes(null)) return null;
+  const list = branes as Stack[];
+  const places = mesh.places.slice();
+  const pairs = new Float64Array(4 * mesh.n);
+  for (let v = 0; v < mesh.n; v++) {
+    const at = 3 * v;
+    const p: Vec = [places[at], places[at + 1], places[at + 2]];
+    let to: Vec;
+    if (v < list.length) to = list[v].at;
+    else {
+      // A mean over the branes, by the third power of their nearness (Shepard 1968).
+      let [all, x, y, z] = [1 / REACH ** 3, 0, 0, 0];
+      before.forEach((b, k) => {
+        const w = 1 / Math.max(1e-9, distance(b.at, p)) ** 3;
+        all += w;
+        x += w * (list[k].at[0] - b.at[0]);
+        y += w * (list[k].at[1] - b.at[1]);
+        z += w * (list[k].at[2] - b.at[2]);
+      });
+      const q = [p[0] + x / all, p[1] + y / all, p[2] + z / all];
+      const n = Math.hypot(...q);
+      to = [q[0] / n, q[1] / n, q[2] / n];
+    }
+    places.set(to, at);
+    pair(to, pairs, 4 * v);
+  }
+  const { from } = mesh;
+  for (let h = 0; h < from.length; h += 3)
+    if (!(side(places, from[h], from[h + 1], from[h + 2]) > 1e-6)) return null;
+  const next = { ...mesh, places, length: new Float64Array(mesh.length.length) };
+  lengths(m, list, next, pairs, (v) => list[v], 1);
+  const unit = Math.sqrt((4 * Math.PI) / areaOf(next));
+  for (let h = 0; h < next.length.length; h++) next.length[h] *= unit;
+  return { mesh: next, branes: list };
 }
 /** On which side of the great circle from a to b the place c is. */
 const side = (p: Float64Array, a: number, b: number, c: number): number => {
