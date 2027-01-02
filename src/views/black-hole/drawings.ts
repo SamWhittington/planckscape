@@ -120,6 +120,8 @@ export function course(s: S): Figure {
   // Names stand where they have room: that of the centre below its line, the others above theirs.
   const roomy = (from: number, to: number) => at(to)[1] - at(from)[1] > 13;
   const stable = lastStable(a, q2);
+  // Too near to the horizon, its line would run through the name of that.
+  const apart = top > stable && roomy(outer, stable);
   const word = (r: number, text: string) => ({ at: [LEFT + 2, at(r)[1] + 4] as const, text });
   return {
     title: over
@@ -144,7 +146,7 @@ export function course(s: S): Figure {
       level(0, '#ff8a70', false),
       level(outer, '#9fb4d8', false),
       ...(arrives ? [level(last, '#c3a1ff')] : []),
-      ...(top > stable ? [level(stable, '#c79a55')] : []),
+      ...(apart ? [level(stable, '#c79a55')] : []),
       { points: way(r, end), colour: '#e9c46a', faint: true },
       { points: falls ? way(top, r) : [[LEFT, y], [x, y]], colour: '#e9c46a' }, // prettier-ignore
       { points: dot, colour: '#fff3d6', fill: '#e9c46a', closed: true },
@@ -153,7 +155,7 @@ export function course(s: S): Figure {
       { at: [LEFT + 2, BASE - 12], text: a ? 'singularity, a ring' : 'singularity' },
       word(outer, 'horizon'),
       ...(arrives && roomy(0, last) && roomy(last, outer) ? [word(last, 'inner horizon')] : []),
-      ...(top > stable && roomy(outer, stable) ? [word(stable, 'last stable circle')] : []),
+      ...(apart ? [word(stable, 'last stable circle')] : []),
       { at: [x + 8, y + 5], text: `${r.toFixed(r < 10 ? 2 : 1)} M` },
       { at: [WIDTH - 82, 3], text: falls ? 'your clock →' : 'their clock →' },
     ],

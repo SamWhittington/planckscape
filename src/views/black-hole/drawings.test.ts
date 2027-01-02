@@ -73,3 +73,23 @@ test('who hovers sees the place change with the distance, and everything stays i
       expect((dot(s)[1] - zero) / (one - zero) / horizon(s.spin, 0)).toBeCloseTo(r, 4);
     }
 });
+
+test('no line runs through a name, and the dot goes its way without a leap', () => {
+  for (const spin of [0, 0.5, 0.94, 0.998]) {
+    let before: number[] | null = null;
+    for (let i = 0; i <= 1500; i++) {
+      const s = state({ observer: 'falls', spin, depth: i / 1500 });
+      const { lines, words } = course(s);
+      const levels = lines.filter((l) => l.points.length === 2 && l.colour !== '#e9c46a');
+      // The names of the lines stand at the left, with letters 7 high.
+      for (const { at, text } of words!.filter((w) => w.at[0] === 14))
+        for (const { points } of levels) {
+          const over = points[0][1] - at[1];
+          expect(over < 0 || over > 7, `${text}, spin ${spin}, depth ${i / 1500}`).toBe(true);
+        }
+      const now = dot(s);
+      if (before) expect(Math.hypot(now[0] - before[0], now[1] - before[1])).toBeLessThan(1);
+      before = now;
+    }
+  }
+});
