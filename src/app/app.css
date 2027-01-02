@@ -679,7 +679,10 @@ input[type='range']::-moz-range-thumb {
     bottom: 0;
     left: 0;
     width: auto;
-    height: calc(max(var(--head, 0px), var(--up)) + env(safe-area-inset-bottom));
+    /* Also after the phone was turned the buttons at the top stay free. */
+    height: calc(
+      max(var(--head, 0px), min(var(--up), 100dvh - 56px)) + env(safe-area-inset-bottom)
+    );
     max-height: none;
     padding-bottom: env(safe-area-inset-bottom);
     overflow: hidden;

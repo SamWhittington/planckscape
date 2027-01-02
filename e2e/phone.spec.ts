@@ -90,3 +90,13 @@ test('on its side the sheet stands at the right, and leaves the picture its heig
   expect(open.height).toBeGreaterThan(0.8 * 393);
   await expect(page.getByRole('tab', { name: 'Play' })).toHaveAttribute('aria-selected', 'true');
 });
+
+test('a phone that is turned keeps the head of an open sheet in sight', async ({ page }) => {
+  await look(page, 'egg');
+  await pull(page, (await sheet(page)).y + 20, 5);
+  expect((await sheet(page)).height).toBeGreaterThan(650);
+  await page.setViewportSize({ width: 851, height: 393 });
+  await page.waitForTimeout(350);
+  expect((await sheet(page)).y).toBeGreaterThan(50);
+  await expect(page.getByRole('heading', { level: 1 })).toBeInViewport({ ratio: 1 });
+});
