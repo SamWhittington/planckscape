@@ -73,7 +73,9 @@ export class Layer {
   private pieces: Piece[] = [];
   private spring = new Spring(0, 2e-5);
   /** Where each thread crosses: the three corners round the place, and its shares in them. */
-  private crossings: { corners: number[]; shares: number[]; bend: number }[] = [];
+  private crossings: { corners: number[]; shares: number[] }[] = [];
+  /** |k| at each corner. */
+  private bends = new Float32Array(0);
   private places = new Float32Array(0);
   private normals = new Float32Array(0);
 
@@ -120,9 +122,9 @@ export class Layer {
   lay(list: readonly Drawn[], regions: readonly Region[]): void {
     let count = list.reduce((n, f) => n + f.bend.length, 0);
     let from = 0;
-    this.pieces = list.map((film, i) => {
+    this.pieces = list.map((film) => {
       const n = film.bend.length;
-      const ends = film.joins ? sides(film.places, regions) : [i];
+      const ends = film.joins ? sides(film.places, regions) : [film.over];
       const feet = ends.flatMap((region, side) =>
         Array.from({ length: film.foot }, (_, k): [number, number, number] => {
           const above = (side ? n - film.foot : 0) + k;
@@ -130,7 +132,7 @@ export class Layer {
           return [region, seat(regions[region], x, y)[0], from + above];
         }),
       );
-      const piece = { film, feet, from, foot: count, round: film.joins ? film.foot : 0, carry: this.along(film, i, regions) }; // prettier-ignore
+      const piece = { film, feet, from, foot: count, round: film.joins ? film.foot : 0, carry: this.along(film, regions) }; // prettier-ignore
       count += feet.length;
       from += n;
       return piece;
@@ -146,6 +148,7 @@ export class Layer {
     this.places = new Float32Array(3 * count);
     this.normals = new Float32Array(3 * count);
     this.spring = new Spring(3 * from, 2e-5);
+    this.bends = Float32Array.from(list.flatMap((film) => [...film.bend]));
     const height = Math.ceil(count / WIDTH);
     this.points.value.dispose();
     this.points.value = new DataTexture(new Float32Array(8 * WIDTH * height), WIDTH, 2 * height, RGBAFormat, FloatType); // prettier-ignore
@@ -164,7 +167,8 @@ export class Layer {
     this.carry(now, before);
     this.pieces.forEach((p, i) => {
       p.film = { ...list[i], index: p.film.index };
-      p.carry = this.along(list[i], i, regions);
+      p.carry = this.along(list[i], regions);
+      this.bends.set(list[i].bend, p.from);
       p.feet.forEach((f) => {
         const k = 3 * (f[2] - p.from);
         f[1] = seat(regions[f[0]], list[i].places[k], list[i].places[k + 1])[0];
@@ -237,8 +241,8 @@ export class Layer {
     }
   }
 
-  private along(film: Drawn, i: number, regions: readonly Region[]): Carry {
-    return film.joins ? band(film.places, film.foot, regions) : dome(film.places, i, regions[i]);
+  private along({ places, foot, joins, over }: Drawn, regions: readonly Region[]): Carry {
+    return joins ? band(places, foot, regions) : dome(places, over, regions[over]);
   }
   private carry(now: readonly Region[], out: Float32Array): void {
     for (const p of this.pieces) p.carry(now, out, 3 * p.from);
@@ -249,11 +253,12 @@ export class Layer {
     const g = this.threads.geometry;
     const [root, way] = ['root', 'way'].map((name) => g.getAttribute(name) as BufferAttribute);
     const { places: X, normals: N } = this;
-    this.crossings.forEach(({ corners, shares, bend }, t) => {
+    this.crossings.forEach(({ corners, shares }, t) => {
       const mix = (from: Float32Array, k: number) =>
         corners.reduce((sum, c, i) => sum + shares[i] * from[3 * c + k], 0);
       const [a, b, c] = [mix(N, 0), mix(N, 1), mix(N, 2)];
       const long = Math.hypot(a, b, c);
+      const bend = corners.reduce((sum, k, i) => sum + shares[i] * this.bends[k], 0);
       root.setXYZW(t, mix(X, 0), mix(X, 1), mix(X, 2), bend);
       way.setXYZW(t, a / long, b / long, c / long, (0.618034 * t) % 1);
     });
@@ -330,11 +335,6 @@ function crossed(pieces: readonly Piece[]): Layer['crossings'] {
     let [u, v] = [(0.7548776662 * (t + 1)) % 1, (0.5698402909 * (t + 1)) % 1];
     if (u + v > 1) [u, v] = [1 - u, 1 - v];
     const shares = [1 - u - v, u, v];
-    const own = [0, 1, 2].map((c) => film.index[3 * low + c]);
-    return {
-      corners: own.map((c) => from + c),
-      shares,
-      bend: own.reduce((sum, c, i) => sum + shares[i] * film.bend[c], 0),
-    };
+    return { corners: [0, 1, 2].map((c) => from + film.index[3 * low + c]), shares };
   });
 }

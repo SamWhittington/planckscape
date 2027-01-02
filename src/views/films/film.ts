@@ -456,6 +456,8 @@ export interface Drawn {
   /** So many corners stand on each rim; and whether there are two rims, with rows of so many between them. */
   foot: number;
   joins: boolean;
+  /** Which region a film stands over that joins none. */
+  over: number;
   F: number;
   /** By how much F may be off. */
   error: number;
@@ -471,13 +473,14 @@ export interface Films {
   /** Which kinds have the same corners as in the answer before, each a little further on. */
   same: { apart: boolean; joined: boolean };
 }
-const drawn = (film: Answer, before: number | undefined, off: number): Drawn => ({
+const drawn = (film: Answer, before: number | undefined, off: number, over = 0): Drawn => ({
   places: Float32Array.from(film.places),
   bend: Float32Array.from(film.bend),
   // What goes over is gone here, and the next search may need it.
   index: film.index.slice(),
   foot: film.round || film.fixed.reduce((sum, x) => sum + x, 0),
   joins: Boolean(film.round),
+  over,
   // The error falls with the square of the size of the triangles: two nets tell what a perfect one would give.
   F: before ? film.F + (film.F - before) / 3 : film.F,
   error: Math.max(off * film.F, before ? Math.abs(film.F - before) : 0.02 * film.F),
@@ -514,7 +517,7 @@ function judged(
   const [one, other] = regions;
   const discs = Boolean(other) && round(one) && round(other);
   const apart = domes.map(([film, before], i) => {
-    const d = film && drawn(film, before, 2.5e-3);
+    const d = film && drawn(film, before, 2.5e-3, i);
     return round(regions[i]) ? exactly(d, 2 * Math.PI) : d;
   });
   // Between crooked regions side by side the net is stretched: other beginnings give another F, by up to so much.
