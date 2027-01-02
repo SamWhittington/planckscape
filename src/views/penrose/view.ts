@@ -10,7 +10,8 @@ import { spaceOf, type S } from './spaces';
 
 /** A control that belongs to one spacetime, or to two. */
 const only = (...names: string[]) => ({ when: (s: { space: string }) => names.includes(s.space) });
-const BEGIN = [0, 0, 8, -29.65, 0.866, 0, 1, 0, 0, 0, 0, 0];
+/** From far away, as from rest there; through the horizon in the middle of the diagram. */
+const BEGIN = [0, 0, 13, -29.077, 1, -0.39223, 1, 0, 0, 0, 0, 0];
 const FAR = 1e8;
 
 export const controls = {
@@ -36,7 +37,9 @@ export const controls = {
   loops: slider(0.05, 1.6, 0.6, 'Effect of loops', 'The coefficient of 1/r⁴. For a real hole it is hardly above 0', { unit: 'M⁴', step: 0.05, ...only('loops') }),
   near: slider(-4.5, -0.7, -3, 'Distance from the threshold', 'As a power of ten: at −3 the wave is weaker than one that makes a hole by a thousandth', { step: 0.1, ...only('wave') }),
   late: slider(0, 0.2, 0, 'Strength b of a late wave', 'It follows when the first has collapsed', { step: 0.005, ...only('wave') }),
-  show: choice({ both: 'Both', window: 'Window', map: 'Diagram' }, 'both', 'Show', 'What you see, where you are, or both'),
+  show: choice({ small: 'Small', both: 'Half', map: 'Full', window: 'None' }, 'small', 'Diagram', 'How much of the picture the map takes'),
+  lanterns: toggle(false, 'Lanterns', 'Small lights that hang in space and are let go one after another'),
+  nets: toggle(true, 'Nets on horizons', 'Drawn where light passes a horizon or begins at a singularity: they do not shine'),
   worlds: toggle(false, 'Colour each world', 'The sky of every other universe in a colour of its own'),
 }; // prettier-ignore
 
@@ -51,9 +54,11 @@ export default view({
 General relativity; each spacetime has a standing of its own.
   `,
   cheats: md`
-Nobody knows the skies of other worlds: they are ours, turned about, in a colour of their own. Gas is drawn only round holes for which the theory of thin discs gives its heat, and its threads are drawn by hand.
+Nobody knows the skies of other worlds: they are ours, turned about, in a colour of their own. Gas is drawn only round holes for which the theory of thin discs gives its heat, and its threads are drawn by hand. Lanterns, if you switch them on, are our addition: where each is seen, and how red, is exact, but not its size nor its brightness. The eye gets used to the dark, and so does the window. Time does not run evenly: where much happens, as at a horizon, the film goes slowly, and only the reading tells your own time.
   `,
   about: md`
+    **What you see.** The window shows the light that arrives where you are. Switch on the {gold|lanterns}, and small lights hang in space and are let go one after another; they turn red as they fall away from you. {gold|Golden} nets lie on horizons and {red|coral} ones on singularities. Where a fall must end, the {red|coral} net closes round you. Drag the picture to look about. At first you look to the left of the map.
+
     **How to read the map.** In a Penrose diagram light runs at 45 degrees, everywhere, and all of space and time has its place on one page. Each point is a sphere. Nobody’s path is ever flatter than light: so the {blue|blue wedge} below you holds all that can have reached you, and the {gold|golden wedge} above you all that you can still reach.
 
     You are the {white|pearl}. Drag it to any other event. Drag the tip of its {gold|arrow} to change your speed: it cannot leave the wedge. The small pearls ahead are the ticks of your clock, if you do nothing. {gold|Golden} lines are horizons, {red|toothed} ones singularities, {blue|blue} ones infinity.
@@ -67,29 +72,34 @@ Nobody knows the skies of other worlds: they are ours, turned about, in a colour
   }, // prettier-ignore
   loose: ['flight', 'gaze', 'engine', 'growth', 'spin', 'mass', 'rate', 'core', 'pour', 'throat', 'least', 'loops', 'near'], // prettier-ignore
   minis: minis as never,
+  families: {
+    Universes: ['Flat space', 'de Sitter', 'Anti-de Sitter', 'Ours', 'Wormhole'],
+    'Black holes': ['For ever', 'Charged', 'Extremal', 'Bare', 'Rotating', 'Island', 'Two walls', 'Tiled'],
+    'Collapse, bounce': ['A star falls', 'Critical', 'In plain sight', 'Poured light', 'Evaporates', 'Smooth core', 'Bounce', 'Loops'],
+  }, // prettier-ignore
   chapter,
   scenes: {
     'For ever': { ...plain, space: 'hole', flight: BEGIN },
-    'Flat space': { ...plain, space: 'flat', flight: [0, 0, 6, -2, 1, 0, 1, 0, 0, 0, 0, 0], gaze: [1.4, 0.1, 0.95] },
-    'A star falls': { ...still, space: 'star', flight: [0, 0, 15, -9.5, 1.07, 0, 1, 0, 0, 0, 0, 0] },
-    Charged: { ...plain, space: 'charged', charge: 0.8, flight: [0, 0, 8, -34.475, 0.8718, 0, 1, 0, 0, 0, 0, 0] },
-    Extremal: { ...plain, space: 'charged', charge: 1, flight: [0, 0, 7, -30.17, 0.8571, 0, 1, 0, 0, 0, 0, 0] },
-    Bare: { ...plain, space: 'charged', charge: 1.12, flight: [0, 0, 7, -35.63, 0.8602, 0, 1, 0, 0, 0, 0, 0] },
-    Rotating: { ...plain, space: 'kerr', spin: 0.9, flight: [0, 0, 11, -16.01, 1.6171, -1.34, 1, 0, 0, 0, 0, 0] },
-    'de Sitter': { ...plain, space: 'growing', flight: [0, 0, 3, 0, 0.9539, 0, 1, 0, 0, 0, 0, 0], gaze: [1.4, 0.1, 0.95] },
-    'Anti-de Sitter': { ...plain, space: 'walled', flight: [0, 0, 12, -2, 1.562, 0, 1, 0, 0, 0, 0, 0] },
-    Island: { ...plain, space: 'island', growth: 0.015, flight: [0, 0, 4.05, 0, 0.51, 0, 1, 0, 0, 0, 0, 0] },
-    'Two walls': { ...plain, space: 'twins', mass: 1.5, flight: [0, 0, 7, -4.44, 1.7382, 0, 1, 0, 0, 0, 0, 0] },
+    'Flat space': { ...plain, space: 'flat', flight: [0, 0, 16, -14, 1.25, -0.75, 1, 0, 0, 0, 0, 2.5] },
+    'A star falls': { ...still, space: 'star', flight: [0, 0, 21, -14, 1.05, 0, 1, 0, 0, 0, 0, 0] },
+    Charged: { ...plain, space: 'charged', charge: 0.8, flight: [0, 0, 12, -29.057, 1, -0.40277, 1, 0, 0, 0, 0, 0] },
+    Extremal: { ...plain, space: 'charged', charge: 1, flight: [0, 0, 11, -26.87, 1, -0.4166, 1, 0, 0, 0, 0, 0] },
+    Bare: { ...plain, space: 'charged', charge: 1.12, flight: [0, 0, 11, -25, 1, -0.41, 1, 0, 0, 0, 0, 0] },
+    Rotating: { ...plain, space: 'kerr', spin: 0.9, flight: [0, 0, 13, -22.488, 1.25, -0.84594, 1, 0, 0, 0, 0, 0] },
+    'de Sitter': { ...plain, space: 'growing', flight: [0, 0, 3, 0, 1, 0.3, 1, 0, 0, 0, 0, 0], gaze: [0.5, 0.05, 0.95] },
+    'Anti-de Sitter': { ...plain, space: 'walled', flight: [0, 0, 12, 0, 1.6463, 0, 1, 0, 0, 0, 0, 4] },
+    Island: { ...plain, space: 'island', growth: 0.015, flight: [0, 0, 4.4, -18.218, 0.545, -0.20487, 1, 0, 0, 0, 0, 0] },
+    'Two walls': { ...plain, space: 'twins', mass: 1.5, flight: [0, 0, 8, -3.7622, 2.2, -1.0075, 1, 0, 0, 0, 0, 0] },
     Ours: { ...plain, space: 'cosmos', flight: [0, 0, 0.001, 0.96, 0, 0, 1, 0, 0, 0, 0, 0] },
     Evaporates: { ...still, space: 'evaporation', rate: 0.008, flight: [0, 0, 9, -8, 1, 0, 1, 0, 0, 0, 0, 0] },
-    'In plain sight': { ...still, space: 'wave', near: -3, late: 0.08, flight: [0, 0, 0.4, 8.45, 0, 0, 1, 0, 0, 0, 0, 0] },
+    'In plain sight': { ...still, space: 'wave', near: -3, late: 0.02, flight: [0, 0, 0.4, 8.45, 0, 0, 1, 0, 0, 0, 0, 0] },
     Critical: { ...still, space: 'wave', near: -3, late: 0, flight: [0, 0, 0.4, 8.45, 0, 0, 1, 0, 0, 0, 0, 0] },
     'Poured light': { ...still, space: 'pour', pour: 0.051, flight: [0, 0, 11, -6, 1, 0, 1, 0, 0, 0, 0, 0] },
-    Tiled: { ...plain, space: 'tiled', charge: 0.95, flight: [0, 0, 3.4, -13.61, 0.5667, -0.25, 1, 0, 0, 0, 0, 0] },
+    Tiled: { ...plain, space: 'tiled', charge: 0.95, flight: [0, 0, 4.2, -13.534, 0.72, -0.54427, 1, 0, 0, 0, 0, 0] },
     Wormhole: { ...plain, space: 'throat', throat: 2, flight: [0, 0, 9, -10, 1.0595, -0.35, 1, 0, 0, 0, 0, 0] },
-    Bounce: { ...plain, space: 'bounce', least: 1, flight: [0, 0, 8, -33.13, 0.8671, 0, 1, 0, 0, 0, 0, 0] },
+    Bounce: { ...plain, space: 'bounce', least: 1, flight: [0, 0, 11, -24.189, 1, -0.42552, 1, 0, 0, 0, 0, 0] },
     'Smooth core': { ...still, space: 'core', core: 0.5, flight: [0, 0, 8, -8, 1, 0, 1, 0, 0, 0, 0, 0] },
-    Loops: { ...plain, space: 'loops', loops: 0.6, flight: [0, 0, 8, -32.56, 0.8661, 0, 1, 0, 0, 0, 0, 0] },
+    Loops: { ...plain, space: 'loops', loops: 0.6, flight: [0, 0, 11, -25.063, 1, -0.42635, 1, 0, 0, 0, 0, 0] },
   }, // prettier-ignore
   repair: (s) => {
     // In a growing space a charged hole has three horizons only for some charges.

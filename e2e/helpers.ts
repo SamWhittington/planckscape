@@ -35,6 +35,26 @@ export async function open(page: Page, address: string): Promise<void> {
   }
 }
 
+/** All scenes of a view, and the family in which each is shown, where there are such. */
+export async function scenes(page: Page): Promise<{ name: string; family?: string }[]> {
+  const shown = page.getByRole('group', { name: 'Scenes' }).getByRole('button');
+  const families = page.getByRole('group', { name: 'Families' }).getByRole('button');
+  const list: { name: string; family?: string }[] = [];
+  for (const family of await families.allInnerTexts()) {
+    await families.filter({ hasText: family }).click();
+    list.push(...(await shown.allInnerTexts()).map((name) => ({ name: name.trim(), family })));
+  }
+  return list.length ? list : (await shown.allInnerTexts()).map((name) => ({ name: name.trim() }));
+}
+/** Goes to a scene, wherever it is shown. */
+export async function choose(page: Page, name: string): Promise<void> {
+  const one = page.getByRole('group', { name: 'Scenes' }).getByRole('button', { name, exact: true }); // prettier-ignore
+  const families = page.getByRole('group', { name: 'Families' }).getByRole('button');
+  for (let i = 0; i < (await families.count()) && !(await one.isVisible()); i++)
+    await families.nth(i).click();
+  await one.click();
+}
+
 /** Waits until the picture is at rest and hides nothing any more. */
 export async function rest(page: Page): Promise<void> {
   const frames = () =>

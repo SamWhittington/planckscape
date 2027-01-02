@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { HAS_CARD } from './browsers.ts';
-import { complaints, difference, open, picture, rest, VIEWS } from './helpers.ts';
+import { choose, complaints, difference, open, picture, rest, scenes, VIEWS } from './helpers.ts';
 
 /** Why some tests run in one browser only: pictures are compared, whose resolution follows the machine without a card. */
 const LONG = 'the long form, in one browser and with a graphics card';
@@ -41,10 +41,10 @@ for (const view of VIEWS)
       test.slow();
       const wrong = complaints(page);
       await open(page, view);
-      const scenes = page.getByRole('group', { name: 'Scenes' }).getByRole('button');
+      const names = (await scenes(page)).map((s) => s.name);
       const done = new Set<string>();
-      for (let i = 0; i < (await scenes.count()); i++) {
-        await scenes.nth(i).click();
+      for (const scene of names) {
+        await choose(page, scene);
         let before = '';
         const inputs = page.locator('#page input:not([type=radio]), #page fieldset');
         for (let k = 0; k < (await inputs.count()); k++) {
@@ -67,8 +67,8 @@ for (const view of VIEWS)
         }
       }
       const missing: string[] = [];
-      for (let i = 0; i < (await scenes.count()); i++) {
-        await scenes.nth(i).click();
+      for (const scene of names) {
+        await choose(page, scene);
         const inputs = page.locator('#page input:not([type=radio]), #page fieldset');
         for (let k = 0; k < (await inputs.count()); k++) {
           const name = await nameOf(inputs.nth(k));
@@ -81,13 +81,14 @@ for (const view of VIEWS)
 
     test('an address brings back every scene', async ({ page, browserName }, { project }) => {
       test.skip(browserName !== 'chromium' || project.name === 'phone' || !HAS_CARD, LONG);
+      // Two pictures for each scene, of which one view has twenty-one.
+      test.slow();
       const wrong = complaints(page);
       await open(page, view);
-      const scenes = page.getByRole('group', { name: 'Scenes' }).getByRole('button');
-      const names = await scenes.allInnerTexts();
+      const names = (await scenes(page)).map((s) => s.name);
       expect(names.length).toBeGreaterThan(1);
       for (const name of names) {
-        await scenes.filter({ hasText: name }).first().click();
+        await choose(page, name);
         const there = await picture(page);
         await page.waitForTimeout(350);
         const address = page.url();

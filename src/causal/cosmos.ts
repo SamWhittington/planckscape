@@ -138,6 +138,9 @@ export class Cosmos extends Space<Voyager> {
     const w = Math.sqrt(1 + dot(side, side) / m.a ** 2);
     m.q = plus(side, m.n, m.a * w * Math.sinh(Math.asinh(out / w) + chi));
   };
+  override ahead(): Vec3 {
+    return [0.9, 0.3, 0.2];
+  }
   weight = (): number => 0;
   /** All light comes from the glow at last, if no galaxy is in the way: the picture finds out which. */
   look(m: Voyager, psi: number): Ray {

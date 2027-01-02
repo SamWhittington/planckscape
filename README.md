@@ -18,9 +18,9 @@ _Black holes_
 
 - **The black hole.** A rotating, charged hole with its disc, before the real night sky. Unfold its ring of light, in
   which the whole sky appears again and again.
-- **Fly the Penrose diagrams.** Eighteen spacetimes, each with its map and the sky that one sees there. Fall through a
-  charged hole into the next universe, along the axis of a rotating one, through a wormhole, or past a singularity in plain
-  sight.
+- **Fly the Penrose diagrams.** Twenty-one spacetimes, each with the sky that one sees there and its map. Fall through a
+  charged hole into the next universe, along the axis of a rotating one, through a wormhole, or watch a wave collapse almost to a
+  black hole.
 - **Hawking’s radiation.** Follow a particle that leaves a hole back in time, to the short waves of empty space from which the
   horizon made it, and count how many there are.
 - **Black holes in company.** Any number of charged holes at rest, and the shadows of their shadows.

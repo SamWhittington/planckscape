@@ -9,6 +9,8 @@ import { gzipSync } from 'node:zlib';
 const START = 233;
 const NAMED = 0.3;
 const EACH = 60;
+/** One view tells of twenty-one spacetimes, each with a text and a drawing of its own. */
+const MORE = { penrose: 70 };
 
 const manifest = JSON.parse(readFileSync('dist/.vite/manifest.json', 'utf8'));
 const size = (file) => gzipSync(readFileSync(`dist/${file}`)).length / 1000;
@@ -42,5 +44,5 @@ const costs = views.map((v) => {
 });
 const first = costs.find(([name]) => name === 'black-hole')[1];
 report('start', total(shared) + first, START + NAMED * views.length);
-for (const [name, kB] of costs) report(name, kB, EACH);
+for (const [name, kB] of costs) report(name, kB, MORE[name] ?? EACH);
 process.exit(good ? 0 : 1);

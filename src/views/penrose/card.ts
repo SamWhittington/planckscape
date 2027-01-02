@@ -5,5 +5,6 @@ export default {
   wing: 'holes',
   name: 'Fly the Penrose diagrams',
   line: 'Travel through twenty-one spacetimes, and see at once what your window shows and where you are in all of space and time.',
-  poster: 'space=charged&flight=0,0,5.2,-14,1,-0.35,1,0,0,0,0,0',
+  poster:
+    'space=twins&flight=1,0,0.964675,0.329587,2.20001,-2.62743,1,0,0,0,0,0&gaze=-0.05,0.03,0.9',
 } satisfies Card;

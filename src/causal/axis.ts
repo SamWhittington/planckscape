@@ -66,7 +66,7 @@ export class Axis extends Still {
     const end = (fate: Ray['fate'], angle = Math.abs(th)): Ray => ({
       fate, world: fate === 'sky' ? worldAt(x, y, r < 0) : 0, angle, E, twist: phi + way * turn(r), passes,
     }); // prettier-ignore
-    trail?.(r, 0, this.at(m));
+    trail?.(r, 0, this.at(m), E, p / S0);
     for (let i = 0; i < 2500; i++) {
       const S = r * r + a * a;
       const h = -Math.min(
@@ -114,7 +114,7 @@ export class Axis extends Still {
         const share = (n * Math.PI - Math.PI / 2 - th1) / (Math.abs(th) - th1);
         passes.push(r1 + share * (r - r1));
       }
-      trail?.(r, Math.abs(th), [0, 0]);
+      trail?.(r, Math.abs(th), [0, 0], E, p / now);
       if (r * r + (a * Math.cos(th)) ** 2 < RING) return end('ring');
       if (Math.abs(r) > far && p * r < 0)
         return end(

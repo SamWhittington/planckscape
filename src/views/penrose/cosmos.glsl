@@ -5,7 +5,7 @@ uniform vec3 eyeAt;    /* in billions of light years of today */
 uniform vec4 era;      /* the scale of space and the way of light, now and when space became clear */
 uniform highp sampler2D growth; /* the scale of space by the way of light */
 uniform float end;
-const float CELL = 2.6;
+const float CELL = 1.9;
 /* No galaxy before space had a twentieth of its size of today. */
 const float FIRST = 0.055;
 
@@ -26,7 +26,7 @@ float cloud(vec3 x) {
 /* A spiral seen from the side on which it happens to lie; `blur` is how wide a pixel is there. */
 vec3 galaxy(vec3 off, vec3 d, vec4 one, vec4 two, float blur, float redder) {
   vec3 axis = normalize(two.xyz - 0.5), across = normalize(cross(axis, d));
-  float size = 0.055 * (0.5 + two.w), flatter = mix(0.25, 1.0, abs(dot(axis, d)));
+  float size = 0.085 * (0.35 + two.w * two.w), flatter = mix(0.25, 1.0, abs(dot(axis, d)));
   vec2 p = vec2(dot(off, across), dot(off, cross(across, d)) / flatter) / size;
   float fine = blur / size, r2 = dot(p, p) / (1.0 + fine * fine);
   if (r2 > 9.0) return vec3(0);
@@ -44,7 +44,7 @@ void main() {
   /* From cell to cell of a grid, in each of which chance puts two galaxies. */
   vec3 at = eyeAt / CELL, cell = floor(at), back = 1.0 / (abs(d) + 1e-9), way = sign(d), next = (way * (cell - at) + 0.5 * way + 0.5) * back;
   float gone = 0.0;
-  for (int i = 0; i < 70 && gone * CELL < deep; i++) {
+  for (int i = 0; i < 96 && gone * CELL < deep; i++) {
     for (int k = 0; k < 2; k++) {
       vec4 one = hash4(1.7 * cell + 91.0 * float(k) + 3.0), two = hash4(cell + 47.0 * float(k) + 11.0);
       vec3 v = (cell + 0.2 + 0.6 * one.xyz) * CELL - eyeAt;
@@ -52,7 +52,7 @@ void main() {
       if (far < 0.05 || far > deep) continue;
       float scale = scaleAt(era.y - far);
       if (scale < FIRST) continue;
-      light += 0.9 * smoothstep(FIRST, 2.5 * FIRST, scale) * galaxy(v - d * far, d, one, two, pixel * far, w * era.x / scale);
+      light += 2.2 * smoothstep(FIRST, 2.5 * FIRST, scale) * galaxy(v - d * far, d, one, two, pixel * far, w * era.x / scale);
     }
     if (next.x < next.y && next.x < next.z) { gone = next.x; next.x += back.x; cell.x += way.x; }
     else if (next.y < next.z) { gone = next.y; next.y += back.y; cell.y += way.y; }
@@ -62,7 +62,10 @@ void main() {
   vec3 x = (eyeAt + d * deep) * 0.9;
   float uneven = 0.5 * cloud(x) + 0.3 * cloud(2.3 * x + 5.0) + 0.2 * cloud(5.1 * x + 9.0);
   float T = 2970.0 * era.z / era.x / w * (1.0 + 0.16 * (uneven - 0.5));
-  if (T > 420.0) light += 1.5 * blackBody(T) / luminance(blackBody(2970.0));
+  /* The eye gets used to the dark, as far as it can. */
+  vec3 glow = blackBody(T);
+  float even = luminance(blackBody(2970.0 * era.z / era.x));
+  light += smoothstep(560.0, 1100.0, T) * 0.42 * glow / luminance(blackBody(2970.0)) * pow(luminance(blackBody(2970.0)) / max(even, 1e-9), 0.86);
   light += tint * vec3(.05, .022, .01) * (0.3 + 1.4 * uneven * uneven);
   show(q, light);
 }

@@ -41,7 +41,7 @@ void main() {
         float r = mix(R.x, R.y, f);
         if (r > disc.y && r < disc.z) {
           vec4 g = shine(r, atan(dot(on, e2), dot(on, e1)), vec2(E, 0), disc.y, disc.z);
-          light += through * g.rgb;
+          light += bright.y * through * g.rgb;
           through *= 1.0 - g.a;
         }
       }
@@ -51,12 +51,20 @@ void main() {
   light += glow * pow(max(ray.w, 0.0), 1.7) * mix(vec3(1, .5, .16), vec3(1, .82, .52), smoothstep(0.3, 2.5, ray.w)) / max(w, 0.05);
   float shift = 1.0 / max(abs(E), 1e-4);
   if (fate >= 10) light += through * skyOf(fate - 10, x, shift);
-  else if (fate == 1) light += through * EMBER * 9.0;
+  else if (fate == 1) light += through * unknown(x, dFdx(x) * fine / lens.z, dFdy(x) * fine / lens.z, 0.22);
   else if (fate == 3) light += through * vec3(1, .36, .14) * 0.9;
   else if (fate == 2) {
-    /* The surface of the star: 5800 K, with a grain that is drawn. */
-    float grain = 0.5 * noise(x * 26.0) + 0.3 * noise(x * 61.0) + 0.4 * noise(x * 9.0 + 4.0);
-    light += blackBody(5800.0 * shift * (0.9 + 0.16 * grain)) * (0.72 + 0.5 * grain);
+    /* The surface of the star: 5800 K, with cells that are drawn, as fine as the picture can show. */
+    float page = max(length(dFdx(x)), length(dFdy(x))) * fine / lens.z, grain = 0.0, sum = 0.0, k = 7.0;
+    for (int i = 0; i < 8; i++) {
+      float part = (i < 2 ? 0.6 : 1.0) * smoothstep(0.55, 0.2, page * k);
+      float n = noise(x * k + float(i) * 7.3);
+      grain += part * (i % 2 == 0 ? n : 1.0 - abs(2.0 * n - 1.0));
+      sum += part + 0.02;
+      k *= 1.9;
+    }
+    grain = smoothstep(0.25, 0.75, grain / sum);
+    light += blackBody(5800.0 * shift * (0.86 + 0.2 * grain)) * (0.55 + 0.9 * grain);
   }
-  show(q, light);
+  show(q, closing(light, d));
 }

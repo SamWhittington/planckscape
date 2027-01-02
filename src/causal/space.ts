@@ -24,8 +24,9 @@ export interface Ray {
   world: number;
   /** The angle that it went round the centre. */
   angle: number;
-  /** Its frequency there, if it arrives with 1. */
+  /** Its energy, which is its frequency far away, if it arrives with 1; and where it was sent, if that is another. */
   E: number;
+  sent?: number;
   /** Light picked up on the way from what falls in. */
   glow?: number;
   /** By how much space has turned it round the axis. */
@@ -33,8 +34,11 @@ export interface Ray {
   /** Radii at which it passed the plane of the gas. */
   passes?: number[];
 }
-/** Told of every place that a ray passes, from the eye back: the radius, the angle, and the place in the diagram. */
-export type Trail = (radius: number, angle: number, at: Vec2) => void;
+/**
+ * Told of every place that a ray passes, from the eye back: the radius, the angle, and the place in the diagram; and its
+ * energy and its rate dr/dλ there, in the terms of a traveller, where it arrives with the frequency 1.
+ */
+export type Trail = (radius: number, angle: number, at: Vec2, E: number, p: number) => void;
 
 /** What a part of the diagram is, for its colour: the number of a world, or a region that is none. */
 export type Tone = number | 'black' | 'white' | 'ages' | 'star' | 'light';
@@ -95,6 +99,10 @@ export abstract class Space<T extends Traveller = Traveller> {
   abstract go(m: T, h: number, engine?: Engine): void;
   /** The light that arrives at the angle psi from the direction outwards. */
   abstract look(m: T, psi: number, trail?: Trail): Ray;
+  /** Straight ahead: towards the centre; where nothing marks it, always the same way. */
+  ahead(m: T): Vec3 {
+    return [-m.n[0], -m.n[1], -m.n[2]];
+  }
   /** Changes the speed upwards by a rapidity: it makes the light that goes inwards e^chi times as quick to pass. */
   abstract boost(m: T, chi: number): void;
   /** Puts somebody on a circle, if there is one at their radius; tells whether. */

@@ -27,13 +27,13 @@ const rays = SPACES.flatMap(([law, throat, horizons, middle, r]) =>
 );
 const input = rays.flatMap((x) => [x.r, x.rate, x.E, x.l, ...x.law, ...x.horizons, x.throat, x.middle, 0, 0]); // prettier-ignore
 const call = (part: string) =>
-  `follow(x(0).x, x(0).y, x(0).z, x(0).w, x(1), x(3).x, x(2), int(x(3).y), 1., 160., 0, 0, 1., 1., 400).${part}`;
+  `follow(x(0).x, x(0).y, x(0).z, x(0).w, x(1), 0., x(3).x, x(2), int(x(3).y), 1., 160., 0, 0, 1., 1., 400).${part}`;
 
 test('the card follows light through every horizon as the 64-bit source does', () => {
   const fates = onCard(gl, kernels, call('m0'), input, 4);
   const passes = onCard(gl, kernels, call('m1'), input, 4);
   const misses = rays.flatMap((x, i) => {
-    const [[fate, angle, a, b], radii] = follow(x.r, x.rate, x.E, x.l, x.law, x.throat, x.horizons, x.middle, 1, 160, 0, 0, 1, 1, 400); // prettier-ignore
+    const [[fate, angle, a, b], radii] = follow(x.r, x.rate, x.E, x.l, x.law, 0, x.throat, x.horizons, x.middle, 1, 160, 0, 0, 1, 1, 400); // prettier-ignore
     expect([...fates.slice(4 * i, 4 * i + 4)].filter((_, k) => k !== 1)).toEqual([fate, a, b]);
     radii.forEach((r, k) => expect(Math.abs(passes[4 * i + k] - r) / (1 + r)).toBeLessThan(2e-3));
     // Light that hardly passes a hole goes round it for long, and no step is small enough for it.

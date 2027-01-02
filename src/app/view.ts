@@ -239,8 +239,9 @@ export interface View<C extends Controls = Controls> {
   actions?: Record<string, [label: string, hint: string, when?: (state: StateOf<C>) => boolean]>;
   /** States worth seeing, by name. */
   scenes: Record<string, Partial<StateOf<C>>>;
-  /** Their small drawings, where a name alone says too little. */
+  /** Their small drawings, where a name alone says too little; and the families in which so many of them are shown. */
   minis?: Record<string, Mini>;
+  families?: Record<string, readonly string[]>;
   /** Controls that may move while a scene still counts as the same; without it the camera. */
   loose?: readonly (keyof C)[];
   /** What is told of the thing that is shown now, if they are several. */

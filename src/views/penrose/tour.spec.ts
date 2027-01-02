@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { complaints, open, rest } from '../../../e2e/helpers.ts';
+import { choose, complaints, open, rest } from '../../../e2e/helpers.ts';
 
 test('penrose: go through a horizon by hand, change the speed, and let time run', async ({
   page,
@@ -47,23 +47,49 @@ test('penrose: go through a horizon by hand, change the speed, and let time run'
 test('penrose: each spacetime tells its own story, and a dial changes it', async ({ page }) => {
   const wrong = complaints(page);
   await open(page, 'penrose');
-  const scene = (name: string) =>
-    page.getByRole('group', { name: 'Scenes' }).getByRole('button', { name, exact: true });
-  await scene('Charged').click();
+  await choose(page, 'Charged');
   await expect(page.getByRole('heading', { name: 'A charged hole' })).toBeVisible();
   await page.locator('input[name=charge]').fill('1');
   await expect(page.getByRole('heading', { name: 'As much charge as mass' })).toBeVisible();
   await page.locator('input[name=charge]').fill('1.2');
   await expect(page.getByLabel('Readings')).toContainText('Everywhere open to view');
-  await scene('In plain sight').click();
+  await choose(page, 'In plain sight');
   const readings = page.getByLabel('Readings');
-  await expect(readings).toContainText('a hole that does not hide it');
+  await expect(page.getByRole('heading', { name: 'In plain sight, or hidden?' })).toBeVisible();
+  await expect(readings).toContainText('seen, and no black hole');
+  await page.locator('input[name=late]').fill('0.08');
+  await expect(readings).toContainText('seen, past a black hole');
   await page.locator('input[name=late]').fill('0.16');
-  await expect(readings).toContainText('hidden by a hole');
-  await page.locator('input[name=late]').fill('0.02');
-  await expect(readings).toContainText('no black hole');
+  await expect(readings).toContainText('hidden by a black hole');
   await page.getByRole('tab', { name: 'Trust' }).click();
-  await expect(page.locator('.labels')).toContainText('contested');
-  await expect(page.locator('.claims')).toContainText('OpenAI');
+  await expect(page.locator('.labels')).toContainText('toy');
+  for (const name of ['Horowitz', 'Santos', 'OpenAI', 'Choptuik'])
+    await expect(page.locator('.claims')).toContainText(name);
+  expect(wrong).toEqual([]);
+});
+
+test('penrose: the window is the picture and the map lies small in its corner, or as it was', async ({
+  page,
+}, { project }) => {
+  test.skip(project.name === 'phone', 'there the scenes are one row, without families');
+  const wrong = complaints(page);
+  await open(page, 'penrose');
+  // Every one of the twenty-one spacetimes has its place in a family.
+  const families = page.getByRole('group', { name: 'Families' }).getByRole('button');
+  await expect(families).toHaveCount(3);
+  await families.filter({ hasText: 'Universes' }).click();
+  await page.getByRole('button', { name: 'Wormhole', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'A wormhole' })).toBeVisible();
+  await expect(page.locator('input[name=show][value=small]')).toBeChecked();
+  // A dial that is moved leaves one in the family, also for whoever comes by a link.
+  await open(page, 'penrose?space=wave&late=0.08&flight=0,0,0.4,8.45,0,0,1,0,0,0,0,0');
+  await expect(page.getByRole('button', { name: 'Collapse, bounce' })).toHaveAttribute('aria-pressed', 'true'); // prettier-ignore
+  await page.getByText('Half', { exact: true }).click();
+  await rest(page);
+  await expect.poll(() => page.url()).toContain('show=both');
+  // Whoever folds the panel has the whole window.
+  await page.getByRole('button', { name: 'Panel' }).click();
+  await expect(page.locator('.panel')).toBeHidden();
+  await rest(page);
   expect(wrong).toEqual([]);
 });

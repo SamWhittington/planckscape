@@ -1,13 +1,14 @@
 import type { Store } from '../../app/store';
 import type { Fact, Figure, Point, ViewPicture } from '../../app/view';
 import { Cosmos } from '../../causal/cosmos';
-import { plus } from '../../causal/motion';
+import { dot, plus } from '../../causal/motion';
+import { Film } from '../../causal/pace';
 import type { End, Space, Traveller } from '../../causal/space';
 import { Still } from '../../causal/still';
 import { Wave } from '../../causal/wave';
 import type { Frame, Stage } from '../../gpu/stage';
 import type { Vec2 } from '../../kernel/types';
-import { ARROW, Chart, type Pane } from './chart';
+import { Chart, type Pane } from './chart';
 import { plan } from './plan';
 import { paceOf, spaceOf, type S } from './spaces';
 import { gazeOf, Window } from './window';
@@ -18,6 +19,11 @@ const KICK = 0.15;
 const STEEP = 0.985;
 /** Rays that are drawn in the diagram, from each side of the traveller. */
 const RAYS = 4;
+/** So long a push, a turn or the way to an orbit takes (s), so that nothing leaps. */
+const GLIDE = 0.8;
+/** The way ahead is followed so many steps of the film, each so long (s). */
+const AHEAD = 260;
+const EACH = 0.11;
 /** Whoever turns to the window moves it by so many radians for one unit of the picture. */
 const TURN = 0.9;
 const ENDS: Record<End, string> = {
@@ -27,18 +33,34 @@ const ENDS: Record<End, string> = {
   late: 'goes on beyond the map',
 };
 
-/** How the picture is divided: what is free of it for the window and for the diagram. An upright one has the window above. */
-export function panes([x, y]: readonly [number, number], show: S['show']): { window: Pane | null; map: Pane | null } {
+/**
+ * How the picture is divided: what is free of it for the window and for the diagram. A small diagram lies in a corner of
+ * the window, as large as its `shape` asks, in pixels of the page; an upright picture that is halved has the window above.
+ */
+export function panes([x, y]: readonly [number, number], show: S['show'], pixel: number, shape: (most: Vec2) => Vec2): { window: Pane | null; map: Pane | null } {
   const all: Pane = [-x, x, -y, y];
-  if (show !== 'both') return { window: show === 'window' ? all : null, map: show === 'map' ? all : null };
+  if (show === 'window') return { window: all, map: null };
+  if (show === 'map') return { window: null, map: all };
+  if (show === 'small') {
+    const upright = y > x;
+    const most: Vec2 = upright ? [(0.9 * x) / pixel, (0.62 * y) / pixel] : [Math.min(330, (0.72 * x) / pixel), Math.min(340, (0.96 * y) / pixel)];
+    const [wide, high] = shape(most).map((v) => v * pixel);
+    const [side, top] = [(upright ? 10 : 16) * pixel, 58 * pixel];
+    // On a phone that lies on its side the panel has the corner at the right.
+    if (!upright && (2 * y) / pixel < 520) return { window: all, map: [-x + side, -x + side + wide, -y + side, -y + side + high] };
+    return {
+      window: all,
+      map: upright ? [-x + side, -x + side + wide, y - top - high, y - top] : [x - side - wide, x - side, -y + side, -y + side + high],
+    };
+  }
   const cut = 0.12 * x;
   return x >= y
     ? { window: [-x, cut, -y, y], map: [cut, x, -y, y] }
     : { window: [-x, x, 0, y], map: [-x, x, -y, 0] };
 } // prettier-ignore
-/** The window goes on to the edges of the canvas, where there is no diagram. */
-const whole = ([, right, low]: Pane, map: Pane | null): Pane => {
-  if (!map) return [-FAR, FAR, -FAR, FAR];
+/** The window goes on to the edges of the canvas, where there is no diagram beside it. */
+const whole = ([, right, low]: Pane, map: Pane | null, show: S['show']): Pane => {
+  if (!map || show !== 'both') return [-FAR, FAR, -FAR, FAR];
   return map[0] >= right ? [-FAR, right, -FAR, FAR] : [-FAR, FAR, low, FAR];
 };
 const FAR = 99;
@@ -52,6 +74,8 @@ function slope(space: Space, m: Traveller): number {
   const dt = q[1] - p[1];
   return dt > 0 ? Math.min(1, Math.max(-1, (q[0] - p[0]) / dt)) : 0;
 }
+/** An angle between −π and π. */
+const around = (x: number) => Math.atan2(Math.sin(x), Math.cos(x));
 const rapidity = (v: number) => Math.atanh(Math.min(0.999999, Math.max(-0.999999, v)));
 
 export default function penrose(stage: Stage, store: Store<S>): ViewPicture<S> {
@@ -60,6 +84,7 @@ export default function penrose(stage: Stage, store: Store<S>): ViewPicture<S> {
   let s = store.get();
   let space: Space;
   let m: Traveller;
+  let film: Film;
   /** The numbers from which this journey began. */
   let begun: readonly number[] = s.flight;
   let past: Vec2[] = [];
@@ -69,7 +94,11 @@ export default function penrose(stage: Stage, store: Store<S>): ViewPicture<S> {
   let [own, held] = [false, false];
   let sketch: Figure | null = null;
   let stale = true;
-  let split = panes([1.3, 1], s.show);
+  /** What is on its way: it is told how much of it belongs to this moment, and then how far it has come. */
+  let glide: { at: number; go: (part: number, all: number) => void } | null = null;
+  const size = () => (space instanceof Still ? space.plan.size : 1);
+  const unit = () => stage.place(1, 0).x - stage.place(0, 0).x;
+  let split = panes([1.3, 1], 'window', 0.002, (most) => most);
   const engine = () => (s.engine === 'hover' ? space.hover : undefined);
 
   /** Follows the way on from here, if nobody interferes, with a mark for each tick of the clock. */
@@ -77,17 +106,17 @@ export default function penrose(stage: Stage, store: Store<S>): ViewPicture<S> {
     [ahead, ticks, rest] = [[], [], null];
     if (m.end) return;
     const far = structuredClone(m);
-    const unit = space instanceof Cosmos ? 0.06 * m.clock : space instanceof Still ? 0.1 * space.plan.size : 0.25;
-    const times: { at: Vec2; clock: number }[] = [{ at: space.at(far), clock: far.clock }];
-    for (let i = 0; i < 260 && !far.end; i++) {
-      space.go(far, unit * (1 + 0.03 * i), engine());
-      times.push({ at: space.at(far), clock: far.clock });
+    const way = new Film(space, far, size());
+    const times: { at: Vec2; clock: number }[] = [{ at: way.at, clock: far.clock }];
+    for (let i = 0; i < AHEAD && !far.end; i++) {
+      way.go(far, EACH, 2 * paceOf(s, far.clock), engine());
+      times.push({ at: way.at, clock: far.clock });
     }
     if (far.end) rest = { time: far.clock - m.clock, end: far.end };
     ahead = times.map((t) => t.at);
     // A tick of 1, 2 or 5 times a power of ten, so that there are some ten of them.
     const all = far.clock - m.clock;
-    const rough = Math.min(all, 30 * (space instanceof Still ? space.plan.size : 1)) / 10;
+    const rough = Math.min(all, 30 * size()) / 10;
     const ten = 10 ** Math.floor(Math.log10(rough));
     const tick = ten * ([1, 2, 5, 10].find((k) => k * ten >= rough) ?? 10);
     let next = m.clock + tick;
@@ -108,14 +137,16 @@ export default function penrose(stage: Stage, store: Store<S>): ViewPicture<S> {
     });
     const v = m.end ? 0 : slope(space, m);
     const way: Vec2 | undefined = m.end ? undefined : [v / Math.hypot(v, 1), 1 / Math.hypot(v, 1)];
-    chart.show({ at: space.at(m), past, ahead, ticks, way, rays });
+    chart.show({ at: film.at, past, ahead, ticks, way, rays });
   }; // prettier-ignore
 
   /** Somebody new, or the same somewhere else. */
   const load = () => {
     m = space.load(s.flight);
+    film = new Film(space, m, size());
     begun = s.flight;
-    past = [space.at(m)];
+    past = [film.at];
+    glide = null;
     foresee();
   };
   const save = (next: Partial<S> = {}) => {
@@ -125,9 +156,28 @@ export default function penrose(stage: Stage, store: Store<S>): ViewPicture<S> {
   };
   /** The traveller, changed by something that is not time. */
   const change = (next: Partial<S> = {}) => {
+    film.put(m);
     save(next);
     foresee();
     draw();
+  };
+
+  /** Does something at once, or if time runs, little by little. */
+  const gently = (go: (part: number, all: number) => void) => {
+    glide = null;
+    if (!stage.playing) return go(1, 1);
+    glide = { at: 0, go };
+    stage.invalidate();
+  };
+  const slides = (dt: number): boolean => {
+    if (!glide) return false;
+    const { at, go } = glide;
+    const smooth = (x: number) => x * x * (3 - 2 * x);
+    const next = Math.min(1, at + dt / GLIDE);
+    glide.at = next;
+    go(smooth(next) - smooth(at), smooth(next));
+    if (next === 1) glide = null;
+    return true;
   };
 
   const onMap = (at: Point) =>
@@ -153,11 +203,12 @@ export default function penrose(stage: Stage, store: Store<S>): ViewPicture<S> {
     },
     step(dt) {
       const glides = chart.glide(dt);
-      if (held || m.end) return glides;
-      const time = dt * paceOf(s, m.clock);
-      space.go(m, time, engine());
+      const slid = slides(dt);
+      if (held || m.end || slid) return glides || slid;
+      const before = space.ahead(m);
+      const time = film.go(m, dt, paceOf(s, m.clock), engine());
       view.clock += 1.4 * Math.min(time, 1);
-      const at = space.at(m);
+      const { at } = film;
       const last = past.at(-1)!;
       if (Math.hypot(at[0] - last[0], at[1] - last[1]) > 0.004) past.push(at);
       if (past.length > 4000) past.splice(1, 1000);
@@ -166,37 +217,48 @@ export default function penrose(stage: Stage, store: Store<S>): ViewPicture<S> {
       while (ahead.length > 1 && ahead[1][1] <= at[1]) ahead.shift();
       if (ahead.length) ahead[0] = at;
       if (rest) rest.time -= space instanceof Cosmos ? 0 : time;
-      save();
+      // Through the centre: it was ahead and is behind, and the eye goes on looking the way it did.
+      const [yaw, pitch, wide] = s.gaze;
+      save(dot(before, space.ahead(m)) < 0 ? { gaze: [around(yaw + Math.PI), pitch, wide] } : {});
       return !m.end || glides;
     },
     draw(frame: Frame) {
-      const pixel = stage.place(1, 0).x - stage.place(0, 0).x;
-      split = panes(frame.half, s.show);
-      if (split.map) chart.fit(split.map, pixel);
+      const pixel = unit();
+      split = panes(frame.half, s.show, pixel, (most) => chart.shape(most));
+      if (split.map) chart.fit(split.map, pixel, s.show === 'small');
       view.draw(
         frame,
         split.window ?? [0, 0, 0, 0],
-        split.window ? whole(split.window, split.map) : [0, 0, 0, 0],
+        split.window ? whole(split.window, split.map, s.show) : [0, 0, 0, 0],
+        pixel,
       );
       if (split.map) chart.draw(frame);
     },
     act: {
       kick() {
         const [, , way] = gazeOf(space, m, s.gaze);
-        const h = 1e-3;
-        space.go(m, h, () => plus([0, 0, 0], way, KICK / h));
-        change({ engine: 'off' });
+        const h = 1e-6 * size();
+        gently((part) => {
+          space.go(m, h, () => plus([0, 0, 0], way, (KICK * part) / h));
+          change({ engine: 'off' });
+        });
       },
       circle() {
-        space.circle(m);
-        change({ engine: 'off' });
+        const to = structuredClone(m);
+        if (!space.circle(to)) return;
+        const [a, b] = [space.save(m), space.save(to)];
+        gently((_, all) => {
+          m = Object.assign(space.load(a.map((x, i) => x + all * (b[i] - x))), { clock: m.clock });
+          change({ engine: 'off' });
+        });
       },
       back() {
-        store.set({ gaze: [Math.atan2(Math.sin(s.gaze[0] + Math.PI), Math.cos(s.gaze[0] + Math.PI)), s.gaze[1], s.gaze[2]] });
+        gently((part) => store.set({ gaze: [around(s.gaze[0] + part * Math.PI), s.gaze[1], s.gaze[2]] }));
       },
       again() {
         store.set({ flight: [...begun] });
         m = space.load(begun);
+        glide = null;
         past = [space.at(m)];
         change();
       },
@@ -204,17 +266,19 @@ export default function penrose(stage: Stage, store: Store<S>): ViewPicture<S> {
     grab(from) {
       if (!onMap(from)) {
         if (!split.window) return undefined;
+        glide = null;
         const [yaw, pitch] = s.gaze;
         const k = TURN * s.gaze[2];
         return (near, to = near) =>
           store.set({ gaze: [yaw - (to.x - from.x) * k, pitch - (to.y - from.y) * k, s.gaze[2]] });
       }
       held = true;
+      glide = null;
       chart.hold();
-      const pixel = stage.place(1, 0).x - stage.place(0, 0).x;
-      const [x, y] = chart.seen(space.at(m));
+      const pixel = unit();
+      const [x, y] = chart.seen(film.at);
       const v = slope(space, m);
-      const long = (ARROW * pixel) / Math.hypot(v, 1);
+      const long = (chart.arrow * pixel) / Math.hypot(v, 1);
       const begin = structuredClone(m);
       if (!m.end && Math.hypot(from.x - x - v * long, from.y - y - long) < 15 * pixel) {
         // The tip of the arrow: a speed.
@@ -303,8 +367,8 @@ function facts(s: S, space: Space, m: Traveller, rest: { time: number; end: End 
     list.push({ name: 'The engine pushes with', value: Number.isFinite(a) ? `${a.toPrecision(2)}${unit && ' / M'}` : 'nothing can hold you', hint: 'What you would feel as your weight' });
   }
   if (space instanceof Wave) {
-    const seen = !space.hole ? 'no black hole' : space.horizon > space.knot.at ? 'a hole that does not hide it' : 'hidden by a hole';
-    list.push({ name: 'The greatest curvature', value: seen, hint: 'Whether light from it reaches the sky' });
+    const seen = !space.hole ? 'seen, and no black hole' : space.horizon > space.knot.at ? 'seen, past a black hole' : 'hidden by a black hole';
+    list.push({ name: 'Peak of the collapse', value: seen, hint: 'Whether its light reaches the sky' });
   }
   return list;
 } // prettier-ignore

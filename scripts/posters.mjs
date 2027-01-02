@@ -23,7 +23,8 @@ const page = await browser.newPage({
   reducedMotion: 'reduce',
 });
 for (const view of wanted.length || share ? wanted : views) {
-  const state = /poster: '(.+)'/.exec(readFileSync(`src/views/${view}/card.ts`, 'utf8'))?.[1] ?? '';
+  const state =
+    /poster:\s*'(.+)'/.exec(readFileSync(`src/views/${view}/card.ts`, 'utf8'))?.[1] ?? '';
   await page.goto('about:blank');
   await page.goto(`http://localhost:${port}/#/${view}${state && `?${state}`}`);
   await page.locator('canvas').waitFor();

@@ -7,7 +7,7 @@
  * The scheme is of second order: the three waves r, rs and ln a are carried across each cell of the grid; the mass, and the
  * slope of r along the other light, are integrated outwards from the centre, where the field is even in r.
  */
-import type { Vec2, Vec3 } from '../kernel/types';
+import type { Vec2, Vec3, Vec4 } from '../kernel/types';
 import { cross, dot, headed, plus, turned, unit } from './motion';
 import {
   place,
@@ -61,7 +61,7 @@ export class Wave extends Space<Surfer> {
   private readonly masses: number[] = [];
   /** The first light that does not get out, if there is a hole. */
   readonly horizon: number = Infinity;
-  /** When the curvature at the centre is greatest in the first collapse, and how great it is. */
+  /** The peak of the first collapse: when the curvature at the centre is greatest in it, and how great it is. Later there may be more, in a hole. */
   readonly knot: { at: number; curvature: number };
   private readonly stretch = new Stretch(KNOTS);
 
@@ -218,7 +218,11 @@ export class Wave extends Space<Surfer> {
     return { at: at * this.h, curvature: this.curvature(at) };
   }
 
-  /** Between the points of the grid all is linear. */
+  /**
+   * Between the points of the grid all is linear: what there is, and also the slopes, which are centred differences at the
+   * four corners. The slope of a cell alone would jump from cell to cell, and all that one sees through the wave would tremble.
+   * At the edge of space there are no neighbours for that.
+   */
   private here(u: number, v: number): Here | null {
     const { h, W, cells, r, q, s } = this;
     const x = Math.min(cells - 1.0001, Math.max(0, u / h));
@@ -227,16 +231,17 @@ export class Wave extends Space<Surfer> {
     const j = Math.min(cells - 1, Math.max(i + 1, Math.floor(y)));
     const [a, b, k] = [x - i, y - j, i * W + j];
     if (Math.min(r[k], r[k + 1], r[k + W], r[k + W + 1]) < 0) return null;
-    const mix = (F: Float32Array) =>
-      (1 - a) * ((1 - b) * F[k] + b * F[k + 1]) + a * ((1 - b) * F[k + W] + b * F[k + W + 1]);
+    const inner = i > 1 && i < cells - 2 && j > i + 3 && j < cells - 2 && Math.min(r[k - W], r[k - W + 1], r[k + 2 * W], r[k + 2 * W + 1], r[k - 1], r[k + 2], r[k + W - 1], r[k + W + 2]) >= 0;
+    const mix = (F: Float32Array, d = 0) =>
+      (1 - a) * ((1 - b) * F[k + d] + b * F[k + 1 + d]) + a * ((1 - b) * F[k + W + d] + b * F[k + W + 1 + d]);
     const du = (F: Float32Array) =>
-      ((1 - b) * (F[k + W] - F[k]) + b * (F[k + W + 1] - F[k + 1])) / h;
+      inner ? (mix(F, W) - mix(F, -W)) / (2 * h) : ((1 - b) * (F[k + W] - F[k]) + b * (F[k + W + 1] - F[k + 1])) / h;
     const dv = (F: Float32Array) =>
-      ((1 - a) * (F[k + 1] - F[k]) + a * (F[k + W + 1] - F[k + W])) / h;
+      inner ? (mix(F, 1) - mix(F, -1)) / (2 * h) : ((1 - a) * (F[k + 1] - F[k]) + a * (F[k + W + 1] - F[k + W])) / h;
     return {
       r: mix(r), a2: Math.exp(2 * mix(q)), ru: du(r), rv: dv(r), qu: du(q), qv: dv(q), su: du(s), sv: dv(s),
-    }; // prettier-ignore
-  }
+    };
+  } // prettier-ignore
   /** How strongly the field changes at a place, for its picture: √(s_u² + s_v²)/a, and nothing where there is no space. */
   stir(u: number, v: number): number {
     const o = v > u && u >= 0 && v <= this.length ? this.here(u, v) : null;
@@ -292,7 +297,7 @@ export class Wave extends Space<Surfer> {
     return m;
   }
   where(m: Surfer): string {
-    if (Math.abs(m.u - this.knot.at) < 0.15) return 'Now: light of the greatest curvature';
+    if (Math.abs(m.u - this.knot.at) < 0.15) return 'Now: light of the peak';
     if (m.u > this.horizon) return 'Black hole';
     return m.v < 2.8 ? 'Before the wave' : 'In sight of the wave';
   }
@@ -308,13 +313,32 @@ export class Wave extends Space<Surfer> {
     return 2 * mass < o.r ? mass / (o.r * o.r) / Math.sqrt(1 - (2 * mass) / o.r) : Infinity;
   };
 
+  /** One step of Runge and Kutta of (u, v) and the lower components of the speed; nothing where there is no space. */
+  private step(from: Vec4, h: number, l2: number): Vec4 | null {
+    const rate = ([u, v, Pu, Pv]: Vec4): Vec4 | null => {
+      // On the other side of the centre the two lights change their parts.
+      const [through, o] = [v < u, this.here(Math.min(u, v), Math.max(u, v))];
+      if (!o) return null;
+      const V2 = l2 && l2 / (o.r * o.r);
+      const [a, b] = [(o.ru * V2) / o.r - o.qu * (1 + V2), (o.rv * V2) / o.r - o.qv * (1 + V2)];
+      return [(-2 * Pv) / o.a2, (-2 * Pu) / o.a2, through ? b : a, through ? a : b];
+    };
+    const on = (k: Vec4, t: number): Vec4 => [from[0] + t * k[0], from[1] + t * k[1], from[2] + t * k[2], from[3] + t * k[3]]; // prettier-ignore
+    const A = rate(from);
+    const B = A && rate(on(A, h / 2));
+    const C = B && rate(on(B, h / 2));
+    const D = C && rate(on(C, h));
+    if (!D) return null;
+    const to = from.map((x, i) => x + (h / 6) * (A![i] + 2 * B![i] + 2 * C![i] + D[i])) as unknown as Vec4;
+    return to[2] < 0 && to[3] < 0 ? to : null;
+  } // prettier-ignore
+
   go(m: Surfer, time: number, engine?: Engine): void {
-    for (let left = time, n = 0; left > 1e-12 && !m.end && n < 20000; n++) {
-      let o = this.here(m.u, m.v);
+    for (let left = time, n = 0; left > 1e-16 && !m.end && n < 20000; n++) {
+      const o = this.here(m.u, m.v);
       if (!o) return void (m.end = 'singularity');
       const a = Math.sqrt(o.a2);
-      const h = Math.min(left, 0.02, (0.03 * (m.r + 0.05)) / (0.2 + (m.up + 1 / m.up) / a));
-      left -= h;
+      let h = Math.min(left, 0.01, (0.015 * (m.r + 0.05)) / (0.2 + (m.up + 1 / m.up) / a));
       const thrust = engine?.(m);
       const half = (r: number) => {
         if (!thrust) return;
@@ -325,19 +349,14 @@ export class Wave extends Space<Surfer> {
       half(o.r);
       const l2 = dot(m.J, m.J);
       const w = Math.sqrt(1 + l2 / (o.r * o.r));
-      // Lower components of the speed, and half a step of the force on them before and after the movement.
-      let [Pu, Pv] = [(-a * w) / m.up / 2, (-a * w * m.up) / 2];
-      const force = (o: Here) => {
-        const V2 = l2 / (o.r * o.r);
-        Pu += (h / 2) * ((o.ru * V2) / o.r - o.qu * (1 + V2));
-        Pv += (h / 2) * ((o.rv * V2) / o.r - o.qv * (1 + V2));
-      };
-      force(o);
-      const [u, v] = [m.u - ((2 * Pv) / o.a2) * h, m.v - ((2 * Pu) / o.a2) * h];
+      const from: Vec4 = [m.u, m.v, (-a * w) / m.up / 2, (-a * w * m.up) / 2];
+      // Next to a singularity only shorter steps lead to where there is still space.
+      let to = this.step(from, h, l2);
+      while (!to && h > 1e-6) to = this.step(from, (h /= 4), l2);
+      if (!to) return void (m.end = 'singularity');
+      left -= h;
+      const [u, v, Pu, Pv] = to;
       if (v >= this.length - 0.05) return void (m.end = 'late');
-      o = this.here(u, Math.max(v, u + 1e-6));
-      if (!o) return void (m.end = 'singularity');
-      force(o);
       [m.u, m.v, m.up] = [u, v, Math.sqrt(Pv / Pu)];
       if (v < u) {
         // Through the centre, where the two lights change their parts.
@@ -345,8 +364,10 @@ export class Wave extends Space<Surfer> {
         m.n = plus([0, 0, 0], m.n, -1);
         m.J = [0, 0, 0];
       } else if (l2) m.n = unit(turned(m.n, unit(m.J), (Math.sqrt(l2) * h) / (o.r * o.r)));
-      half(o.r);
-      this.settle(m, o);
+      const now = this.here(m.u, m.v);
+      if (!now) return void (m.end = 'singularity');
+      half(now.r);
+      this.settle(m, now);
       m.clock += h;
     }
   }
@@ -360,9 +381,14 @@ export class Wave extends Space<Surfer> {
     const a = Math.sqrt(o.a2);
     let [Pu, Pv] = [(-a * (1 + c)) / m.up / 2, (-a * (1 - c) * m.up) / 2];
     let [angle, glow] = [0, 0];
-    const tell = (r: number, turn: number, u: number, v: number) =>
-      trail?.(r, turn, place(this.stretch.at(u), this.stretch.at(v)));
-    tell(o.r, 0, u, v);
+    const tell = (r: number, turn: number, u: number, v: number, E: number, p: number) =>
+      trail?.(r, turn, place(this.stretch.at(u), this.stretch.at(v)), E, p);
+    /** Its energy and its rate, from the lower components. */
+    const own = (o: Here): Vec2 => [
+      (2 * (Pv * o.ru - Pu * o.rv)) / o.a2,
+      (-2 * (Pv * o.ru + Pu * o.rv)) / o.a2,
+    ];
+    tell(o.r, 0, u, v, ...own(o));
     for (let i = 0; i < 700; i++) {
       const r = Math.max(o.r, 1e-4);
       const [ku, kv] = [Math.max(0, (-2 * Pv) / o.a2), Math.max(0, (-2 * Pu) / o.a2)];
@@ -390,22 +416,21 @@ export class Wave extends Space<Surfer> {
       }
       if (u <= 0.02) {
         // Before the first light of the grid space is flat, or nearly, and light straight.
-        const q = (-2 * (Pv * o.ru + Pu * o.rv)) / o.a2;
-        const E = (2 * (Pv * o.ru - Pu * o.rv)) / o.a2;
+        const [E, q] = own(o);
         const speed = Math.hypot(q, l / o.r);
         if (trail)
           for (let j = 1; j < 40; j++) {
             const L = 0.15 * j * 1.16 ** j;
             const [x, y] = [o.r - q * L, (l / o.r) * L];
             const [R, t] = [Math.hypot(x, y), (u + v) / 2 - speed * L];
-            tell(R, angle + Math.atan2(y, x), t - R, t + R);
+            tell(R, angle + Math.atan2(y, x), t - R, t + R, E, (x * q - (y * l) / o.r) / R);
           }
         return { fate: 'sky', world: 0, angle: angle + Math.atan2(l, -o.r * q), E, glow };
       }
       o = this.here(u, v);
       if (!o) break;
       force(o);
-      tell(o.r, angle, u, v);
+      tell(o.r, angle, u, v, ...own(o));
     }
     return { fate: 'unknown', world: 0, angle, E: 1, glow };
   }
@@ -465,7 +490,7 @@ export class Wave extends Space<Surfer> {
       ], // prettier-ignore
       lines,
       words: [
-        { text: 'Greatest curvature', at: place(knot, knot), side: [1, 0] },
+        { text: 'Peak of the collapse', at: place(knot, knot), side: [1, 0] },
         { text: seen ? 'Its light reaches the sky' : 'Its light does not arrive', at: place(knot, far), side: [-1, 0] },
       ], // prettier-ignore
       box: [0, edge - start, 2 * start, Math.max(2 * end, edge + first)],

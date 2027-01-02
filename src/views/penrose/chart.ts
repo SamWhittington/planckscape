@@ -9,6 +9,7 @@ import type { Vec2, Vec3 } from '../../kernel/types';
 import { Jewels, type Bead, type Wire } from '../../look/jewels';
 import { Letters, type Word } from '../../look/letters';
 import band from './band.glsl';
+import card from './card.glsl';
 import { HUES } from './worlds';
 
 /** A part of the picture: its left, right, lower and upper edge. */
@@ -49,12 +50,14 @@ const WIRES: Record<Line['kind'], [Wire['wire'], number, number]> = {
   singularity: ['coral', 1, 1],
 };
 const LETTERS = ' abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ,:+−';
-/** The size of the letters, the length of the arrow, and how near the hand must come to its tip (pixels). */
-const TYPE = 14.5;
-export const ARROW = 52;
+/** The size of the letters, the length of the arrow, the radius of the pearl, and the space at the sides and above and below (pixels): of a large diagram and of a small one. */
+const LARGE = { type: 14.5, arrow: 52, pearl: 7, sides: 42, ends: 62 };
+const SMALL = { type: 11.5, arrow: 34, pearl: 5, sides: 26, ends: 26 };
 /** More of a diagram that goes on for ever is not shown at once. */
 const MOST = [4.2, 3.7] as const;
 const STIR = 320;
+/** Between the edge of its card and a small diagram (pixels). */
+const CARD = 6;
 
 const vertex = `
 in vec2 spot;
@@ -62,6 +65,11 @@ in vec3 tone;
 out vec2 spot_;
 out vec3 tone_;
 void main() { spot_ = spot; tone_ = tone; gl_Position = placed(shifted(spot)); }`;
+
+const cardVertex = `
+in vec2 spot;
+out vec2 spot_;
+void main() { spot_ = spot; gl_Position = placed(spot); }`;
 
 const texture = (data: Uint8Array<ArrayBuffer>, side: number, format: typeof RedFormat | typeof RGFormat) => {
   const t = new DataTexture(data, side, side, format);
@@ -80,11 +88,17 @@ export class Chart {
     stirAt: { value: new Vector4() },
   };
   private readonly bands = new Overlay(vertex, band, this.uniforms);
+  private readonly card = new Overlay(cardVertex, card, {
+    pane: { value: new Vector4() },
+    fine: { value: 1 },
+  });
   private readonly lines = new Jewels();
   private readonly journey = new Jewels();
   private readonly letters: Letters;
   private drawing!: Drawing;
   private reach!: Reach;
+  /** The least U that there is in the drawing. */
+  private first = 0;
   private trip: Journey | undefined;
   /** What the wires were made for: the size of a pixel, and the scale. */
   private made = '';
@@ -96,6 +110,7 @@ export class Chart {
   private late: Vec2 = [0, 0];
   scale = 1;
   private pixel = 0.002;
+  private small = false;
 
   constructor(private readonly stage: Stage) {
     this.letters = new Letters(stage, () => this.write(), LETTERS, 72);
@@ -105,6 +120,7 @@ export class Chart {
     this.late = [0, 0];
     this.drawing = space.draw();
     this.reach = new Reach(this.drawing);
+    this.first = Math.min(...this.drawing.bands.flatMap((b) => b.rows.map(([, low]) => low))) - 1e-3;
     this.made = '';
     const [spots, tones, triangles]: number[][] = [[], [], []];
     for (const { tone: t, rows } of this.drawing.bands)
@@ -151,12 +167,38 @@ export class Chart {
     this.place();
   }
 
-  /** The part of the picture for the diagram, and the size of a pixel of the page. */
-  fit(pane: Pane, pixel: number): void {
-    if (pixel === this.pixel && pane.every((x, i) => x === this.pane[i])) return;
-    [this.pane, this.pixel] = [pane, pixel];
-    this.place();
+  private get look() {
+    return this.small ? SMALL : LARGE;
   }
+  get arrow(): number {
+    return this.look.arrow;
+  }
+  /** As much of the diagram as is shown at once. */
+  private extent(): Vec2 {
+    const { box, endless } = this.drawing;
+    const size = [box[1] - box[0], box[3] - box[2]];
+    return size.map((x, i) => (endless ? Math.min(MOST[i], x) : x)) as unknown as Vec2;
+  }
+  /** The card that a small diagram needs, at most as large as this (pixels). */
+  shape([wide, high]: Vec2): Vec2 {
+    const [x, y] = this.extent();
+    const { sides, ends } = SMALL;
+    const scale = Math.min((wide - sides) / x, (high - ends) / y);
+    return [Math.max(120, x * scale + sides), y * scale + ends];
+  }
+
+  /** The part of the picture for the diagram, the size of a pixel of the page, and whether it is a small one on a card. */
+  fit(pane: Pane, pixel: number, small: boolean): void {
+    const same = pixel === this.pixel && small === this.small;
+    if (same && pane.every((x, i) => x === this.pane[i])) return;
+    [this.pane, this.pixel, this.small] = [pane, pixel, small];
+    const u = this.card.uniforms;
+    (u.pane.value as Vector4).set(...pane);
+    u.fine.value = pixel;
+    const [left, right, low, high] = pane;
+    this.card.set([0, 1, 2, 2, 1, 3], { spot: [2, [left, low, right, low, left, high, right, high]] });
+    this.place();
+  } // prettier-ignore
 
   /** A place of the picture in the diagram, and back. */
   spot = (x: number, y: number): Vec2 => {
@@ -198,10 +240,12 @@ export class Chart {
     const { box, endless } = this.drawing;
     const [left, right, low, top] = this.pane;
     // Below a window, on a large upright screen, the buttons of the picture lie in the corner.
-    const bottom = top < low + 400 * this.pixel || top > 0 ? low : low + 36 * this.pixel;
+    const bottom = this.small || top < low + 400 * this.pixel || top > 0 ? low : low + 36 * this.pixel;
     const size = [box[1] - box[0], box[3] - box[2]];
-    const room = [right - left - 42 * this.pixel, top - bottom - 62 * this.pixel];
-    this.scale = Math.min(...[0, 1].map((i) => room[i] / (endless ? Math.min(MOST[i], size[i]) : size[i])));
+    const { sides, ends } = this.look;
+    const room = [right - left - sides * this.pixel, top - bottom - ends * this.pixel];
+    const extent = this.extent();
+    this.scale = Math.min(...[0, 1].map((i) => room[i] / extent[i]));
     const middle = [0, 1].map((i) => {
       const even = (box[2 * i] + box[2 * i + 1]) / 2;
       if (!endless || size[i] <= MOST[i]) return even;
@@ -215,7 +259,7 @@ export class Chart {
       const [cx, cy] = [(left + right) / 2, (bottom + top) / 2];
       x.moved.set(this.middle[0] - cx / this.scale, this.middle[1] - cy / this.scale, this.scale);
     }
-    const made = `${this.pixel} ${this.scale}`;
+    const made = `${this.pixel} ${this.scale} ${this.small}`;
     if (made !== this.made) this.lines.show(this.drawing.lines.flatMap((l) => this.wire(l)));
     this.made = made;
     this.travel(this.trip);
@@ -224,8 +268,8 @@ export class Chart {
 
   private wire({ kind, points }: Line): Wire[] {
     const [wire, wide, light] = WIRES[kind];
-    const radius = wide * this.pixel;
-    const unit = this.pixel / this.scale;
+    const radius = (this.small ? 0.8 : 1) * wide * this.pixel;
+    const unit = ((this.small ? 0.7 : 1) * this.pixel) / this.scale;
     if (kind === 'singularity') return [{ wire, points: zigzag(points, 5.5 * unit, 2.6 * unit), radius, light }]; // prettier-ignore
     if (kind === 'centre' || kind === 'edge')
       return dashes(points, 6 * unit, 5 * unit).map((points) => ({ wire, points, radius, light }));
@@ -239,11 +283,13 @@ export class Chart {
 
   private travel({ at, past, ahead, ticks, way, rays }: Journey): void {
     const px = this.pixel;
+    const { arrow, pearl } = this.look;
     const things: (Wire | Bead)[] = [
       ...rays.map((points): Wire => {
         // What came from before the drawing begins is not drawn.
         const out = points.findIndex(
-          ([X, T], i) => i > 1 && !this.reach.holds((T - X) / 2, (T + X) / 2),
+          ([X, T], i) =>
+            i > 1 && ((T - X) / 2 < this.first || !this.reach.holds((T - X) / 2, (T + X) / 2)),
         );
         return {
           wire: 'lapis',
@@ -257,20 +303,20 @@ export class Chart {
       { wire: 'ivory', points: past, radius: 1.4 * px },
     ];
     if (way) {
-      const long = (ARROW * px) / this.scale;
+      const long = (arrow * px) / this.scale;
       const tip: Vec2 = [at[0] + way[0] * long, at[1] + way[1] * long];
       things.push(
         { wire: 'gold', points: [at, tip], radius: 1.2 * px },
-        { bead: 'gold', at: tip, radius: 5 * px },
+        { bead: 'gold', at: tip, radius: 0.7 * pearl * px },
       );
     }
-    this.journey.show([...things, { bead: 'pearl', at, radius: 7 * px }]);
+    this.journey.show([...things, { bead: 'pearl', at, radius: pearl * px }]);
   }
 
   /** The names, as far as there is room for them. */
   private write(): void {
     if (!this.trip || !this.drawing) return;
-    const size = TYPE * this.pixel;
+    const size = this.look.type * this.pixel;
     const [left, right, bottom, top] = this.pane;
     const [x0, y0] = this.seen(this.trip.at);
     const taken: Pane[] = [[x0 - size, x0 + size, y0 - size, y0 + size]];
@@ -298,8 +344,14 @@ export class Chart {
     // Nothing of it goes beyond its pane.
     const edge = (x: number, middle: number, most: number) =>
       Math.min(most, Math.max(0, Math.round(middle + x / lens.z)));
-    const [left, right] = [this.pane[0], this.pane[1]].map((x) => edge(x, lens.x, frame.width));
-    const [low, high] = [this.pane[2], this.pane[3]].map((y) => edge(y, lens.y, frame.height));
+    const within = this.small ? CARD * this.pixel : 0;
+    const [left, right] = [this.pane[0] + within, this.pane[1] - within].map((x) =>
+      edge(x, lens.x, frame.width),
+    );
+    const [low, high] = [this.pane[2] + within, this.pane[3] - within].map((y) =>
+      edge(y, lens.y, frame.height),
+    );
+    if (this.small) this.card.draw(renderer, frame);
     target.scissorTest = true;
     target.scissor.set(left, low, right - left, high - low);
     for (const x of [this.bands, this.lines, this.journey, this.letters]) x.draw(renderer, frame);
@@ -307,7 +359,7 @@ export class Chart {
   }
 
   dispose(): void {
-    for (const x of [this.bands, this.lines, this.journey, this.letters]) x.dispose();
+    for (const x of [this.card, this.bands, this.lines, this.journey, this.letters]) x.dispose();
     for (const x of [this.uniforms.reach, this.uniforms.stir]) x.value.dispose();
   }
 }

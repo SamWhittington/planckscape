@@ -231,33 +231,45 @@ a {
   color: var(--text);
 }
 
-/* Scenes as small drawings: two rows, which are moved sideways where they do not fit. */
+/* Scenes as small drawings, in families. */
+.kinds {
+  margin-bottom: -7px;
+}
+.kinds button {
+  flex: 1 1 auto;
+  padding: 4px 6px 5px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+.kinds button[aria-pressed='true'] {
+  background: rgb(255 255 255 / 12%);
+  color: var(--text);
+}
 .minis {
   display: grid;
-  grid: repeat(2, auto) / auto-flow 78px;
-  gap: 4px;
-  margin-inline: -20px;
-  padding: 2px 20px 6px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--edge) transparent;
-  scroll-padding: 0 20px;
+  grid-template-columns: repeat(4, 1fr);
 }
 .minis button {
   display: grid;
-  align-content: start;
-  gap: 2px;
-  padding: 6px 3px 7px;
+  gap: 3px;
+  padding: 6px 2px 5px;
+  border-color: transparent;
   border-radius: 10px;
-  font-size: 11.5px;
-  line-height: 1.25;
+  font-size: 10.5px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 .minis button[aria-pressed='true'] {
   border-color: var(--gold);
+  background: rgb(233 196 106 / 9%);
 }
 .minis svg {
-  width: 100%;
+  width: 52px;
+  margin: auto;
   fill: none;
   stroke: var(--edge);
   stroke-width: 1.3;

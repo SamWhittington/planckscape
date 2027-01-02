@@ -17,6 +17,7 @@ export class Star extends Falling {
     super({
       mass: () => 1,
       gain: () => 0,
+      turns: [],
       last: 260,
       knots: () => [[-30, 0.1], [passing(2), 0.25], [0, 0.4], [12, 0.53], [45, 0.72], [100, 0.86]],
     }); // prettier-ignore

@@ -290,7 +290,8 @@ export class Still extends Space<Walker> {
   }
   /** The other label of somebody of whom one is known. */
   private match(m: Walker, known: 'u' | 'v'): void {
-    const F = this.F(m.r);
+    // Within the step that goes through a centre r is below 0, and F is odd.
+    const F = m.r < 0 && this.plan.inner === 'centre' ? -this.F(-m.r) : this.F(m.r);
     const sum = m.kind === 'B' ? 2 * F : -2 * F;
     const way = m.kind === 'R' ? 2 * F : -2 * F;
     if (m.kind === 'B' || m.kind === 'W') {
@@ -405,7 +406,7 @@ export class Still extends Space<Walker> {
 
   go(m: Walker, time: number, engine?: Engine): void {
     const { size, inner, reach } = this.plan;
-    for (let left = time, n = 0; left > 1e-12 && !m.end && n < 20000; n++) {
+    for (let left = time, n = 0; left > 1e-16 && !m.end && n < 20000; n++) {
       const s = this.sphere(m.r);
       const l2 = dot(m.J, m.J);
       const a = engine?.(m);
@@ -420,7 +421,8 @@ export class Still extends Space<Walker> {
         (0.02 * room) / speed,
         0.05 * size,
         0.08 / (pull + 1e-9),
-        Math.max(2e-7, (0.12 * label) / (force + 1e-9)),
+        // Who hardly moves where two horizons cross stays there for a moment as short as their speed is small.
+        Math.max(1e-15, (0.12 * label) / (force + 1e-9)),
       );
       left -= h;
       // Half of the push before the step and half after it, so that an engine that hovers does not drift.
@@ -432,7 +434,7 @@ export class Still extends Space<Walker> {
         // Through the centre, and up again on the other side.
         [m.r, m.p] = [-m.r, -m.p];
         m.n = plus([0, 0, 0], m.n, -1);
-        this.match(m, 'v');
+        [m.u, m.v] = [m.v, m.u];
       }
       if (a) push(m, a, h / 2, this.sphere(m.r));
       this.keep(m);
@@ -453,6 +455,10 @@ export class Still extends Space<Walker> {
     else if (f > 0.02 && Math.abs(m.E) > 1e-6) m.E = Math.sign(m.E) * Math.sqrt(m.p * m.p + f * N);
   }
 
+  override ahead(m: Walker): Vec3 {
+    const { inner, outer } = this.plan;
+    return inner === 'centre' && outer !== 'wall' ? [-1, 0, 0] : super.ahead(m);
+  }
   boost = (m: Walker, chi: number): void => {
     boost(m, chi);
     this.settle(m);
@@ -482,25 +488,41 @@ export class Still extends Space<Walker> {
     const ages = (this.horizons.at(-1) ?? size) * 50;
     const far = Math.max(outer === 'flat' ? 150 * size : ages, 3 * s0);
     let angle = 0;
-    trail?.(k.r, 0, this.at(k));
+    trail?.(k.r, 0, this.at(k), k.E, k.p);
     for (let i = 0; i < 4000; i++) {
       const s = this.sphere(k.r);
       const turn = l > 1e-12 ? (0.06 * s * s) / l : 1e9;
       const label = Math.max(Math.abs(k.E - k.p), Math.abs(k.E + k.p));
       const force = 0.5 * l * l * Math.abs(this.slope(k.r) / (s * s) - (2 * this.f(k.r) * this.spread(k.r)) / s ** 3); // prettier-ignore
       const h = Math.min(turn, (0.08 * s + 1e-4 * size) / Math.max(Math.abs(k.p), 1e-9), (0.15 * label) / (force + 1e-9)); // prettier-ignore
-      angle -= this.step(k, -h, 0, l * l) * l;
+      const was = { ...k };
+      let turned = this.step(k, -h, 0, l * l);
+      // Nothing turns where r is time: who seems to was behind a horizon and back, and goes there in shorter steps.
+      for (let part = h / 4; k.p * was.p < 0 && this.f(k.r) < 0 && part > 1e-12; part /= 4) {
+        Object.assign(k, was);
+        turned = this.step(k, -part, 0, l * l);
+      }
+      angle -= turned * l;
       if (k.r < 0 && inner === 'centre') {
         [k.r, k.p] = [-k.r, -k.p];
         angle += Math.PI;
-        this.match(k, 'v');
+        [k.u, k.v] = [k.v, k.u];
       }
       if (!this.tile(k.a, k.b)) break;
-      trail?.(k.r, angle, this.at(k));
+      trail?.(k.r, angle, this.at(k), k.E, k.p);
       const ray = { E: k.E, angle };
       if (Math.abs(k.r) > far && k.p * k.r < 0) {
         const rest = Math.atan2(l, Math.abs(k.r * k.p));
-        return { ...ray, fate: 'sky', world: worldAt(k.a, k.b, k.r < 0), angle: angle + rest };
+        // In the distant ages r is time, and E belongs to a direction: who is at rest there sends with this.
+        const sent =
+          this.plan.growth > 0 ? Math.hypot(k.E, Math.sqrt(this.plan.growth) * l) : undefined;
+        return {
+          sent,
+          ...ray,
+          fate: 'sky',
+          world: worldAt(k.a, k.b, k.r < 0),
+          angle: angle + rest,
+        };
       }
       if (inner === 'singularity' && k.r < 0.004 * size)
         return { ...ray, fate: 'singularity', world: 0 };

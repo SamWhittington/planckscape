@@ -12,9 +12,10 @@ import type { Int, Vec4 } from '../kernel/types';
 /**
  * Where a ray came from: its fate (0 not known, 1 a singularity, 2 the sky, 3 the sky at r = −∞), the angle that it
  * swept, and the tile of the diagram that it came from; then the radii at which it passed the plane of the gas while
- * it was in the tile (0, 0), and 0 where it did not.
+ * it was in the tile (0, 0), and 0 where it did not; then the angles at which it passed the
+ * first four horizons, or −1.
  */
-export type Origin = readonly [Vec4, Vec4];
+export type Origin = readonly [Vec4, Vec4, Vec4];
 
 /** The radius of the sphere at r. */
 export function around(r: number, throat: number): number {
@@ -61,6 +62,28 @@ export function crossed(a: number, b: number, horizons: Vec4): Int {
   );
 }
 
+/** Between a and b, which it leaves and reaches with these slopes, the cubic at a share t of the way. */
+export function bow(a: number, da: number, b: number, db: number, t: number): number {
+  const u = 1 - t;
+  return u * u * ((1 + 2 * t) * a + t * da) + t * t * ((1 + 2 * u) * b - u * db);
+}
+/** At which share of a step from a to b the horizon between them is passed. */
+export function gate(a: number, da: number, b: number, db: number, horizons: Vec4): number {
+  const x = between(horizons[0], a, b) * horizons[0];
+  const y = between(horizons[1], a, b) * horizons[1];
+  const z = between(horizons[2], a, b) * horizons[2];
+  const w = between(horizons[3], a, b) * horizons[3];
+  const at = x + y + z + w;
+  let low = 0;
+  let high = 1;
+  for (let i = 0; i < 16; i++) {
+    const middle = (low + high) / 2;
+    if (bow(a, da, b, db, middle) > at === b > a) high = middle;
+    else low = middle;
+  }
+  return (low + high) / 2;
+}
+
 /**
  * Follows light back to where it came from. It is at r, which changes at this rate backwards in time; E and l are
  * its energy and angular momentum. The tile (a, b) is where the eye is. `middle` tells what r = 0 is: 0 a singularity,
@@ -73,6 +96,7 @@ export function follow(
   E: number,
   l: number,
   law: Vec4,
+  growth: number,
   throat: number,
   horizons: Vec4,
   middle: Int,
@@ -92,6 +116,7 @@ export function follow(
   let b = right;
   let next = cut;
   let radii: Vec4 = [0, 0, 0, 0];
+  let gates: Vec4 = [-1, -1, -1, -1];
   for (let i = 0; i < steps; i++) {
     const s = around(r, throat);
     const turn = (0.11 * s * s) / Math.max(l, 1e-9);
@@ -112,6 +137,7 @@ export function follow(
     const s4 = around(r4, throat);
     const was = r;
     const old = angle;
+    const before = p;
     r += (h / 6) * (p + 2 * p2 + 2 * p3 + p4);
     p += (h / 6) * (k1 + 2 * k2 + 2 * k3 + k4);
     angle += ((l * h) / 6) * (1 / (s * s) + 2 / (s2 * s2) + 2 / (s3 * s3) + 1 / (s4 * s4));
@@ -128,16 +154,33 @@ export function follow(
     const n = crossed(was, r, horizons);
     if (r > was === E > 0) a -= n;
     else b -= n;
+    if (n > 0) {
+      const end = around(r, throat);
+      const share = gate(was, before * h, r, p * h, horizons);
+      const there = bow(old, (l * h) / (s * s), angle, (l * h) / (end * end), share);
+      if (gates[0] < 0) gates = [there, -1, -1, -1];
+      else if (gates[1] < 0) gates = [gates[0], there, -1, -1];
+      else if (gates[2] < 0) gates = [gates[0], gates[1], there, -1];
+      else if (gates[3] < 0) gates = [gates[0], gates[1], gates[2], there];
+    }
+    // Nothing turns where r is time: a ray that seems to has been behind the horizon and back within the step.
+    if (before * p < 0 && n === 0 && lapse(around(r, throat), law, growth) < 0) {
+      a -= 1;
+      b -= 1;
+      if (gates[0] < 0) gates = [angle, angle, -1, -1];
+    }
+    // Light with hardly any energy is thrown to and fro between two horizons, and comes from ever earlier worlds.
+    if (Math.abs(a - left) + Math.abs(b - right) > 8) break;
     if (middle === 1 && r < 0) {
       r = -r;
       p = -p;
       angle += Math.PI;
     }
-    if (middle === 0 && r < 0.004 * size) return [[1, angle, a, b], radii];
+    if (middle === 0 && r < 0.004 * size) return [[1, angle, a, b], radii, gates];
     if (Math.abs(r) > far && r * p > 0)
-      return [[r > 0 ? 2 : 3, angle + Math.atan2(l, Math.abs(r * p)), a, b], radii];
+      return [[r > 0 ? 2 : 3, angle + Math.atan2(l, Math.abs(r * p)), a, b], radii, gates];
   }
-  return [[0, angle, a, b], radii];
+  return [[0, angle, a, b], radii, gates];
 }
 
 /** The number of the world whose sky belongs to a tile: 0 is ours, and neighbours have other numbers. */

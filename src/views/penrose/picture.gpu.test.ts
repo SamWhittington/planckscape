@@ -33,7 +33,7 @@ test.each([
   'the hole in the window is as large as theory says, where space grows by %f',
   async (growth, r) => {
     const wide = 2.4;
-    const state = { space: 'island', growth, show: 'window', gaze: [0, 0, wide], flight: [0, 0, r, 0, 1, 0, ...REST] } as const; // prettier-ignore
+    const state = { space: 'island', growth, show: 'window', lanterns: false, nets: false, gaze: [0, 0, wide], flight: [0, 0, r, 0, 1, 0, ...REST] } as const; // prettier-ignore
     const { light } = await draw(state, 12);
     const row = light(0, HEIGHT, 2 * WIDTH);
     // All that comes from the past of the hole has one dull colour.
@@ -53,7 +53,10 @@ test.each([
 test('a traveller who goes fast sees the stars ahead brighter and bluer', async () => {
   const look = async (rapidity: number, yaw: number) => {
     const flight = [0, 0, 6, 0, Math.cosh(rapidity), Math.sinh(rapidity), ...REST];
-    const { stage } = await draw({ space: 'flat', show: 'window', gaze: [yaw, 0, 0.8], flight }, 6);
+    const { stage } = await draw(
+      { space: 'flat', show: 'window', lanterns: false, gaze: [yaw, 0, 0.8], flight },
+      6,
+    );
     const { width, height } = stage.settle(6);
     const all = stage.read(0, 0, width, height);
     const sum = [0, 1, 2].map((k) => all.reduce((s, c, i) => s + (i % 4 === k ? c : 0), 0));
@@ -148,4 +151,74 @@ test('whoever orbits stays on the circle, and whoever hovers at their radius', a
   store.set({ engine: 'hover', flight: [0, 0, 5, 0, 1, 0, ...REST] });
   for (let i = 0; i < 90; i++) picture.step!(1 / 30);
   expect(store.get().flight[2]).toBeCloseTo(5, 3);
+});
+
+test.each(['Charged', 'de Sitter', 'Island', 'Rotating'])(
+  'no frame flashes on the way through a horizon: %s',
+  async (scene) => {
+    const size = [240, 160];
+    const { stage, picture, store } = await draw(
+      { ...view.scenes[scene], show: 'window', lanterns: true },
+      1,
+      size,
+    );
+    const s = store.get();
+    const space = spaceOf(s);
+    // To a little before the first horizon, without drawing.
+    const ours = space.where(space.load(s.flight));
+    const there = () => space.where(space.load(store.get().flight));
+    const before: (readonly number[])[] = [];
+    while (there() === ours && picture.step!(1 / 60)) before.push(store.get().flight);
+    store.set({ flight: before.at(-45)! });
+    const look = (): Float32Array => {
+      const { width, height } = stage.settle(1, false);
+      const light = stage.read(0, 0, width, height);
+      const [side, wide] = [20, width / 20];
+      const out = new Float32Array((width * height) / side ** 2);
+      for (let i = 0; i < width * height; i++)
+        out[Math.floor(Math.floor(i / width) / side) * wide + Math.floor((i % width) / side)] +=
+          Math.min(1, light[4 * i + 1]) / side ** 2;
+      return out;
+    };
+    // The eye gets used to the light, and lanterns are lit, before anything is measured.
+    for (let i = 0; i < 25; i++) look();
+    let last = look();
+    const leaps: number[] = [];
+    for (let i = 0; i < 110 && picture.step!(1 / 60); i++) {
+      const now = look();
+      const all = now.reduce((a, b) => a + b, 1);
+      leaps.push(now.reduce((sum, x, k) => sum + Math.abs(x - last[k]), 0) / all);
+      last = now;
+    }
+    expect(there(), 'behind the horizon').not.toBe(ours);
+    // Much may change, but never in one frame alone.
+    leaps.slice(1, -1).forEach((leap, i) => {
+      const beside = Math.max(leaps[i], leaps[i + 2]);
+      expect(leap, `frame ${i + 1} of ${leaps.map((x) => (100 * x).toFixed(0)).join(' ')}`).toBeLessThan(0.1 + 1.8 * beside); // prettier-ignore
+    });
+  },
+);
+
+test('every one of the spacetimes is seen from its window, and no shader complains', async () => {
+  const wrong: string[] = [];
+  const { error, warn } = console;
+  console.error = console.warn = (...all: unknown[]) =>
+    void wrong.push(all.join(' ').slice(0, 300));
+  try {
+    const size = [240, 160];
+    const { stage, store } = await draw({ show: 'window' }, 1, size);
+    for (const [name, scene] of Object.entries(view.scenes)) {
+      store.set(scene);
+      const { width, height } = stage.settle(2);
+      const light = stage.read(0, 0, width, height).filter((_, i) => i % 4 < 3);
+      expect(light.every(Number.isFinite), name).toBe(true);
+      expect(
+        light.reduce((a, b) => Math.max(a, b), 0),
+        name,
+      ).toBeGreaterThan(0.1);
+    }
+  } finally {
+    Object.assign(console, { error, warn });
+  }
+  expect(wrong).toEqual([]);
 });

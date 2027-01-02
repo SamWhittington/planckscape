@@ -56,13 +56,12 @@ describe('light', () => {
   /** What the kernel finds for a traveller, in the terms of `look`. */
   const kernel = (S: Still, m: Walker, psi: number, fine: number) => {
     const { law, growth, throat, inner, size } = S.plan;
-    void growth;
     const c = -Math.cos(psi);
     const horizons = [0, 1, 2, 3].map((i) => S.horizons[i] ?? 1e9) as unknown as Vec4;
     const middle = { singularity: 0, centre: 1, through: 2 }[inner];
     return follow(
       m.r, -(m.p + c * m.E), m.E + c * m.p, S.sphere(m.r) * Math.sin(psi),
-      law, throat, horizons, middle, size, 1e5, m.a, m.b, 100, fine, 4000,
+      law, growth, throat, horizons, middle, size, 1e5, m.a, m.b, 100, fine, 4000,
     ); // prettier-ignore
   };
   test.each(data.rays)('from $space at $r, seen at $psi', (o) => {

@@ -59,7 +59,9 @@ export function Panel({
     return () => watch.disconnect();
   }, []);
   const state = useSyncExternalStore(store.subscribe, store.get) as State;
-  const scenes = <Scenes view={view} state={state} onChoose={(scene) => store.set(scene)} />;
+  const scenes = (
+    <Scenes view={view} state={state} row={!!sheet} onChoose={(scene) => store.set(scene)} />
+  );
   const actions = <Actions view={view} state={state} onAct={onAct} />;
   return (
     <>
@@ -221,55 +223,67 @@ function Actions({
   );
 }
 
-/** The states worth seeing, by name, or by their small drawings. */
+/** The states worth seeing, by name, or by their small drawings, family by family. On a phone they are a row. */
 function Scenes({
-  view: { scenes, minis, loose = ['camera'] },
+  view: { scenes, minis, families, loose = ['camera'] },
   state,
+  row,
   onChoose,
 }: {
   view: View;
   state: State;
+  row: boolean;
   onChoose: (scene: Partial<StateOf<Controls>>) => void;
 }) {
   const list = useRef<HTMLDivElement>(null);
-  const pressed = (scene: Partial<State>) =>
-    Object.entries(scene).every(
-      ([k, v]) => loose.includes(k) || JSON.stringify(state[k]) === JSON.stringify(v),
-    );
-  const shown = Object.entries(scenes).find(([, scene]) => pressed(scene))?.[0];
-  // The one that is shown may lie far along a row that does not fit: it comes to the middle, its neighbours beside it.
+  const strict = (name: string) => Object.entries(scenes[name]).filter(([k]) => !loose.includes(k));
+  const holds = ([k, v]: [string, unknown]) => JSON.stringify(state[k]) === JSON.stringify(v);
+  const names = Object.keys(scenes);
+  const shown = names.find((name) => strict(name).every(holds));
+  const kinds = Object.keys((!row && families) || {});
+  // With a dial moved it is no scene any more, but still of the kind that the first thing says which a scene sets.
+  const like = shown ?? names.find((name) => strict(name).slice(0, 1).every(holds));
+  const of = (name?: string) => kinds.find((k) => name && families![k].includes(name));
+  // The family of what came last, until another is asked for.
+  const [{ last, kind }, setKind] = useState({ last: like, kind: of(like) ?? kinds[0] });
+  if (like && like !== last) setKind({ last: like, kind: of(like) ?? kind });
+  // On a phone the one that is shown may lie outside of what one sees of the row.
   useEffect(() => {
+    const line = list.current!.closest('.quick');
     const one = list.current!.querySelector('[aria-pressed=true]');
-    if (!(one instanceof HTMLElement)) return;
-    // On a phone it is the row with the buttons that is moved, and only if one does not see it there.
-    const quick = list.current!.closest('.quick');
-    const row = quick ?? list.current!;
+    if (!line || !(one instanceof HTMLElement)) return;
     const [from, to] = [one.offsetLeft, one.offsetLeft + one.offsetWidth];
-    if (!quick || from < row.scrollLeft || to > row.scrollLeft + row.clientWidth)
-      row.scrollLeft = (from + to - row.clientWidth) / 2;
+    if (from < line.scrollLeft || to > line.scrollLeft + line.clientWidth)
+      line.scrollLeft = (from + to - line.clientWidth) / 2;
   }, [shown]);
   return (
-    <div ref={list} className={minis ? 'scenes minis' : 'scenes'} role="group" aria-label="Scenes">
-      {Object.entries(scenes).map(([name, scene]) => (
-        <button
-          key={name}
-          type="button"
-          aria-pressed={pressed(scene)}
-          onClick={() => onChoose(scene)}
-        >
-          {minis && (
-            <svg viewBox="0 0 84 62" aria-hidden="true">
-              {minis[name].map(([kind, d], i) => (
-                <path key={i} className={kind} d={d} />
-              ))}
-            </svg>
-          )}
-          {name}
-        </button>
-      ))}
-    </div>
+    <>
+      {kinds.length > 0 && (
+        <div className="choice kinds" role="group" aria-label="Families">
+          {kinds.map((k) => (
+            <button key={k} type="button" aria-pressed={k === kind} onClick={() => setKind({ last: like, kind: k })}>
+              {k}
+            </button>
+          ))}
+        </div>
+      )}
+      <div ref={list} className={minis ? 'scenes minis' : 'scenes'} role="group" aria-label="Scenes">
+        {(kinds.length ? families![kind] : names).map((name) => (
+          <button key={name} type="button" aria-pressed={name === shown} onClick={() => onChoose(scenes[name])}>
+            {minis && (
+              <svg viewBox="0 0 84 62" aria-hidden="true">
+                {minis[name].map(([kind, d], i) => (
+                  <path key={i} className={kind} d={d} />
+                ))}
+              </svg>
+            )}
+            {name}
+          </button>
+        ))}
+      </div>
+    </>
   );
-}
+} // prettier-ignore
 
 const Title = ({ chapter: { name, by, line } }: { chapter: Chapter }) => (
   <section className="chapter">

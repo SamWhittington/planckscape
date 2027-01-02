@@ -110,6 +110,9 @@ describe.each(Object.entries(views))('%s', (path, view) => {
         }
       }
     expect(Object.keys(view.scenes).length).toBeGreaterThan(1);
+    // Where scenes are shown in families, each is in one.
+    if (view.families)
+      expect(Object.values(view.families).flat().sort()).toEqual(Object.keys(view.scenes).sort());
   });
 
   test('whatever its controls allow is put right once, stays allowed, and comes back from its address', async () => {

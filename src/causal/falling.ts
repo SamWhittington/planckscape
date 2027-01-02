@@ -25,6 +25,8 @@ export interface Story {
   /** The mass and its rate. Before v = 0 there is none. */
   mass: (v: number) => number;
   gain: (v: number) => number;
+  /** The moments at which the rate changes all at once, in order. */
+  turns: readonly number[];
   core?: number;
   /** When the mass has gone again: then there is a new centre. */
   closes?: number;
@@ -71,6 +73,11 @@ export class Falling extends Space<Faller> {
     this.reach = story.reach ?? 120;
     this.prepare();
     this.stretch = new Stretch(story.knots(this.horizon));
+  }
+
+  /** Whether there is a core in place of a singularity. */
+  get smooth(): boolean {
+    return this.core > 0;
   }
 
   F(v: number, r: number): number {
@@ -313,10 +320,18 @@ export class Falling extends Space<Faller> {
   }
 
   go(m: Faller, time: number, engine?: Engine): void {
-    for (let left = time, n = 0; left > 1e-12 && !m.end && n < 20000; n++) {
+    for (let left = time, n = 0; left > 1e-16 && !m.end && n < 20000; n++) {
       const a = engine?.(m);
       const pull = a ? Math.hypot(...a) : 0;
-      const h = Math.min(left, (0.015 * (m.r + 0.05)) / (0.3 + Math.abs(m.p)), 0.05, 0.08 / (pull + 1e-9)); // prettier-ignore
+      const [, Fr, Fv] = this.slopes(m.v, m.r);
+      const h = Math.min(
+        left,
+        (0.015 * (m.r + 0.05)) / (0.3 + Math.abs(m.p)),
+        0.05,
+        0.08 / (pull + 1e-9),
+        // Where light is trapped, or the mass goes fast, k and E change by factors.
+        0.06 / (m.k * (Math.abs(Fr) + Math.abs(Fv)) + 1e-9),
+      );
       left -= h;
       const half = () => {
         if (!a) return;
@@ -377,24 +392,27 @@ export class Falling extends Space<Faller> {
     const { w, E, p } = upright(m, m.r);
     const c = -Math.cos(psi);
     const l = m.r * Math.abs(Math.sin(psi));
-    const { gain, bare } = this.story;
+    const { mass, gain, turns, bare } = this.story;
     let s: Vec4 = [m.r, m.v, (m.k / w) * (1 + c), E + c * p];
-    let [angle, glow] = [0, 0];
+    let [angle, glow, told] = [0, 0, 0];
     const far = Math.max(150, 3 * m.r);
     // Backwards the name of the light can only fall.
     let most = m.U || 9;
-    const tell = (r: number, v: number, turn = angle) => {
+    const tell = (r: number, v: number, turn = angle, p = this.F(v, r) * s[2] - s[3]) => {
       if (!trail) return;
       const [U, V] = this.labels(v, r);
       most = Math.min(most, U);
-      trail(r, turn, place(most, V));
+      trail(r, turn, place(most, V), s[3], p);
     };
     const end = (fate: Ray['fate'], turn: number, E = s[3]): Ray => ({ fate, world: 0, angle: turn, E, glow }); // prettier-ignore
     tell(s[0], s[1]);
     for (let i = 0; i < 900; i++) {
       const [r, v, k] = s;
       const speed = Math.abs(this.F(v, r) * k - s[3]);
-      const falls = gain(v) || gain(v - 0.3) ? 0.125 / Math.max(k, 1e-9) : 1e9;
+      const rate = Math.abs(gain(v));
+      // The mass changes little within a step, also where the last of it goes, and no step leaps over a turn.
+      const left = Math.min(...turns.map((t) => (t < v ? v - t : 1e9))) + 1e-6;
+      const falls = Math.min(left, rate ? Math.min(0.125, (0.1 * mass(v)) / rate + 2e-4) : 1e9) / Math.max(k, 1e-9); // prettier-ignore
       const h = -Math.min(
         l > 1e-12 ? (0.07 * r * r) / l : 1e9,
         (0.08 * r + 1e-4) / Math.max(speed, 1e-9),
@@ -421,7 +439,11 @@ export class Falling extends Space<Faller> {
         const F = this.F(s[1], -s[0]);
         s = [-s[0], s[1], F ? Math.max(0, (2 * s[3]) / F - s[2]) : s[2], s[3]];
       }
-      tell(s[0], s[1]);
+      // Not every step is told: to find a place in the diagram takes longer than the step.
+      if (i % 3 === 0 || angle - told > 0.05) {
+        tell(s[0], s[1]);
+        told = angle;
+      }
       const q = this.F(s[1], s[0]) * s[2] - s[3];
       const sky = angle + Math.atan2(l, -s[0] * q);
       if (!this.core && s[0] < 0.004 && this.story.mass(s[1])) return end('singularity', angle);
@@ -435,7 +457,12 @@ export class Falling extends Space<Faller> {
             const L = 0.15 * j * 1.16 ** j;
             const [x, y] = [s[0] - q * L, (l / s[0]) * L];
             const R = Math.hypot(x, y);
-            tell(R, s[1] - s[0] - c * L + R, angle + Math.atan2(y, x));
+            tell(
+              R,
+              s[1] - s[0] - c * L + R,
+              angle + Math.atan2(y, x),
+              (x * q - (y * l) / s[0]) / R,
+            );
           }
         return end('sky', sky);
       }

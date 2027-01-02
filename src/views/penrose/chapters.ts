@@ -247,7 +247,7 @@ const growing: Chapter = {
 Exact for empty space with a cosmological constant. Our own universe is on its way to this.
   `,
   cheats: md`
-The stars are painted on the infinite past, in the colours in which somebody at rest in the middle sees them.
+The stars are painted on the infinite past, in the colours in which somebody at rest in the middle sees them. Lanterns, if they are switched on, go with space as it grows, and new ones are lit all the time.
   `,
   about: md`
     The {blue|upper and lower edges} are the distant future and past: moments, and all of space at each. Two travellers who drift apart end in different places of the upper edge, and can never meet again.
@@ -282,7 +282,7 @@ The stars are painted on the wall.
   about: md`
     The {blue|edge} stands upright: here infinity is a place, at which something has to be decided. In holography a whole quantum theory without gravity lives there.
 
-    Let go and count: every free fall comes back through the centre after the same time, π times the radius of curvature, however far out it began.
+    Let go and count: every free fall comes back through the centre after the same time, π times the radius of curvature, however far out it began. Switch on the lanterns, which are all let go together, and watch them meet.
   `,
   claims: [
     claim(
@@ -310,7 +310,7 @@ Exact. Every hole of our universe will look like this from afar, once the galaxi
 The stars are painted on the infinite past.
   `,
   about: md`
-    At one radius the pull of the hole and the growth of space cancel. You begin there, on a knife’s edge: push yourself off, and you end at the {red|singularity} or in the endless {blue|future}.
+    At one radius the pull of the hole and the growth of space cancel. You begin a little outside of it, and go inwards. Push yourself out in time, and instead of the {red|singularity} the endless {blue|future} awaits you.
 
     The diagram repeats to both sides. Its pieces may all be different, or the same again and again: the equations do not say. At $\Lambda=1/(9M^2)$ the two horizons would meet.
   `,
@@ -377,7 +377,7 @@ const cosmos: Chapter = {
 The standard model of cosmology, fitted to the background light. What was before the first instants is open.
   `,
   cheats: md`
-The galaxies stand where chance has put them, far too large and too few, and do not age. The unevenness of the glow is shown ten thousand times too strong. Time runs the faster the older space is.
+The galaxies stand where chance has put them, far too large and too few, and do not age. The glow is shown brighter as it fades. The unevenness of the glow is shown ten thousand times too strong. Time runs the faster the older space is.
   `,
   about: md`
     The {red|lower edge} is the beginning: a moment, everywhere at once. Your light cone cuts a finite piece out of it, and of what lies beyond you see nothing yet. Just above it space became clear; its glow is the end of every line of sight, and fades as space grows.
@@ -470,49 +470,68 @@ Choptuik 1993, [doi:10.1103/PhysRevLett.70.9](https://doi.org/10.1103/PhysRevLet
 
 const sight: Chapter = {
   ...wave,
-  name: 'A singularity in plain sight',
-  by: 'after OpenAI, 30 December 2026',
-  line: 'Waves collapse, and a late wave of strength b may hide what they did, or not.',
-  physics: 'contested',
+  name: 'In plain sight, or hidden?',
+  by: 'a simplified simulation, inspired by Horowitz and Santos, and by OpenAI',
+  line: 'A wave collapses, and we see the peak of it. A second wave, of strength b, may make a black hole, and may hide that peak.',
   standing: md`
-The papers are dated 30 December 2026. Their authors say that the main theorems are checked in Lean; their own list gives the review as “unchecked”, and we found no independent confirmation. What you fly through is no evidence for them.
+What you see is a simplification, and no evidence for the two works that inspired it. Gary Horowitz and Jorge Santos report strong numerical evidence, in a paper that is to appear on arXiv. OpenAI presents a proof, written by an AI model: it says that Lean has checked the main theorems, and its catalogue of formal proofs gives the review as “unchecked”. On 2 January 2027 we knew of no independent confirmation of either.
   `,
   cheats: md`
-Four differences from the claim. Here all is a perfect sphere; there the horizon begins in some directions and not in others. The field here is matter; there space is empty. Here the collapse needs a dial that is set exactly; there, they say, it does not. And here the curvature is large but finite. The wave is drawn in gold; in truth it would be dark.
+Ours is one field in a perfect sphere, and its strength is set by hand; both works report that no such tuning is needed, and OpenAI’s has no matter at all. All the curvature that one can see here is finite; only inside the black hole, if there is one, does it grow without end. In both works the time of those far away comes to an end; here it goes on, and so their diagrams differ from this one. The wave is drawn in gold; in truth it would be dark.
   `,
   about: md`
-    Penrose guessed that every singularity is hidden, and that the past always decides the future. Six papers by OpenAI claim that gravitational waves alone, without exact tuning, break both.
+    Penrose guessed in 1969 that every singularity of a collapse is hidden in a black hole. Exceptions have been known since the 1990s, but they need a dial that is set exactly. What is new is that no dial seems to be needed.
 
-    Their solution has no formula, so nobody can follow light through it yet. This is the same experiment in the nearest case that can be computed. The second wave comes too late to change the collapse, but it meets its {gold|light} on the way out.
+    Two works report this. Gary Horowitz and Jorge Santos find it in gravity with two scalar fields, by computation; OpenAI claims a proof for gravitational waves alone. In both, a singularity forms and no black hole with it. Far away the last light arrives after a finite time, and what comes then nobody can predict.
 
-    Move b. Below 0.04 there is no hole. Up to 0.10 there is one, and yet the light of the greatest curvature, the dashed line, reaches the sky. Above that it is hidden, as Penrose expected. The same three cases stand in the sixth paper. Wait in the window for the flash.
+    Here you can watch something simpler, inspired by their work. One field falls in on itself, just too weak for a black hole: Choptuik found in 1993 how to tune it. Its curvature climbs to a peak, and lets go. The {gold|peak} is finite, so this is no naked singularity, and Penrose’s guess is safe here. Wait in the window for the flash.
+
+    Then move b. A second wave, which comes too late to change the peak, is an idea from OpenAI’s sixth paper. Below 0.04 it makes no black hole. Up to 0.10 it makes one, and the light of the peak, the dashed line, still gets away. Above that the peak is hidden.
   `,
   claims: [
     claim(
       md`
-An open set of gravitational waves collapses without a black hole, and light from unbounded curvature reaches the whole sky
-      `,
-      'contested',
-      md`
-OpenAI, [Vacuum gravitational collapse I](https://github.com/openai/math/tree/main/preprints/Vacuum-gravitational-collapse-I-Failure-of-weak-and-strong-cosmic-censorship-in-vacuum-December-30-2026), 2026
-      `,
-    ),
-    claim(
-      md`
-A late wave makes a black hole at one strength, and hides the singularity only at a greater one
-      `,
-      'contested',
-      md`
-OpenAI, [Vacuum gravitational collapse VI](https://github.com/openai/math/tree/main/preprints/Vacuum-gravitational-collapse-VI-Black-hole-formation-and-the-concealment-of-vacuum-singularities-December-30-2026), theorem A, 2026
-      `,
-    ),
-    claim(
-      md`
-The waves of a massless field that are computed here show the same three cases
+Strong numerical evidence: in gravity with two scalar fields, a nonlinear sigma model, a naked singularity forms from smooth data, also from data nearby, and no black hole hides it
       `,
       'numerical',
       md`
-this program; the collapse agrees with Garfinkle’s scheme [gr-qc/9412008] in oracles/penrose.py, 2026
+Gary T. Horowitz and Jorge E. Santos, “Evidence for a violation of weak cosmic censorship in four dimensions”, to appear on arXiv in January 2027
+      `,
+    ),
+    claim(
+      md`
+A claimed proof: an open set of gravitational waves collapses without a black hole, and light from unbounded curvature reaches the whole sky
+      `,
+      'contested',
+      md`
+OpenAI, [Vacuum gravitational collapse I](https://github.com/openai/math/tree/main/preprints/Vacuum-gravitational-collapse-I-Failure-of-weak-and-strong-cosmic-censorship-in-vacuum-December-30-2026), theorem A, 2026; not confirmed by others when we looked on 2 January 2027
+      `,
+    ),
+    claim(
+      md`
+A claimed proof: a late gravitational wave makes a black hole at one strength, and hides the singularity only at a greater one
+      `,
+      'contested',
+      md`
+OpenAI, [Vacuum gravitational collapse VI](https://github.com/openai/math/tree/main/preprints/Vacuum-gravitational-collapse-VI-Black-hole-formation-and-the-concealment-of-vacuum-singularities-December-30-2026), theorem A, 2026; not confirmed by others when we looked on 2 January 2027
+      `,
+    ),
+    claim(
+      md`
+With exact tuning a scalar field forms a naked singularity, and the smallest disturbance can undo it
+      `,
+      'theorem',
+      md`
+Christodoulou 1994, [doi:10.2307/2118619](https://doi.org/10.2307/2118619), and 1999, [doi:10.2307/121023](https://doi.org/10.2307/121023); found on a computer by Choptuik 1993, [doi:10.1103/PhysRevLett.70.9](https://doi.org/10.1103/PhysRevLett.70.9)
+      `,
+    ),
+    claim(
+      md`
+Here too there are strengths b at which a black hole forms and does not hide the peak. This only looks like the sixth paper. Here the peak is finite and long over when the second wave closes the hole; there the last light arrives in each direction at a time of its own, and the hole begins along an arc of the sky
+      `,
+      'numerical',
+      md`
+this program; its collapse agrees with Garfinkle’s scheme [gr-qc/9412008] in oracles/penrose.py. For theirs: OpenAI, paper VI, section 1.2
       `,
     ),
   ],

@@ -55,12 +55,13 @@ function dying(rate: number, core = 0): Falling {
     if (v <= 0 || v >= closes - 1e-6) return 0;
     return v < 6 ? (v / 6) * (1 - v / 6) : v < 10 ? 0 : -rate / mass(v) ** 2;
   };
+  const turns = [0, 6, 10, closes];
   const smooth: Vec2[] = [[-14, 0.1], [0, 0.26], [6, 0.38], [0.5 * closes, 0.56], [closes, 0.72], [closes + 40, 0.88]]; // prettier-ignore
   const knots = (u: number): Vec2[] => [[-14, 0.1], [u, 0.26], [0, 0.42], [6, 0.51], [0.4 * closes, 0.6], [closes, 0.72], [closes + 20, 0.82], [closes + 60, 0.92]]; // prettier-ignore
   const last = Math.max(160, closes + 90);
   return core
-    ? new Falling({ mass, gain, core, last, knots: () => smooth })
-    : new Falling({ mass, gain, closes, last, knots });
+    ? new Falling({ mass, gain, turns, core, last, knots: () => smooth })
+    : new Falling({ mass, gain, turns, closes, last, knots });
 }
 /** Light that falls in evenly until the mass is 1. Below 1/16 the first moment of the singularity is bare. */
 function pour(rate: number): Falling {
@@ -70,6 +71,7 @@ function pour(rate: number): Falling {
   return new Falling({
     mass: (v) => (v <= 0 ? 0 : Math.min(1, rate * v)),
     gain: (v) => (v > 0 && v < full ? rate : 0),
+    turns: [0, full],
     bare: bare ? full : undefined,
     last: 170,
     knots: (u) => (bare ? [[-12, 0.14], [0, 0.34], [full / 2, 0.46], ...late] : [[-12, 0.1], [u, 0.26], [0, 0.4], ...late]),
@@ -126,7 +128,7 @@ const MAKE: Record<Name, { from?: readonly (keyof S)[]; pace: number; make: (s: 
       }),
   },
   walled: {
-    pace: 3.4,
+    pace: 2.4,
     make: () =>
       new Still({
         growth: -0.01,
@@ -242,4 +244,4 @@ export function spaceOf(s: S): Space {
 }
 /** How much time passes in a second. In our universe it goes the faster the older it is. */
 export const paceOf = ({ space }: S, clock: number): number =>
-  MAKE[space].pace || Math.min(4, Math.max(2e-5, 0.45 * clock));
+  MAKE[space].pace || Math.min(4, Math.max(2e-5, 1.8 * clock));

@@ -96,6 +96,14 @@ Whoever pulls at something looks at frames, not at pictures at rest. Nothing may
 - _Motion ends._ `urged` is true while something glides; `draw` while `stage.resting` shows the end. What is at rest depends on
   the state alone, never on the way there.
 
+- _Time need not run evenly._ What is over in an instant by the clock is drawn out, and what takes for ever is passed over:
+  `causal/pace.ts` lets no moment of a journey change the diagram or the sky by more than its share, and the reading tells the
+  true time.
+- _On which side?_ The card's numbers have seven digits. Who stands within a millionth of a border is moved a little away from it,
+  or half of the picture changes sides for one frame.
+- _Come and go softly._ Images of a thing appear and vanish in pairs. `views/penrose/lanterns.ts` fades them over some frames while
+  something moves; at rest there is what there is.
+
 `app/smooth.gpu.test.ts` pulls at views frame by frame and finds the greatest leap: a view whose things are pulled belongs there.
 
 ## Texts
@@ -107,7 +115,8 @@ Open every source that you cite and check title and authors (`https://export.arx
 
 A view that shows several things, such as `penrose`, gives each its own `chapter`: name, origin, line, status, text, claims and
 what the picture does wrong. They come before what is said of all of them, and the general tests read them too. `minis` are
-small drawings of its scenes, where names alone say too little; `penrose.test.ts` makes them from the spaces themselves.
+small drawings of its scenes, where names alone say too little; `penrose.test.ts` makes them from the spaces themselves. Many
+scenes are shown in `families` of at most eight, so that all of a family is seen at once.
 
 ## Seeing it
 

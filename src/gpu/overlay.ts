@@ -52,7 +52,7 @@ export class Overlay {
   constructor(
     vertexShader: string,
     fragmentShader: string,
-    uniforms: Record<string, IUniform> = {},
+    readonly uniforms: Record<string, IUniform> = {},
   ) {
     this.material = new RawShaderMaterial({
       glslVersion: GLSL3,

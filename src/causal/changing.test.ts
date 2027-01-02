@@ -19,11 +19,20 @@ const dying = (rate: number, core?: number): Story => {
     return v < 6 ? (v / 6) * (1 - v / 6) : v < 10 ? 0 : -rate / mass(v) ** 2;
   };
   const knots = (u: number): Vec2[] => [[-14, 0.1], ...(core ? [] : [[u, 0.26] as Vec2]), [0, 0.42], [6, 0.51], [closes, 0.72], [closes + 60, 0.92]]; // prettier-ignore
-  return { mass, gain, core, closes: core ? undefined : closes, last: closes + 100, knots };
+  return {
+    mass,
+    gain,
+    turns: [0, 6, 10, closes],
+    core,
+    closes: core ? undefined : closes,
+    last: closes + 100,
+    knots,
+  };
 };
 const pour = (rate: number, bare: boolean): Story => ({
   mass: (v) => (v <= 0 ? 0 : Math.min(1, rate * v)),
   gain: (v) => (v > 0 && v < 1 / rate ? rate : 0),
+  turns: [0, 1 / rate],
   bare: bare ? 1 / rate : undefined,
   last: 170,
   knots: (u) => [[-12, 0.12], ...(bare ? [] : [[u, 0.26] as Vec2]), [0, 0.36], [1 / rate, 0.58], [1 / rate + 70, 0.88]], // prettier-ignore
