@@ -103,6 +103,26 @@ test('for any spins and level the table is orthogonal, and the two pairs of face
   );
 });
 
+test('the table is orthogonal also where two faces couple to the greatest spin of the level', () => {
+  let count = 0;
+  for (let r = 3; r <= 24; r++)
+    for (let a = 0.5; a < r / 2 - 1; a += 0.5)
+      for (let c = 0.5; c < r / 2 - 1; c += 0.5) {
+        const node: Four = [a, r / 2 - 1 - a, c, r / 2 - 1 - c];
+        const { ks, ls, all } = sixJs(node, r);
+        const n = ks.length;
+        expect(ls).toHaveLength(n);
+        expect(2 * ks[n - 1] + 2).toBe(r);
+        count++;
+        for (let i = 0; i < n; i++)
+          for (let j = i; j < n; j++) {
+            const s = ks.reduce((x, _, k) => x + all[i * n + k] * all[j * n + k], 0);
+            expect(Math.abs(s - Number(i === j)), `${node}, level ${r}`).toBeLessThan(1e-11);
+          }
+      }
+  expect(count).toBeGreaterThan(1000);
+});
+
 test('the square of J2 + J3 has the eigenvalues [l][l + 1], and the height its own', () => {
   const node: Four = [4.5, 7, 8.5, 6];
   for (const r of [40, Infinity]) {

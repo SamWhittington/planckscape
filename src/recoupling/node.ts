@@ -34,12 +34,19 @@ export function across(node: Four, r = Infinity): Tridiagonal {
   const u = r === Infinity ? 0 : 4 * Math.sin(Math.PI / r) ** 2;
   const h = r === Infinity ? 2 : 2 * Math.cos(Math.PI / r);
   const ks = channel(node, r);
+  const on = Float64Array.from(ks, (k) => {
+    const x = N(k) * N(k + 1);
+    const turn = x === 0 ? 0 : ((A - B) * (C - D)) / x;
+    return (h * (A + B + C + D - x + turn) - u * (A * C + B * D)) / (2 * h - u * x);
+  });
+  const top = ks.length - 1;
+  if (2 * ks[top] + 2 === r) {
+    // The greatest spin that there is at this level: the fraction is 0 / 0. But all entries together are the sum of the eigenvalues.
+    on[top] = 0;
+    on[top] = channel([a, d, c, b], r).reduce((sum, l) => sum + N(l) * N(l + 1), 0) - on.reduce((x, y) => x + y, 0); // prettier-ignore
+  }
   return {
-    on: Float64Array.from(ks, (k) => {
-      const x = N(k) * N(k + 1);
-      const turn = x === 0 ? 0 : ((A - B) * (C - D)) / x;
-      return (h * (A + B + C + D - x + turn) - u * (A * C + B * D)) / (2 * h - u * x);
-    }),
+    on,
     off: Float64Array.from(ks, (k, i) => (i ? reach([a, b, c, d], k, r) / N(2 * k) : 0)),
   };
 }
