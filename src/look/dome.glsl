@@ -4,6 +4,8 @@ uniform highp sampler2D places, normals, depths;
 uniform mat4 toLamp;
 uniform vec3 lamp; /* the direction from which light comes */
 uniform float skin; /* a body does not shade itself within this distance */
+uniform int whose; /* light from there: of a lamp, of the room without lamps (-1), or all (-2) */
+uniform vec2 much; /* how much of it, and of the whole room, this direction stands for */
 out vec4 light;
 void main() {
   ivec2 k = ivec2(gl_FragCoord.xy), size = textureSize(places, 0);
@@ -18,5 +20,6 @@ void main() {
   float free = 0.0;
   for (int i = 0; i < 4; i++)
     free += step(at.z - .002, texture(depths, at.xy + texel * (vec2(i & 1, i >> 1) - .5) * 1.5).r) * .25;
-  light = free * c * vec4(studio(lamp, .12) * 12.566371, 4);
+  vec3 from = whose >= 0 ? LAMP_LIGHT[whose] : whose == -1 ? night(lamp) : studio(lamp, .12);
+  light = free * c * vec4(from * much.x, much.y);
 }

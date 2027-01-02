@@ -15,6 +15,7 @@ import {
   RGBAFormat,
   Scene,
   UnsignedIntType,
+  Vector2,
   Vector3,
   Vector4,
   WebGLRenderTarget,
@@ -29,6 +30,7 @@ import backdrop from './backdrop.glsl';
 import bodyFragment from './body.glsl';
 import bodyVertex from './body.vert.glsl';
 import domeShader from './dome.glsl';
+import { ALL, LITTLE, SKETCH, type Ray } from './lamps';
 
 /** Triangles with a normal at each vertex; three numbers each. Counterclockwise seen from outside. */
 export interface Shape {
@@ -78,11 +80,9 @@ export const BLACK_GLASS: Paint = {
 const WIDTH = 1024;
 /** Size of the picture in which each direction sees the bodies. */
 const SHADOW = 1024;
-/** Directions gathered for the first picture of a new shape, for each further one, while it rests, and in all. */
-const FIRST = 20;
-const MORE = 8;
+/** Directions gathered for each picture of a body at rest, and in all. */
 const RESTING = 48;
-const ALL = 640;
+const ENOUGH = 640;
 /** In all where no card draws: a mean of fewer is a little less smooth. */
 const SOFT = 192;
 
@@ -161,19 +161,47 @@ export class Body {
     this.changed();
   }
 
+  /** The same triangles, each corner at another place. */
+  move(places: Float32Array, normals: Float32Array): void {
+    const g = this.mesh.geometry;
+    for (const [name, list, old] of [
+      ['position', places, this.places],
+      ['normal', normals, this.normals],
+    ] as const) {
+      const a = g.getAttribute(name) as BufferAttribute;
+      // Not written into the old one, which is the caller's.
+      a.array = list;
+      a.needsUpdate = true;
+      fill(old.image.data as Float32Array, list);
+      old.needsUpdate = true;
+    }
+    g.boundingBox = null;
+    this.changed();
+  }
+
+  /** Other colours for its corners: the light on them stays. */
+  set tints(list: Float32Array) {
+    const a = this.mesh.geometry.getAttribute('tint') as BufferAttribute;
+    a.array = list;
+    a.needsUpdate = true;
+  }
+
   dispose(): void {
     for (const x of [this.mesh.geometry, this.mesh.material, this.places, this.normals, this.light])
       x.dispose();
   }
 }
 
-const table = (data: Float32Array, height: number) => {
-  const four = new Float32Array(4 * WIDTH * height);
+const fill = (four: Float32Array, data: Float32Array) => {
   for (let i = 0, k = 0; i < data.length; i += 3, k += 4) {
     four[k] = data[i];
     four[k + 1] = data[i + 1];
     four[k + 2] = data[i + 2];
   }
+  return four;
+};
+const table = (data: Float32Array, height: number) => {
+  const four = fill(new Float32Array(4 * WIDTH * height), data);
   const t = new DataTexture(four, WIDTH, height, RGBAFormat, FloatType);
   t.needsUpdate = true;
   return t;
@@ -194,12 +222,14 @@ export class Bodies {
   private readonly lamp = new OrthographicCamera(-1, 1, 1, -1, 0, 2);
   private readonly all: number;
   private gathered = 0;
+  /** Whether a body that has changed has the light by which it is seen while it moves. */
+  private sketched = false;
 
   constructor(
     private readonly stage: Stage,
     private readonly eye: Eye,
   ) {
-    this.all = stage.software ? SOFT : ALL;
+    this.all = stage.software ? SOFT : ENOUGH;
     this.shadow = new WebGLRenderTarget(SHADOW, SHADOW, {
       depthTexture: new DepthTexture(SHADOW, SHADOW, UnsignedIntType),
     });
@@ -219,6 +249,8 @@ export class Bodies {
         toLamp: { value: new Matrix4() },
         lamp: { value: new Vector3() },
         skin: { value: 0 },
+        whose: { value: ALL },
+        much: { value: new Vector2() },
       },
       true,
     );
@@ -242,9 +274,8 @@ export class Bodies {
   draw(frame: Frame): void {
     const { renderer } = this.stage;
     const { resting } = this.stage;
-    // Of a picture that moves, all samples of a frame have the same light.
-    if (resting || frame.sample === 0)
-      this.gather(renderer, resting ? RESTING : this.gathered === 0 ? FIRST : MORE);
+    if (resting) this.gather(renderer, RESTING);
+    else if (!this.gathered && !this.sketched) this.sketch(renderer);
     this.night.uniforms.lens.value.copy(frame.lens);
     this.night.draw(renderer, frame.target);
     renderer.setRenderTarget(frame.target);
@@ -259,25 +290,42 @@ export class Bodies {
 
   private readonly relight = (): void => {
     this.gathered = 0;
+    this.sketched = false;
     this.stage.invalidate();
   };
 
   /** Light from `n` more directions, spread evenly over the sphere however many there have been. */
   private gather(renderer: WebGLRenderer, n: number): void {
+    if (this.gathered >= this.all) return;
+    const rays = Array.from({ length: n }, (_, i): Ray => {
+      // Roberts' sequence on the sphere.
+      const k = this.gathered + i;
+      const [a, b] = [(k * 0.7548776662466927) % 1, (k * 0.5698402909980532) % 1];
+      const z = 1 - 2 * a;
+      const r = Math.sqrt(1 - z * z);
+      const at = [r * Math.cos(2 * Math.PI * b), r * Math.sin(2 * Math.PI * b), z];
+      return { at, whose: ALL, much: 4 * Math.PI, open: 4 };
+    });
+    if (this.cast(renderer, rays, this.gathered)) this.gathered += n;
+    this.stage.unlit = this.gathered < this.all;
+  }
+
+  /** The light of a body that moves: always from the same few directions, so that it does not flicker. */
+  private sketch(renderer: WebGLRenderer): void {
+    this.sketched = this.cast(renderer, this.stage.software ? LITTLE : SKETCH, 0);
+  }
+
+  /** Adds the light from some directions to the mean of those before; false if there is nothing to light. */
+  private cast(renderer: WebGLRenderer, rays: readonly Ray[], before: number): boolean {
     const visible = [...this.list].filter((b) => b.visible);
-    if (!visible.length || this.gathered >= this.all) return;
+    if (!visible.length) return false;
     const { middle, size } = this.reach(visible);
     const u = this.dome.uniforms;
     u.skin.value = size * 0.004;
-    for (let i = 0; i < n; i++, this.gathered++) {
-      // Roberts' sequence on the sphere.
-      const [a, b] = [
-        (this.gathered * 0.7548776662466927) % 1,
-        (this.gathered * 0.5698402909980532) % 1,
-      ];
-      const z = 1 - 2 * a;
-      const r = Math.sqrt(1 - z * z);
-      const d = u.lamp.value.set(r * Math.cos(2 * Math.PI * b), r * Math.sin(2 * Math.PI * b), z);
+    rays.forEach(({ at, whose, much, open }, i) => {
+      const d = u.lamp.value.fromArray(at);
+      u.whose.value = whose;
+      u.much.value.set(much, open);
       const lamp = this.lamp;
       lamp.position.copy(middle).addScaledVector(d, size);
       lamp.up.set(0, Math.abs(d.z) > 0.9 ? 1 : 0, Math.abs(d.z) > 0.9 ? 0 : 1);
@@ -293,14 +341,14 @@ export class Bodies {
       renderer.clear();
       renderer.render(this.scene, lamp);
       this.scene.overrideMaterial = null;
-      this.dome.weight = 1 / (this.gathered + 1);
+      this.dome.weight = 1 / (before + i + 1);
       for (const body of visible) {
         u.places.value = body.places;
         u.normals.value = body.normals;
         this.dome.draw(renderer, body.light);
       }
-    }
-    this.stage.unlit = this.gathered < this.all;
+    });
+    return true;
   }
 
   /** A ball that holds all bodies. */

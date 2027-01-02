@@ -59,7 +59,7 @@ export function assemble(file: string): { code: string; files: string[] } {
 }
 
 /** Without comments and spare space; lines of the preprocessor stay lines, and `a - -b` stays apart. */
-function squeeze(code: string): string {
+export function squeeze(code: string): string {
   return code
     .replace(/\/\*[^]*?\*\/|\/\/.*/g, '')
     .split('\n')

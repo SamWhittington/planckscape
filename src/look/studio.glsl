@@ -6,9 +6,11 @@ const vec3 LAMP_WIDE[5] = vec3[5](vec3(.8064, .5913, 0), vec3(.3242, -.9460, 0),
 const vec2 LAMP_SIZE[5] = vec2[5](vec2(.55, .36), vec2(.45, .8), vec2(.1, .8), vec2(.75, .3), vec2(.09, .75));
 const vec3 LAMP_LIGHT[5] = vec3[5](vec3(9.4, 8.7, 7.8), vec3(1.2, 1.6, 2.3), vec3(9.5, 9.7, 10), vec3(3.2, 3.3, 3.5), vec3(4.4, 4.9, 5.7));
 
-/* The light from the direction d (z is up), blurred as a surface of this roughness sees it. */
+/* The room without its lamps (z is up). */
+vec3 night(vec3 d) { return mix(vec3(.009, .012, .02), vec3(.036, .046, .076), smoothstep(-.7, 1., d.z)); }
+/* The light from the direction d, blurred as a surface of this roughness sees it. */
 vec3 studio(vec3 d, float rough) {
-  vec3 light = mix(vec3(.009, .012, .02), vec3(.036, .046, .076), smoothstep(-.7, 1., d.z));
+  vec3 light = night(d);
   float soft = .012 + rough * .9;
   for (int i = 0; i < LAMPS; i++) {
     float c = dot(d, LAMP_AT[i]);
