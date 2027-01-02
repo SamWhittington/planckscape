@@ -31,3 +31,20 @@ test('k3: necks close, the error grows, and the curvature gathers', async ({ pag
   expect(await sigma(page)).toBeLessThan(5e-4);
   expect(wrong).toEqual([]);
 });
+
+test('k3: a fit of degree 8 that is asked for at once is what one gets', async ({ page }) => {
+  await open(page, 'k3');
+  const readings = page.getByLabel('Readings');
+  // Both in the same moment, before anything is known of the new surface.
+  await page.evaluate(() => {
+    const press = (name: string) =>
+      [...document.querySelectorAll('button')].find((b) => b.textContent === name)!.click();
+    press('Six windows');
+    press('Refine to degree 8');
+  });
+  await rest(page);
+  await expect(readings).toContainText('degree 8');
+  await page.waitForTimeout(500);
+  await rest(page);
+  await expect(readings).toContainText('degree 8');
+});

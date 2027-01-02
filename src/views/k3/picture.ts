@@ -66,6 +66,8 @@ export default function k3(stage: Stage, store: Store<S>): ViewPicture<S> {
   let level: Level = 'moving';
   let sigma = Infinity;
   let timer = 0;
+  /** Whether the best fit was asked for, for the numbers as they are: no lesser one takes its place. */
+  let sharp: 'asked' | 'known' | null = null;
 
   /**
    * The surface that is seen, its quartic, how finely it is made, and what each metric makes of it. Where a neck is thin
@@ -218,6 +220,7 @@ export default function k3(stage: Stage, store: Store<S>): ViewPicture<S> {
   const ask = () => {
     clearTimeout(timer);
     timer = 0;
+    sharp = null;
     const isFlat = flat();
     void swift.ask('metric', numbers(), 'moving', isFlat).then((metric) => {
       if (isFlat) {
@@ -225,18 +228,21 @@ export default function k3(stage: Stage, store: Store<S>): ViewPicture<S> {
         const long = Math.hypot(...metric.c);
         wanted = { ...metric, c: metric.c.map((x) => x / long) };
       }
-      [sigma, level, done] = [metric.sigma, 'moving', false];
-      if (!swift.busy) timer = window.setTimeout(() => refine('rest'), PAUSE);
+      if (sharp !== 'known') [sigma, level] = [metric.sigma, 'moving'];
+      done = false;
+      if (!swift.busy && !sharp) timer = window.setTimeout(() => refine('rest'), PAUSE);
       stage.invalidate();
     });
   };
   const refine = (how: Level) => {
     clearTimeout(timer);
     timer = 0;
+    if (how === 'best') sharp = 'asked';
     const [q, isFlat] = [numbers(), flat()];
     void slow.ask('metric', q, how, isFlat).then((metric) => {
       // The hand has gone on.
-      if (!same(q) || isFlat !== flat()) return;
+      if (!same(q) || isFlat !== flat() || (how === 'rest' && sharp === 'known')) return;
+      if (how === 'best') sharp = 'known';
       if (isFlat) [known.fine, exact, astray] = [metric, true, true];
       [sigma, level, done] = [metric.sigma, how, false];
       stage.invalidate();
