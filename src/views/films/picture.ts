@@ -1,20 +1,4 @@
-import {
-  AddEquation,
-  BufferAttribute,
-  BufferGeometry,
-  CustomBlending,
-  GLSL3,
-  InstancedBufferAttribute,
-  InstancedBufferGeometry,
-  Mesh,
-  OneFactor,
-  RawShaderMaterial,
-  Scene,
-  Vector2,
-  Vector3,
-  Vector4,
-  type IUniform,
-} from 'three';
+import { Scene, Vector2, Vector3, Vector4 } from 'three';
 import { sure } from '../../app/format';
 import type { Store } from '../../app/store';
 import type { Fact, Point, StateOf, ViewPicture } from '../../app/view';
@@ -24,40 +8,20 @@ import type { Stage } from '../../gpu/stage';
 import type { Vec2 } from '../../kernel/types';
 import { soapUniforms } from '../../look/soap';
 import { remote } from '../../worker/remote';
-import { fromStroke, outside, regionOf, SPOKES, STEP, tamed, within } from './curve';
+import { fromStroke, outside, regionOf, SPOKES, STEP, tamed, within, type Region } from './curve';
 import type { Drawn, Films } from './film';
-import filmShader from './film.glsl';
-import filmVertex from './film.vert.glsl';
+import { Layer } from './layer';
 import tableShader from './table.glsl';
-import threadShader from './thread.glsl';
-import threadVertex from './thread.vert.glsl';
 import type { controls } from './view';
 import type { Work } from './worker';
 
 type S = StateOf<typeof controls>;
-/** Threads in all, and into how many pieces each is cut. */
-const THREADS = 260;
-const PIECES = 96;
 /** Seconds in which one film gives way to another. */
 const SNAP = 0.35;
+/** How long the hand must rest before the films are found from nothing and in full (ms). */
+const PAUSE = 180;
 /** As surely as |k| is known, threads prove a film the least up to here. */
 export const SURE = 0.97;
-
-/** Light that is added to what is behind it, in any order. */
-const glow = (vertexShader: string, fragmentShader: string, uniforms: Record<string, IUniform>) =>
-  new RawShaderMaterial({
-    glslVersion: GLSL3,
-    vertexShader,
-    fragmentShader,
-    uniforms,
-    side: 2,
-    depthTest: false,
-    depthWrite: false,
-    blending: CustomBlending,
-    blendEquation: AddEquation,
-    blendSrc: OneFactor,
-    blendDst: OneFactor,
-  });
 
 /** What is certain if no number is. */
 const certain = (least: number, most: number): string => {
@@ -78,44 +42,20 @@ export default function picture(stage: Stage, store: Store<S>): ViewPicture<S> {
   const clock = { value: 0 };
   const soap = { ...soapUniforms(), facing: { value: new Vector2() } };
   const scene = new Scene();
-  const mesh = (material: RawShaderMaterial) => {
-    const m = new Mesh(new BufferGeometry(), material);
-    m.frustumCulled = false;
-    m.visible = false;
-    scene.add(m);
-    return m;
-  };
-  /** One kind of film with its image in the table, and its threads. */
-  const kind = () => {
-    const strength = { value: 0 };
-    const films = [-1, 1].map((side) =>
-      mesh(
-        glow(filmVertex, filmShader, {
-          side: { value: side },
-          strength,
-          clock,
-          ...soap,
-        }),
-      ),
-    );
-    const light = { value: 0 };
-    const threads = mesh(
-      glow(threadVertex, threadShader, {
-        thick: { value: 0.0042 },
-        pixel: { value: 0 },
-        strength: light,
-        clock,
-      }),
-    );
-    return { strength, light, films, threads };
-  };
+  /** One kind of film: in front the last that were found, and those before them, which fade. */
+  const kind = () => [0, 1, 2].map(() => new Layer(scene, clock, soap, stage.software ? 1 : 2));
   const [apart, joined] = [kind(), kind()];
+  const layers = () => [...apart, ...joined];
   const work = remote<Work>(
     new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }),
   );
   let s = store.get();
+  let regions: Region[] = [];
   let found: Films | null = null;
   let rough = false;
+  let timer = 0;
+  /** Whether the films have still to be taken to their places. */
+  let stale = false;
   /** 0 while each region has its own film, 1 while one joins both, and where this is going. */
   let mix = 0;
   let goal = 0;
@@ -128,36 +68,56 @@ export default function picture(stage: Stage, store: Store<S>): ViewPicture<S> {
   const wins = () => found?.joined && found.joined.F > F(found.apart);
   const show = () => {
     const other = s.other ? 0.16 : 0;
-    apart.strength.value = other + (1 - other) * (1 - mix);
-    joined.strength.value = other + (1 - other) * mix;
-    apart.light.value = s.threads ? (1 - mix) ** 2 : 0;
-    joined.light.value = s.threads ? mix ** 2 : 0;
-    for (const k of [apart, joined]) {
-      for (const f of k.films) f.visible = k.strength.value > 0 && f.geometry.index !== null;
-      k.threads.visible = k.light.value > 0 && k.threads.geometry.index !== null;
-    }
+    // Slowly at first and in the end.
+    const now = mix * mix * (3 - 2 * mix);
+    for (const [k, part] of [
+      [apart, 1 - now],
+      [joined, now],
+    ] as const)
+      // prettier-ignore
+      for (const layer of k) layer.show(other + (1 - other) * part, s.threads ? part ** 2 : 0);
   };
-  const lay = (k: typeof apart, list: readonly Drawn[]) => {
-    const old = k.films[0].geometry;
-    const g = list.length ? together(list) : new BufferGeometry();
-    for (const f of k.films) f.geometry = g;
-    old.dispose();
-    k.threads.geometry.dispose();
-    k.threads.geometry = list.length ? threadsOf(list) : new BufferGeometry();
+  /** What was found for these regions: a little further on, or anew, and then the old films fade. */
+  const put = (k: Layer[], list: readonly Drawn[], same: boolean, at: Region[]) => {
+    const [front] = k;
+    if (!list.length) front.goal = 0;
+    else if (same && front.goal) front.glide(list, at, regions);
+    else {
+      // In place of those of which least is still seen.
+      front.goal = 0;
+      const next = k.reduce((a, b) => (b.seen < a.seen ? b : a));
+      k.splice(k.indexOf(next), 1);
+      k.unshift(next);
+      next.lay(list, at);
+      // With nothing before them they are there at once.
+      next.seen = found ? 0 : 1;
+      next.goal = 1;
+    }
   };
   const ask = (moving: boolean) => {
     rough = moving;
+    clearTimeout(timer);
+    const at = regions;
     void work.ask('films', s.first, s.two ? s.second : [], !moving).then((answer) => {
-      const begun = found === null;
-      found = answer;
-      lay(apart, answer.apart);
-      lay(joined, answer.joined ? [answer.joined] : []);
-      goal = wins() ? 1 : 0;
-      if (begun || !answer.joined || !answer.apart.length) mix = goal;
-      show();
-      stage.invalidate();
-      if (rough && !work.busy) ask(false);
+      // One region has become two, or two one: this was for what was before.
+      if (at.length === regions.length) {
+        put(apart, answer.apart, answer.same.apart, at);
+        put(joined, answer.joined ? [answer.joined] : [], answer.same.joined, at);
+        const begun = found === null;
+        found = answer;
+        goal = wins() ? 1 : 0;
+        if (begun) mix = goal;
+        stale = true;
+        show();
+        stage.invalidate();
+      }
+      if (rough && !work.busy) timer = window.setTimeout(() => ask(false), PAUSE);
     });
+  };
+  const settling = () => mix !== goal || layers().some((l) => l.moving || l.seen !== l.goal);
+  const pose = () => {
+    stale = false;
+    for (const layer of layers()) if (layer.seen > 0 || layer.goal > 0) layer.pose(regions);
   };
 
   /** A place on the table under the hand. */
@@ -192,7 +152,7 @@ export default function picture(stage: Stage, store: Store<S>): ViewPicture<S> {
   return {
     look: { curve: 'paint', exposure: 1.15, halo: 0.09 },
     get urged() {
-      return mix !== goal || going >= 0;
+      return settling() || going >= 0;
     },
     get busy() {
       return work.busy || rough;
@@ -203,7 +163,11 @@ export default function picture(stage: Stage, store: Store<S>): ViewPicture<S> {
       eye.turn(s.camera);
       soap.facing.value.set(-Math.cos(s.camera[0]), -Math.sin(s.camera[0]));
       if (['first', 'second', 'two'].some((k) => changed.has(k as keyof S))) {
-        const regions = lists().map(([, list]) => regionOf(list));
+        const before = regions.length;
+        regions = lists().map(([, list]) => regionOf(list));
+        // Films over one region know nothing of a second.
+        if (before !== regions.length) for (const l of layers()) l.goal = l.seen = 0;
+        stale = true;
         table.uniforms.regions.value = regions.length;
         regions.forEach(({ knots: [r, bend] }, k) =>
           r.forEach((x, i) => table.uniforms.knots.value[k * SPOKES + i].set(x, bend[i], 0, 0)),
@@ -215,7 +179,8 @@ export default function picture(stage: Stage, store: Store<S>): ViewPicture<S> {
       show();
     },
     step(dt) {
-      clock.value += dt;
+      // Also while a film gives way to another, a picture that is paused keeps its colours.
+      if (stage.playing) clock.value += dt;
       if (going >= 0 && s.two) {
         going = Math.min(1, going + dt / 9);
         const [x, y] = [s.second[0] - s.first[0], s.second[1] - s.first[1]];
@@ -228,17 +193,30 @@ export default function picture(stage: Stage, store: Store<S>): ViewPicture<S> {
         own = false;
         if (going === 1) going = -1;
       }
-      if (mix !== goal) {
-        mix = Math.max(0, Math.min(1, mix + Math.sign(goal - mix) * (dt / SNAP)));
+      if (settling()) {
+        const to = (x: number, goal: number) => x + Math.sign(goal - x) * Math.min(Math.abs(goal - x), dt / SNAP); // prettier-ignore
+        mix = to(mix, goal);
+        for (const layer of layers()) {
+          layer.seen = to(layer.seen, layer.goal);
+          if (layer.moving) stale = true;
+          layer.step(dt);
+        }
         show();
+        return true;
       }
-      return stage.playing || mix !== goal || going >= 0;
+      return stage.playing || going >= 0;
     },
     draw(frame) {
+      if (stage.resting && settling()) {
+        mix = goal;
+        for (const layer of layers()) layer.stop();
+        show();
+        stale = true;
+      }
+      if (stale) pose();
       table.uniforms.lens.value = frame.lens;
       table.draw(stage.renderer, frame.target);
-      for (const k of [apart, joined])
-        k.threads.material.uniforms.pixel.value = frame.lens.z * eye.wide;
+      for (const layer of layers()) layer.pixel = frame.lens.z * eye.wide;
       stage.renderer.setRenderTarget(frame.target);
       stage.renderer.render(scene, eye.camera(frame));
     },
@@ -262,12 +240,14 @@ export default function picture(stage: Stage, store: Store<S>): ViewPicture<S> {
       const edge = off.reduce((a, b) => (Math.abs(b.d) < Math.abs(a.d) ? b : a));
       if (Math.abs(edge.d) < 0.06) {
         const { name, list } = edge;
-        const angle = Math.atan2(p[1] - list[1], p[0] - list[0]);
-        const k = Math.round(angle / STEP + SPOKES) % SPOKES;
+        const [x, y] = [p[0] - list[0], p[1] - list[1]];
+        const k = Math.round(Math.atan2(y, x) / STEP + SPOKES) % SPOKES;
+        // The hand may have taken it a little beside the rim.
+        const more = list[k + 2] - Math.hypot(x, y);
         return (to) => {
           const q = onTable(to);
           if (!q) return;
-          const r = Math.hypot(q[0] - list[0], q[1] - list[1]);
+          const r = Math.hypot(q[0] - list[0], q[1] - list[1]) + more;
           keep(name, tamed(list.map((x, i) => (i === k + 2 ? r : x)), k)); // prettier-ignore
         };
       }
@@ -339,97 +319,11 @@ export default function picture(stage: Stage, store: Store<S>): ViewPicture<S> {
     words: () =>
       `A dark table with ${s.two ? 'two regions' : 'one region'} outlined in gold; ${wins() ? 'one film of soap joins both outlines like a bridge' : 'a dome of soap film stands on each'}${s.threads ? ', crossed by golden threads in half circles' : ''}.`,
     dispose() {
+      clearTimeout(timer);
       work.dispose();
-      for (const x of [table, soap.newton.value, soap.swirl.value]) x.dispose();
-      for (const k of [apart, joined])
-        for (const m of [...k.films, k.threads]) {
-          m.geometry.dispose();
-          m.material.dispose();
-        }
+      for (const x of [table, soap.newton.value, soap.swirl.value, ...layers()]) x.dispose();
     },
   };
 }
 
 const disc = (x: number, y: number, r: number) => [x, y, ...new Array<number>(SPOKES).fill(r)];
-
-/** Several films as one body. */
-function together(list: readonly Drawn[]): BufferGeometry {
-  const join = (pick: (f: Drawn) => Float32Array) => {
-    const out = new Float32Array(list.reduce((n, f) => n + pick(f).length, 0));
-    let at = 0;
-    for (const f of list) {
-      out.set(pick(f), at);
-      at += pick(f).length;
-    }
-    return out;
-  };
-  const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(join((f) => f.places), 3)); // prettier-ignore
-  g.setAttribute('normal', new BufferAttribute(join((f) => f.normals), 3)); // prettier-ignore
-  let from = 0;
-  const index = list.flatMap((f) => {
-    const part = Array.from(f.index, (i) => i + from);
-    from += f.bend.length;
-    return part;
-  });
-  g.setIndex(new BufferAttribute(Uint32Array.from(index), 1));
-  return g;
-}
-
-/** Threads through places that lie evenly on the films, as they measure area; near the table there would be too many. */
-function threadsOf(list: readonly Drawn[]): BufferGeometry {
-  const sizes = list.map(({ places, index }) => {
-    let sum = 0;
-    return Float64Array.from({ length: index.length / 3 }, (_, f) => {
-      const [i, j, k] = [3 * index[3 * f], 3 * index[3 * f + 1], 3 * index[3 * f + 2]];
-      const [a, b] = [j, k].map((o) => [0, 1, 2].map((c) => places[o + c] - places[i + c]));
-      const size = Math.hypot(
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-      );
-      const z = (places[i + 2] + places[j + 2] + places[k + 2]) / 3;
-      return (sum += z > 0.13 ? size / z ** 2 : 0);
-    });
-  });
-  const all = sizes.reduce((sum, x) => sum + x.at(-1)!, 0);
-  const [root, way] = [new Float32Array(4 * THREADS), new Float32Array(4 * THREADS)];
-  for (let t = 0; t < THREADS; t++) {
-    let goal = ((t + 0.5) / THREADS) * all;
-    let which = 0;
-    while (which < list.length - 1 && goal > sizes[which].at(-1)!) goal -= sizes[which++].at(-1)!;
-    const { places, normals, bend, index } = list[which];
-    const sums = sizes[which];
-    let [low, high] = [0, sums.length - 1];
-    while (low < high) {
-      const m = (low + high) >> 1;
-      if (sums[m] < goal) low = m + 1;
-      else high = m;
-    }
-    // A place by chance within the triangle, the same for the same thread.
-    let [u, v] = [(0.7548776662 * (t + 1)) % 1, (0.5698402909 * (t + 1)) % 1];
-    if (u + v > 1) [u, v] = [1 - u, 1 - v];
-    const shares = [1 - u - v, u, v];
-    const corners = [0, 1, 2].map((c) => index[3 * low + c]);
-    const blend = (a: Float32Array, size: number, k: number) =>
-      corners.reduce((sum, c, i) => sum + shares[i] * a[size * c + k], 0);
-    const n = [0, 1, 2].map((k) => blend(normals, 3, k));
-    const long = Math.hypot(...n);
-    root.set([0, 1, 2].map((k) => blend(places, 3, k)).concat(blend(bend, 1, 0)), 4 * t);
-    way.set([...n.map((x) => x / long), (0.618034 * t) % 1], 4 * t);
-  }
-  const g = new InstancedBufferGeometry();
-  const corner = new Float32Array(4 * (PIECES + 1));
-  const index: number[] = [];
-  for (let i = 0; i <= PIECES; i++) {
-    const x = (2 * i) / PIECES - 1;
-    corner.set([x, -1, x, 1], 4 * i);
-    if (i < PIECES) index.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2);
-  }
-  g.setAttribute('corner', new BufferAttribute(corner, 2));
-  g.setIndex(index);
-  g.setAttribute('root', new InstancedBufferAttribute(root, 4));
-  g.setAttribute('way', new InstancedBufferAttribute(way, 4));
-  g.instanceCount = THREADS;
-  return g;
-}

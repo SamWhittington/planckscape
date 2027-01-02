@@ -11,6 +11,7 @@ import {
   ratioFor,
   type Pair,
 } from './exact';
+import { band, dome, feet, sides } from './carry';
 import { regionOf, rim, round, within, type Region, type Rim } from './curve';
 import { relax, type Film, type Net } from './relax';
 
@@ -450,9 +451,11 @@ function pinched({ places }: Film, rows: number, n: number): boolean {
 /** A film as it is sent to the picture. */
 export interface Drawn {
   places: Float32Array;
-  normals: Float32Array;
   bend: Float32Array;
   index: Uint32Array;
+  /** So many corners stand on each rim; and whether there are two rims, with rows of so many between them. */
+  foot: number;
+  joins: boolean;
   F: number;
   /** By how much F may be off. */
   error: number;
@@ -465,12 +468,16 @@ export interface Films {
   joined: Drawn | null;
   /** If a joined film may have been missed: what the regions have in common at least and at most. */
   open: [number, number] | null;
+  /** Which kinds have the same corners as in the answer before, each a little further on. */
+  same: { apart: boolean; joined: boolean };
 }
 const drawn = (film: Answer, before: number | undefined, off: number): Drawn => ({
   places: Float32Array.from(film.places),
-  normals: Float32Array.from(film.normals),
   bend: Float32Array.from(film.bend),
-  index: film.index,
+  // What goes over is gone here, and the next search may need it.
+  index: film.index.slice(),
+  foot: film.round || film.fixed.reduce((sum, x) => sum + x, 0),
+  joins: Boolean(film.round),
   // The error falls with the square of the size of the triangles: two nets tell what a perfect one would give.
   F: before ? film.F + (film.F - before) / 3 : film.F,
   error: Math.max(off * film.F, before ? Math.abs(film.F - before) : 0.02 * film.F),
@@ -480,31 +487,45 @@ const drawn = (film: Answer, before: number | undefined, off: number): Drawn => 
 const exactly = (film: Drawn | null, F: number): Drawn | null =>
   film && { ...film, F, error: 2e-3 };
 
-/** Both kinds of film over one region or two; `fine` once they have come to rest. */
-export function films(first: readonly number[], second: readonly number[], fine: boolean): Films {
-  const regions = (second.length ? [first, second] : [first]).map(regionOf);
-  const n = fine ? FINE : ROUGH;
-  const domes = regions.map((r) => {
-    const [film, rough] = (fine ? [FINE, ROUGH] : [ROUGH]).map((n) =>
-      cap(even(r, n), r.middle, r.mean),
-    );
-    const dome = film && drawn(film, rough?.F, 2.5e-3);
-    return round(r) ? exactly(dome, 2 * Math.PI) : dome;
-  });
+/** What was found, with the nets from which the next search may begin. */
+export interface Found {
+  films: Films;
+  lists: readonly (readonly number[])[];
+  regions: Region[];
+  nested: boolean;
+  domes: (Answer | null)[];
+  bridge: Joined | null;
+}
+
+/** Whether two discs are so far apart, or so unlike, that no film joins them. */
+const parts = (one: Region, other: Region) =>
+  round(one) && round(other) && ratioFor(between(asDisc(one), asDisc(other))) <= LEAST;
+const asDisc = ({ middle, mean }: Region): Disc => ({ middle, r: mean });
+
+/** Puts together what was found: with exact areas where they are known, and without what cannot be. */
+function judged(
+  lists: Found['lists'],
+  regions: Region[],
+  nested: boolean,
+  domes: [Answer | null, before: number | undefined][],
+  bridge: Joined | null,
+  same: Films['same'],
+): Found {
   const [one, other] = regions;
-  const nested = Boolean(other) && within(first, second);
-  const film = other ? joined(one, other, nested, n, !fine) : null;
+  const discs = Boolean(other) && round(one) && round(other);
+  const apart = domes.map(([film, before], i) => {
+    const d = film && drawn(film, before, 2.5e-3);
+    return round(regions[i]) ? exactly(d, 2 * Math.PI) : d;
+  });
   // Between crooked regions side by side the net is stretched: other beginnings give another F, by up to so much.
-  const off =
-    !other || nested || (round(one) && round(other)) ? 2.5e-3 : film?.before ? 0.02 : 0.05;
-  let joins = film && drawn(film, film.before, off);
-  if (joins && round(one) && round(other)) {
-    const x2 = Math.hypot(other.middle[0] - one.middle[0], other.middle[1] - one.middle[1]);
-    const ratio = ratioFor(inversive({ x1: 0, r1: one.mean, x2, r2: other.mean }));
-    joins = ratio > LEAST ? exactly(joins, finite(constantOf(ratio))) : null;
-  }
-  const found = domes.filter((x) => x !== null);
-  const exact = !other || (round(one) && round(other));
+  const off = !other || nested || discs ? 2.5e-3 : bridge?.before ? 0.02 : 0.05;
+  let joins = bridge && drawn(bridge, bridge.before, off);
+  if (joins && discs)
+    joins = parts(one, other)
+      ? null
+      : exactly(joins, finite(constantOf(ratioFor(between(asDisc(one), asDisc(other))))));
+  const found = apart.filter((x) => x !== null);
+  const exact = !other || discs;
   const [least, most] = exact ? [0, Infinity] : bounds(one, other, nested);
   const all = (list: readonly Drawn[], of: 'F' | 'error') => list.reduce((x, f) => x + f[of], 0);
   if (joins) {
@@ -513,5 +534,103 @@ export function films(first: readonly number[], second: readonly number[], fine:
     const slack = joins.error + all(found, 'error');
     if (mutual > most + slack || mutual < least - slack) joins = null;
   }
-  return { apart: found, joined: joins, open: joins || exact || most === 0 ? null : [least, most] };
+  const open: Films['open'] = joins || exact || most === 0 ? null : [least, most];
+  return {
+    films: { apart: found, joined: joins, open, same },
+    lists,
+    regions,
+    nested,
+    domes: domes.map(([film]) => film),
+    bridge: joins && bridge,
+  };
+}
+
+/** Both kinds of film over one region or two, from nothing; `fine` once they have come to rest. */
+export function search(first: readonly number[], second: readonly number[], fine: boolean): Found {
+  const lists = second.length ? [first, second] : [first];
+  const regions = lists.map(regionOf);
+  const domes = regions.map((r): [Answer | null, number | undefined] => {
+    const [film, rough] = (fine ? [FINE, ROUGH] : [ROUGH]).map((n) =>
+      cap(even(r, n), r.middle, r.mean),
+    );
+    return [film, rough?.F];
+  });
+  const [one, other] = regions;
+  const nested = Boolean(other) && within(first, second);
+  const bridge = other ? joined(one, other, nested, fine ? FINE : ROUGH, !fine) : null;
+  return judged(lists, regions, nested, domes, bridge, { apart: false, joined: false });
+}
+export const films = (...args: Parameters<typeof search>): Films => search(...args).films;
+
+/** Turns of the search while a hand moves, and how little may be left then. */
+const TURNS = 6;
+const GOOD = 2e-3;
+/** A way that is too long for one step is taken in halves, so often. */
+const HALVES = 2;
+/** The same films a moment later: those of before go along with the rims, and come to rest from there. */
+export function further(
+  last: Found,
+  first: readonly number[],
+  second: readonly number[],
+  halves = HALVES,
+): Found | null {
+  const lists = second.length ? [first, second] : [first];
+  const regions = lists.map(regionOf);
+  if (regions.length !== last.regions.length || last.domes.includes(null)) return null;
+  const inHalves = (): Found | null => {
+    if (!halves) return null;
+    const [a, b = []] = lists.map((list, k) => list.map((x, i) => (x + last.lists[k][i]) / 2));
+    const middle = further(last, a, b, halves - 1);
+    const end = middle && further(middle, first, second, halves - 1);
+    if (!end) return null;
+    // The corners are those of before only if they were so in both halves.
+    const [one, two] = [middle.films.same, end.films.same];
+    const same = { apart: one.apart && two.apart, joined: one.joined && two.joined };
+    return { ...end, films: { ...end.films, same } };
+  };
+  const settle = (film: Film, places: Float64Array, rims: Rim[][]): Answer | null => {
+    const top = places.length / 3 - (film.round ?? 0);
+    const starts = rims.map((_, side) => (side ? top : 0));
+    rims.forEach((list, side) =>
+      list.forEach((r, i) => {
+        const at = 3 * (starts[side] + i);
+        places.set(footing(r, places[at + 2]), at);
+      }),
+    );
+    const { index, fixed, round } = film;
+    const next = relax({ places, index, fixed, round }, TURNS, GOOD);
+    if (!next || next.miss > 2 * GOOD) return null;
+    const more = rims.reduce((sum, list, side) => sum + collar(list, next.places, starts[side]), 0);
+    return { ...next, F: next.finite + more };
+  };
+  const domes = last.domes.map((film, i) => {
+    const places = new Float64Array(film!.places.length);
+    dome(film!.places, i, last.regions[i])(regions, places);
+    const n = film!.fixed.reduce((sum, x) => sum + x, 0);
+    return settle(film!, places, [feet(places, 0, n, regions[i])]);
+  });
+  if (domes.includes(null)) return inHalves();
+  const nested = regions.length > 1 && within(first, second);
+  const [one, other] = regions;
+  let bridge: Joined | null = null;
+  let same = false;
+  if (other && !parts(one, other)) {
+    const old = last.bridge;
+    if (old && nested === last.nested) {
+      const places = new Float64Array(old.places.length);
+      const n = old.round!;
+      band(old.places, n, last.regions)(regions, places);
+      const rims = sides(old.places, last.regions).map((which, side) =>
+        feet(places, side ? places.length / 3 - n : 0, n, regions[which]),
+      );
+      const film = settle(old, places, rims);
+      if (film && !pinched(film, places.length / 3 / n, n)) bridge = { ...film, near: old.near };
+      // It may be gone, or only the step too long.
+      const shorter = bridge ? null : inHalves();
+      if (shorter) return shorter;
+      same = bridge !== null;
+    } else if ((round(one) && round(other)) || bounds(one, other, nested)[1] > 0)
+      bridge = joined(one, other, nested, ROUGH, true);
+  }
+  return judged(lists, regions, nested, domes.map((film) => [film, undefined]), bridge, { apart: true, joined: same }); // prettier-ignore
 }

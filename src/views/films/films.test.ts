@@ -29,7 +29,8 @@ import {
 } from './exact';
 import { initial } from '../../app/store';
 import view from './view';
-import { bounds, cap, films, FINE, joined, ROUGH } from './film';
+import { band, dome, seat, sides, upright } from './carry';
+import { bounds, cap, films, FINE, further, joined, ROUGH, search } from './film';
 import { along, crowd } from './kernel';
 import { mean } from './relax';
 
@@ -338,4 +339,92 @@ test('a region that was mended has no horns, and is not mended again', async () 
     [0, 0, 0.87235, 0.1, 0.1, 0.64305, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],
     [0, 0, 0.41305, 0.1, 0.41305, 0.55845, 0.1, 0.31205, 0.1, 0.30595, 0.1, 0.1],
   );
+});
+
+const crooked = tamed([-0.9, 0, 0.95, 0.9, 0.75, 0.8, 0.85, 0.9, 0.8, 0.7, 0.75, 0.85]);
+const other = tamed([0.86, 0.1, 0.7, 0.8, 0.9, 0.8, 0.7, 0.6, 0.7, 0.8, 0.8, 0.7]);
+
+test('wherever its rim goes a film goes with it, and that of a disc is the film of the other disc', () => {
+  const regions = [regionOf(crooked), regionOf(other)];
+  const moved = [regionOf([-1.1, 0.3, ...crooked.slice(2).map((r, i) => r * (1 + 0.1 * Math.sin(i)))]), regionOf([0.7, -0.4, ...other.slice(2).map((r) => 1.2 * r)])]; // prettier-ignore
+  const { domes, bridge } = search(crooked, other, false);
+  // The first row stands a little above the table, and as far within the rim as the film bends there.
+  const same = (from: ArrayLike<number>, to: ArrayLike<number>, i: number, region: number) => {
+    const [a, b] = [seat(regions[region], from[3 * i], from[3 * i + 1]), seat(moved[region], to[3 * i], to[3 * i + 1])]; // prettier-ignore
+    expect(b[1]).toBeCloseTo(a[1], 3);
+    expect(Math.cos(a[0] - b[0])).toBeCloseTo(1, 9);
+  };
+  domes.forEach((film, which) => {
+    const out = new Float64Array(film!.places.length);
+    dome(film!.places, which, regions[which])(moved, out);
+    for (let i = 0; i < ROUGH; i++) same(film!.places, out, i, which);
+  });
+  const from = bridge!.places;
+  const out = new Float64Array(from.length);
+  band(from, ROUGH, regions)(moved, out);
+  const [a, b] = sides(from, regions);
+  for (let i = 0; i < ROUGH; i++) {
+    same(from, out, i, a);
+    same(from, out, out.length / 3 - ROUGH + i, b);
+  }
+  // A half sphere that is moved and grows is one.
+  const ball = cap(ellipse(1, ROUGH), [0, 0], 1)!;
+  const there = new Float64Array(ball.places.length);
+  dome(ball.places, 0, regionOf(disc(0, 0, 1)))([regionOf(disc(0.4, -0.7, 1.3))], there);
+  for (let i = 0; i < there.length; i += 3)
+    expect(Math.hypot(there[i] - 0.4, there[i + 1] + 0.7, there[i + 2]) / 1.3).toBeCloseTo(Math.hypot(...ball.places.subarray(i, i + 3)), 9); // prettier-ignore
+});
+
+test('normals of a film that is carried along are those that the search finds', () => {
+  const { domes, bridge } = search(crooked, other, false);
+  for (const film of [...domes, bridge]) {
+    const { places, index, normals, round } = film!;
+    const own = new Float64Array(places.length);
+    upright(places, index, round ?? 0, own);
+    own.forEach((x, i) => expect(x).toBeCloseTo(normals[i], 9));
+  }
+});
+
+test('a search that goes on from the films before finds what one from nothing finds, and keeps their corners', () => {
+  for (const [a, b, step] of [
+    [disc(-0.78, 0, 0.7), disc(0.68, 0, 0.7), 0.02],
+    [crooked, other, 0.004],
+    [disc(0, 0, 1.3), disc(0.12, 0.05, 0.62), 0.03],
+  ] as const) {
+    let last = search(a, b, true);
+    let second = [...b];
+    for (let k = 0; k < 3; k++) {
+      second = [second[0] + step, ...second.slice(1)];
+      const next = further(last, a, second)!;
+      expect(next.films.same).toEqual({ apart: true, joined: true });
+      const cold = films(a, second, true);
+      next.films.apart.forEach((f, i) =>
+        expect(Math.abs(f.F - cold.apart[i].F)).toBeLessThan(0.006),
+      );
+      expect(Math.abs(next.films.joined!.F - cold.joined!.F)).toBeLessThan(0.03);
+      expect(next.bridge!.index).toBe(last.bridge!.index);
+      last = next;
+    }
+  }
+});
+
+test('too far apart for a film that joins them there is none, however one comes there', () => {
+  let last = search(disc(-0.78, 0, 0.7), disc(0.75, 0, 0.7), true);
+  expect(last.films.joined).not.toBeNull();
+  for (const x of [0.77, 0.79, 0.82, 0.9])
+    last = further(last, disc(-0.78, 0, 0.7), disc(x, 0, 0.7))!;
+  // 2.256 radii, says the exact film.
+  expect((0.9 + 0.78) / 0.7).toBeGreaterThan(gold.last);
+  expect(last.films.joined).toBeNull();
+  expect(last.films.apart).toHaveLength(2);
+});
+
+test('a region that is pushed aside follows without steps', () => {
+  const places: number[][] = [];
+  for (let x = -0.9; x < -0.3; x += 0.004)
+    places.push(parted(disc(x, 0, 0.7), disc(0.62, 0.05, 0.7)));
+  const moves = places.slice(1).map((p, i) => Math.hypot(p[0] - places[i][0], p[1] - places[i][1]));
+  expect(places.at(-1)![0]).toBeGreaterThan(1.1);
+  // The hand went by 0.004 each time.
+  expect(Math.max(...moves)).toBeLessThan(0.009);
 });

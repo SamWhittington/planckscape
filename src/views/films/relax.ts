@@ -82,8 +82,42 @@ export interface Film extends Net {
   miss: number;
 }
 
-/** Finds the film near a net, or nothing if it tears; how far it still is from rest is in `miss`. */
-export function relax({ places, index, fixed, round = 0 }: Net, turns = 40): Film | null {
+/** The edges of a net, each once: both ends, and which edge lies opposite to each corner of each triangle. */
+interface Edges {
+  ends: Uint32Array;
+  of: Uint32Array;
+}
+const known = new WeakMap<Uint32Array, Edges>();
+function edgesOf(index: Uint32Array, n: number): Edges {
+  const old = known.get(index);
+  if (old) return old;
+  const at = new Map<number, number>();
+  const ends: number[] = [];
+  const of = index.map((_, h) => {
+    const f = h - (h % 3);
+    const [i, j] = [index[f + ((h + 1) % 3)], index[f + ((h + 2) % 3)]];
+    const key = i < j ? i * n + j : j * n + i;
+    let e = at.get(key);
+    if (e === undefined) {
+      at.set(key, (e = at.size));
+      ends.push(i, j);
+    }
+    return e;
+  });
+  const edges = { ends: Uint32Array.from(ends), of };
+  known.set(index, edges);
+  return edges;
+}
+
+/**
+ * Finds the film near a net, or nothing if it tears; how far it still is from rest is in `miss`. It takes at most so many
+ * turns, and no more once no more than `enough` is left.
+ */
+export function relax(
+  { places, index, fixed, round = 0 }: Net,
+  turns = 40,
+  enough = 1e-6,
+): Film | null {
   const n = fixed.length;
   const faces = index.length / 3;
   let X = places.slice();
@@ -97,8 +131,10 @@ export function relax({ places, index, fixed, round = 0 }: Net, turns = 40): Fil
   const bend = new Float64Array(n);
   const tensor = new Float64Array(6 * n);
   const weights = new Float64Array(3 * faces);
+  const { ends, of } = edgesOf(index, n);
+  const stiff = new Float64Array(ends.length / 2);
   const four = new Float64Array(4);
-  const [g, u, r, d, q, diagonal] = Array.from({ length: 6 }, () => new Float64Array(n));
+  const [g, u, r, d, q, diagonal, own] = Array.from({ length: 7 }, () => new Float64Array(n));
 
   /** The area; with `all` also the first variation, normals and weights. */
   const measure = (X: Float64Array, all: boolean): number => {
@@ -114,23 +150,32 @@ export function relax({ places, index, fixed, round = 0 }: Net, turns = 40): Fil
       area += size * four[0];
       if (!all) continue;
       [nx, ny, nz] = [nx / size, ny / size, nz / size];
-      face.set([nx, ny, nz], 3 * f);
+      face[3 * f] = nx;
+      face[3 * f + 1] = ny;
+      face[3 * f + 2] = nz;
       twice[f] = size;
       share[f] = size * four[0];
-      const corners = [i, j, l];
       for (let c = 0; c < 3; c++) {
-        const [o, p, s] = [corners[c], corners[(c + 1) % 3], corners[(c + 2) % 3]];
+        const o = c === 0 ? i : c === 1 ? j : l;
+        const p = c === 0 ? j : c === 1 ? l : i;
+        const s = c === 0 ? l : c === 1 ? i : j;
         // The opposite side, from p to s: the area grows fastest across it.
-        const [ex, ey, ez] = [X[s] - X[p], X[s + 1] - X[p + 1], X[s + 2] - X[p + 2]];
+        const ex = X[s] - X[p];
+        const ey = X[s + 1] - X[p + 1];
+        const ez = X[s + 2] - X[p + 2];
         G[o] += four[0] * (ny * ez - nz * ey);
         G[o + 1] += four[0] * (nz * ex - nx * ez);
         G[o + 2] += four[0] * (nx * ey - ny * ex) + size * four[c + 1];
-        for (let k = 0; k < 3; k++) N[o + k] += size * face[3 * f + k];
+        N[o] += size * nx;
+        N[o + 1] += size * ny;
+        N[o + 2] += size * nz;
         mass[o / 3] += share[f] / 3;
         // Half the cotangent of the angle at o belongs to the side p s.
-        const v = [0, 1, 2].map((k) => X[p + k] - X[o + k]);
-        const w = [0, 1, 2].map((k) => X[s + k] - X[o + k]);
-        weights[3 * f + c] = (0.5 * (v[0] * w[0] + v[1] * w[1] + v[2] * w[2])) / size;
+        const dot =
+          (X[p] - X[o]) * (X[s] - X[o]) +
+          (X[p + 1] - X[o + 1]) * (X[s + 1] - X[o + 1]) +
+          (X[p + 2] - X[o + 2]) * (X[s + 2] - X[o + 2]);
+        weights[3 * f + c] = (0.5 * dot) / size;
       }
     }
     // Across a band the normals follow from its rows and columns, more smoothly than from slanting triangles.
@@ -204,32 +249,33 @@ export function relax({ places, index, fixed, round = 0 }: Net, turns = 40): Fil
 
   /** Solves (S + (2 − 2k²) M) u = −g by conjugate gradients; false if the matrix has a direction downwards. */
   const solve = (curved: boolean): boolean => {
+    stiff.fill(0);
+    for (let h = 0; h < of.length; h++) stiff[of[h]] += weights[h];
     diagonal.fill(0);
-    for (let f = 0; f < faces; f++)
-      for (let c = 0; c < 3; c++) {
-        diagonal[index[3 * f + ((c + 1) % 3)]] += weights[3 * f + c];
-        diagonal[index[3 * f + ((c + 2) % 3)]] += weights[3 * f + c];
-      }
-    const own = (i: number) => mass[i] * (curved ? 2 - 2 * bend[i] ** 2 : 2);
+    for (let e = 0; e < stiff.length; e++) {
+      diagonal[ends[2 * e]] += stiff[e];
+      diagonal[ends[2 * e + 1]] += stiff[e];
+    }
+    for (let i = 0; i < n; i++) own[i] = mass[i] * (curved ? 2 - 2 * bend[i] ** 2 : 2);
     u.fill(0);
     let rho = 0;
     for (let i = 0; i < n; i++) {
       r[i] = fixed[i] ? 0 : -g[i];
-      const p = Math.max(diagonal[i] + own(i), 0.1 * mass[i] + 1e-12);
+      const p = Math.max(diagonal[i] + own[i], 0.1 * mass[i] + 1e-12);
       diagonal[i] = p;
       d[i] = r[i] / p;
       rho += r[i] * d[i];
     }
-    const enough = 1e-10 * rho;
-    for (let k = 0; k < 400 && rho > enough; k++) {
-      for (let i = 0; i < n; i++) q[i] = own(i) * d[i];
-      for (let f = 0; f < faces; f++)
-        for (let c = 0; c < 3; c++) {
-          const [i, j] = [index[3 * f + ((c + 1) % 3)], index[3 * f + ((c + 2) % 3)]];
-          const flow = weights[3 * f + c] * (d[i] - d[j]);
-          q[i] += flow;
-          q[j] -= flow;
-        }
+    const little = 1e-10 * rho;
+    for (let k = 0; k < 400 && rho > little; k++) {
+      for (let i = 0; i < n; i++) q[i] = own[i] * d[i];
+      for (let e = 0; e < stiff.length; e++) {
+        const i = ends[2 * e];
+        const j = ends[2 * e + 1];
+        const flow = stiff[e] * (d[i] - d[j]);
+        q[i] += flow;
+        q[j] -= flow;
+      }
       let size = 0;
       for (let i = 0; i < n; i++) if (!fixed[i]) size += d[i] * q[i];
       if (size <= 0) {
@@ -270,8 +316,11 @@ export function relax({ places, index, fixed, round = 0 }: Net, turns = 40): Fil
       fall -= g[i] * u[i];
       most = Math.max(most, Math.abs(u[i]));
     }
+    const before = miss;
     miss = Math.sqrt(Math.max(0, fall));
-    if (miss < 1e-6) break;
+    if (miss < enough) break;
+    // A search that was to be short, and does not come nearer, will not arrive.
+    if (enough > 1e-6 && turn > 1 && miss > 0.5 * before) break;
     let step = Math.min(1, 0.6 / most);
     for (; step > 1e-4; step /= 2) {
       for (let i = 0; i < 3 * n; i += 3)

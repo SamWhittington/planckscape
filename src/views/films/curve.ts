@@ -163,11 +163,23 @@ export function parted(one: readonly number[], other: readonly number[]): number
   const a = regionOf(one);
   const clear = (list: readonly number[], nested: boolean) =>
     gap(a, regionOf(list), nested) >= (list === other ? APART : APART + ROOM);
+  /** Just clear, between a place that is not and one that is: so what is pushed aside follows without steps. */
+  const just = (a: readonly number[], b: readonly number[], nested: boolean): number[] => {
+    for (let i = 0; i < 9; i++) {
+      const middle = a.map((x, k) => (x + b[k]) / 2);
+      if (clear(middle, nested)) b = middle;
+      else a = middle;
+    }
+    return [...b];
+  };
   let list: readonly number[] = other;
   if (within(one, other)) {
-    while (!clear(list, true) && Math.max(...list.slice(2)) > LEAST)
+    let before = list;
+    while (!clear(list, true) && Math.max(...list.slice(2)) > LEAST) {
+      before = list;
       list = [list[0], list[1], ...list.slice(2).map((x) => Math.max(LEAST, 0.94 * x))];
-    if (clear(list, true)) return [...list];
+    }
+    if (clear(list, true)) return just(before, list, true);
   }
   const [x, y] = [list[0] - one[0], list[1] - one[1]];
   const long = Math.hypot(x, y);
@@ -179,8 +191,9 @@ export function parted(one: readonly number[], other: readonly number[]): number
     let now: readonly number[] = list;
     // As many steps as the table is long from corner to corner; at its border they go on along it.
     for (let step = 0; step < 240; step++) {
-      now = [on(now[0] + 0.03 * dx), on(now[1] + 0.03 * dy), ...now.slice(2)];
-      if (clear(now, false)) return [...now];
+      const next = [on(now[0] + 0.03 * dx), on(now[1] + 0.03 * dy), ...now.slice(2)];
+      if (clear(next, false)) return just(now, next, false);
+      now = next;
     }
   }
   return [...list];

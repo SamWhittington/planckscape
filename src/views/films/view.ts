@@ -59,7 +59,7 @@ export default view({
 That entanglement is an area is part of holography: a conjecture with a great many tests, in which the formula itself has been derived [1304.4926]. The space above the table has a negative cosmological constant, unlike ours, and the quantum system must have very many components, strongly coupled. With fewer, the snap is softened.
   `,
   cheats: md`
-The film is infinite, for lengths grow without bound towards the table: we show the finite part of its area. The colours are those of soap, which drains and is thin at the top; they mean nothing. Of endlessly many threads 260 are drawn. We compare two kinds of film, one for each region and one that joins both rims once; that nothing else is less is proved only where threads prove it.
+The film is infinite, for lengths grow without bound towards the table: we show the finite part of its area. The colours are those of soap, which drains and is thin at the top; they mean nothing. Of endlessly many threads 260 are drawn. We compare two kinds of film, one for each region and one that joins both rims once; that nothing else is less is proved only where threads prove it. While a region moves, the last film is carried along with its rim until the next is found, some ten times a second.
   `,
   about: md`
     On the table lives a quantum system. Take a {gold|region} of it, and ask how strongly it is **entangled** with the rest. Holography answers with geometry. Above the table rises a space of constant negative curvature. Stretch a film in it that ends on the rim of the region, and let it become as small as it can: its area, divided by $4G$, is the entanglement entropy [hep-th/0603001].
