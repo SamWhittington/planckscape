@@ -18,6 +18,8 @@ const PULL = 12;
 const NONE = 1e-3;
 /** What it costs to go along a wire, however small its square is (radians). */
 const STEP = 0.002;
+/** And what it costs to come where the other contact is, or is to pass: there the battery would have no resistance before it. */
+const AWAY = 9;
 
 /** A sphere with its tiling for the contacts as they are, its map turning it as the first tiling of this sphere was. */
 export interface Seen extends Sphere, ReturnType<typeof ways>, Tiling {
@@ -62,6 +64,11 @@ export class Slide {
     return this.poles?.[0].ahead.map(({ edge }) => edge) ?? [];
   }
 
+  /** The vertices by which each contact still goes: the last that it touched, and those to come. */
+  get routes(): number[][] {
+    return this.poles?.map(({ here, ahead }) => [here, ...ahead.map(({ to }) => to)]) ?? [];
+  }
+
   /** Another sphere, whose battery touches it at these times of the walk. */
   to(sphere: Sphere, times: readonly number[]): void {
     this.sphere = sphere;
@@ -76,7 +83,7 @@ export class Slide {
   aim(times: readonly number[]): void {
     if (!this.sphere || !this.poles) return;
     this.goal = this.touched(times);
-    this.poles.forEach((pole, i) => this.lead(pole, this.goal[i]));
+    this.poles.forEach((_, i) => this.lead(i));
   }
 
   /** Whether the steps from the first pole are wanted: to count them takes a while. */
@@ -121,7 +128,8 @@ export class Slide {
   }
 
   /** Finds the shortest way along the wires from a contact to a vertex (Dijkstra 1959), by the sizes of their squares on the ball. */
-  private lead(pole: Pole, goal: number): void {
+  private lead(i: number): void {
+    const [pole, other, goal] = [this.poles![i], this.poles![1 - i], this.goal[i]];
     const { start, to, edge } = this.net!;
     const { places: P, map, sizes } = this.shown!;
     const [a, b] = [0, 3].map((i) => [...move(map, [0, 0, -1, 0, 0, 1], [0, 0, 0, 0, 0, 0])].slice(i, i + 3)); // prettier-ignore
@@ -132,6 +140,8 @@ export class Slide {
     };
     const first = pole.ahead[0];
     if (!first && pole.here === goal) return;
+    const shun = new Set([...this.routes[1 - i], this.goal[1 - i]]);
+    const taken = new Set(other.ahead.map((n) => n.edge));
     // From the goal back, until both ends of the wire that is touched are reached.
     const wanted = new Set(first ? [pole.here, first.to] : [pole.here]);
     const way = new Map([[goal, 0]]);
@@ -147,7 +157,7 @@ export class Slide {
         // The wire that is touched is left at one of its ends: which, is found below.
         if (to[k] === v || edge[k] === first?.edge) continue;
         const [w, l] = [to[k], long(edge[k])];
-        const all = way.get(v)! + l;
+        const all = way.get(v)! + l + (shun.has(w) || taken.has(edge[k]) ? AWAY : 0);
         if (all >= (way.get(w) ?? Infinity)) continue;
         way.set(w, all);
         next.set(w, { edge: edge[k], to: v, long: l });

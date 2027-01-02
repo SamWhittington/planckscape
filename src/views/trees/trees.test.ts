@@ -12,6 +12,7 @@ import {
   busiest,
   gridOf,
   marks,
+  network as net,
   NONE,
   placed,
   tile,
@@ -264,6 +265,70 @@ test('a contact that turns back takes the shortest way, and never the same wire 
   }
   while (slide.moving) slide.step(1 / 60);
   expect(slide.seen!.pieces).toHaveLength(0);
+});
+
+test('both contacts may touch one wire: three rectangles, and still a tiling', () => {
+  const die = chance(5);
+  const map = sew(walk(gammaOf(0), 2 ** 14, 4), 2048, 2);
+  const middle = busiest(map, 0.2);
+  const edge = Array.from({ length: map.edges }, (_, e) => e).find(
+    (e) => [map.from[e], map.to[e]].includes(middle) && map.from[e] !== map.to[e],
+  )!;
+  for (const [low, high] of [
+    [0.2, 0.7],
+    [0.85, 0.1],
+    [0.45, 0.55],
+  ]) {
+    const t = tile(map, [
+      { edge, part: low },
+      { edge, part: high },
+    ]);
+    expect(t.pieces).toHaveLength(3);
+    expect(t.pieces.reduce((sum, p) => sum + p.tall, 0)).toBeCloseTo(1, 12);
+    expect(t.gap).toBeLessThan(1e-10);
+    const [wrong, area] = faults(t, die);
+    expect(area).toBeCloseTo(1, 10);
+    expect(wrong).toBe(0);
+  }
+});
+
+test('both contacts slide at once, none over one that stands if there is another way, and nothing is lost', () => {
+  const die = chance(8);
+  for (const matter of [0, 0.8]) {
+    const map = sew(walk(gammaOf(matter), 2 ** 15, 10), 4096, 2);
+    const first = tile(map, [busiest(map, 0.05), busiest(map, 0.5)]);
+    const reference = marks(move(first.map, first.places, first.places));
+    const slide = new Slide();
+    slide.to({ ...map, grid: gridOf(map), reference, outlines: [] }, [0.2, 0.7]);
+    const { start, to } = net(map);
+    /** Whether every way from one vertex to another leads over this one. */
+    const must = (over: number, from: number, goal: number) => {
+      const seen = new Set([from]);
+      for (const v of seen)
+        for (let k = start[v]; k < start[v + 1]; k++) if (to[k] !== over) seen.add(to[k]);
+      return !seen.has(goal);
+    };
+    // They change places, and then go wherever chance sends them; every other time one stands still.
+    let high = 0.2;
+    for (let n = 0; n < 50; n++) {
+      if (n % 2) slide.stop();
+      else if (n) high = die.uniform();
+      slide.aim([n ? die.uniform() : 0.7, high]);
+      const [way, its] = slide.routes;
+      if (n % 2) {
+        expect(its).toHaveLength(1);
+        if (way.slice(1, -1).includes(its[0])) expect(must(its[0], way[0], way.at(-1)!)).toBe(true);
+      }
+      for (let k = 0; slide.moving && k < 25; k++) {
+        slide.step(1 / 60);
+        const { places, sizes, pieces, current } = slide.seen!;
+        expect(places.every(Number.isFinite) && current > 0).toBe(true);
+        // All squares and what is left of wires that are touched fill the cylinder, of the height one.
+        const area = sizes.reduce((sum, x) => sum + x * x, 0) + pieces.reduce((sum, p) => sum + p.size ** 2 * p.tall, 0); // prettier-ignore
+        expect(area / ((2 * Math.PI) ** 2 / current)).toBeCloseTo(1, 7);
+      }
+    }
+  }
 });
 
 test('if the rest hangs by one point on what the battery feeds, the squares have their mean in the middle', () => {

@@ -199,19 +199,22 @@ export function tile(
   const few = (centre ? height.filter((_, i) => i % SOME === 0) : height.slice()).sort();
   const equator = few[few.length >> 1];
   for (let i = 0; i < vertices; i++) height[i] -= equator;
-  /** The rise along an edge, by its resistance: of one that is touched, before that place or behind it. */
-  const rise = (e: number, behind: boolean) => {
+  /** The rise along an edge, by its resistance, at the share s of it: where a contact touches it changes. */
+  const rise = (e: number, s: number) => {
     let d = height[to[e]] - height[from[e]];
     for (const { edge, part, sign } of touched)
-      if (edge === e) d += unit * sign * (behind ? -part : 1 - part);
+      if (edge === e) d += unit * sign * (s > part ? -part : 1 - part);
     return d;
   };
+  /** The height there. */
+  const along = (e: number, s: number) => {
+    let h = (1 - s) * height[from[e]] + s * height[to[e]];
+    for (const { edge, part, sign } of touched)
+      if (edge === e) h += unit * sign * Math.min(s, part) * (1 - Math.max(s, part));
+    return h;
+  };
   const split = (e: number) => touched[0].edge === e || touched[1].edge === e;
-  const level = poles.map((p, i) => {
-    if (typeof p === 'number') return height[p];
-    const { edge: e, part: s } = p;
-    return (1 - s) * height[from[e]] + s * height[to[e]] + unit * (i ? 1 : -1) * s * (1 - s);
-  });
+  const level = poles.map((p) => (typeof p === 'number' ? height[p] : along(p.edge, p.part)));
 
   // Two faces are as far apart as the current through the edges between them.
   const turn = new Float64Array(faces).fill(NaN);
@@ -225,7 +228,7 @@ export function tile(
       if (left[e] === right[e]) continue;
       const here = left[e] === f;
       const there = here ? right[e] : left[e];
-      const flow = split(e) ? rise(e, true) : height[to[e]] - height[from[e]];
+      const flow = split(e) ? rise(e, 1) : height[to[e]] - height[from[e]];
       const value = turn[f] + (here ? flow : -flow);
       if (Number.isNaN(turn[there])) {
         turn[there] = value;
@@ -244,22 +247,23 @@ export function tile(
     up[e] = (height[from[e]] + height[to[e]]) / 2;
     round[e] = turn[left[e]] + flow / 2;
   }
-  const pieces = touched.flatMap(({ edge: e, part }, i): Piece[] => {
+  const pieces = [...new Set(touched.map(({ edge }) => edge))].flatMap((e): Piece[] => {
     if (e < 0) return [];
-    const both = [false, true].map((behind) => {
-      const flow = rise(e, behind);
-      const end = height[behind ? to[e] : from[e]];
+    const cuts = touched.flatMap(({ edge, part }) => (edge === e ? [part] : []));
+    const ends = [0, ...cuts.sort((a, b) => a - b), 1];
+    const list = ends.slice(1).map((end, i) => {
+      const flow = rise(e, (ends[i] + end) / 2);
       return {
         edge: e,
-        up: (level[i] + end) / 2,
+        up: (along(e, ends[i]) + along(e, end)) / 2,
         round: turn[left[e]] + flow / 2,
         size: Math.abs(flow),
-        tall: behind ? 1 - part : part,
+        tall: end - ends[i],
       };
     });
-    const most = both[part < 0.5 ? 1 : 0];
+    const most = list.reduce((a, b) => (b.tall > a.tall ? b : a));
     [up[e], round[e], sizes[e]] = [most.up, most.round, 0];
-    return both;
+    return list;
   });
   const places = all({ up, round });
   return {
