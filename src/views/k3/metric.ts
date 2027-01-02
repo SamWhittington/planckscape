@@ -306,6 +306,9 @@ export interface Metric {
   sigma: number;
 }
 
+/** The metric of the projective space in which the quartic lies. */
+export const STUDY: Metric = { k: 1, c: Float64Array.of(1, 1), sigma: 0 };
+
 /** Beyond this σ a fit is no metric to speak of. */
 export const POOR = 0.5;
 

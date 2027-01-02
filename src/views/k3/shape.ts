@@ -1,5 +1,5 @@
-import { gauss, localAt } from './curvature';
 import type { Metric, Quartic } from './metric';
+import { Real } from './real';
 import { gradient, height, reach, type Mesh } from './surface';
 
 export interface Shaped {
@@ -10,33 +10,33 @@ export interface Shaped {
   bend: number;
 }
 /** The curvature on the whole surface: the symmetry of the quartic leaves one 48th of it to compute. */
-export function shaped(q: Quartic, metric: Metric, { places, index }: Mesh): Shaped {
-  const N = places.length / 3;
+export function shaped(q: Quartic, metric: Metric, { places, index, like }: Mesh): Shaped {
+  const N = like.length;
   const curvature = new Float32Array(N);
   const spread = new Float64Array(N);
-  const known = new Map<string, [number, number]>();
+  const here = new Real(q, metric);
   for (let v = 0; v < N; v++) {
-    const p = [0, 1, 2].map((k) => Math.abs(places[3 * v + k])).sort((x, y) => x - y);
-    const key = p.map((x) => x.toFixed(7)).join();
-    let here = known.get(key);
-    if (!here) {
-      const local = localAt(q, metric, [p[0], 0, p[1], 0, p[2], 0, 1, 0], true, true);
-      const { g, tied } = local;
+    const first = like[v];
+    if (first === v) {
+      const p = [places[3 * v], places[3 * v + 1], places[3 * v + 2]];
+      const { g, tied } = here.at(p, true);
       // The area in the metric over that in space: √det g dx dy, and dx dy = |n_z| dA.
       const n = gradient(q, p[0], p[1], p[2]);
       const lean = Math.abs(n[tied]) / Math.hypot(...n);
-      const det = g[0][0][0] * g[1][1][0] - g[0][1][0] ** 2;
-      here = [gauss(local), Math.sqrt(det) * lean];
-      known.set(key, here);
+      curvature[v] = here.curvature;
+      spread[v] = Math.sqrt(g[0] * g[2] - g[1] * g[1]) * lean;
+    } else {
+      curvature[v] = curvature[first];
+      spread[v] = spread[first];
     }
-    [curvature[v], spread[v]] = here;
   }
   let [area, bend] = [0, 0];
   for (let t = 0; t < index.length; t += 3) {
-    const [a, b, c] = index.subarray(t, t + 3);
-    const u = [0, 1, 2].map((k) => places[3 * b + k] - places[3 * a + k]);
-    const w = [0, 1, 2].map((k) => places[3 * c + k] - places[3 * a + k]);
-    const flat = Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) / 2; // prettier-ignore
+    const [a, b, c] = [index[t], index[t + 1], index[t + 2]];
+    const [i, j, k] = [3 * a, 3 * b, 3 * c];
+    const [ux, uy, uz] = [places[j] - places[i], places[j + 1] - places[i + 1], places[j + 2] - places[i + 2]]; // prettier-ignore
+    const [wx, wy, wz] = [places[k] - places[i], places[k + 1] - places[i + 1], places[k + 2] - places[i + 2]]; // prettier-ignore
+    const flat = Math.hypot(uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx) / 2;
     area += (flat * (spread[a] + spread[b] + spread[c])) / 3;
     bend += (flat * (spread[a] * curvature[a] + spread[b] * curvature[b] + spread[c] * curvature[c])) / 3; // prettier-ignore
   }
@@ -59,6 +59,7 @@ export function geodesic(
   const v = [...along];
   const out = [...x];
   const wide = reach(q);
+  const here = new Real(q, metric);
   for (let k = Math.round(length / step); k > 0; k--) {
     // Two coordinates run freely; the third follows from the quartic, where it is steepest.
     const slope = gradient(q, x[0], x[1], x[2]);
@@ -70,25 +71,20 @@ export function geodesic(
       for (let r = 0; r < 9; r++) p[tied] -= height(q, p[0], p[1], p[2]) / gradient(q, p[0], p[1], p[2])[tied]; // prettier-ignore
       return p;
     };
-    const local = (y: number[]) => {
-      const [a, b, c] = lift(y);
-      return localAt(q, metric, [a, 0, b, 0, c, 0, 1, 0], true, false, tied);
-    };
     /** −Γ(u, u), with Γ from the derivatives of g alone, as on every Kähler manifold. */
     const pull = (y: number[], u: number[]) => {
-      const { inverse, slope: d } = local(y);
-      const force = [0, 1].map((b) =>
-        [0, 1].reduce((s, a) => s + [0, 1].reduce((t, c) => t + d[a][c][b][0] * u[a] * u[c], 0), 0),
-      );
-      return [0, 1].map((e) => -inverse[e][0][0] * force[0] - inverse[e][1][0] * force[1]);
+      const { g, slope: d } = here.at(lift(y), false, tied);
+      const [aa, ac, cc] = [u[0] * u[0], 2 * u[0] * u[1], u[1] * u[1]];
+      const f1 = d[0] * aa + d[2] * ac + d[4] * cc;
+      const f2 = d[1] * aa + d[3] * ac + d[5] * cc;
+      const det = g[0] * g[2] - g[1] * g[1];
+      return [-(g[2] * f1 - g[1] * f2) / det, -(g[0] * f2 - g[1] * f1) / det];
     };
     const y = [x[i], x[j]];
     let u = [v[i], v[j]];
     // Of length 1: only the step changes that.
-    const { g } = local(y);
-    const speed = Math.sqrt(
-      g[0][0][0] * u[0] ** 2 + 2 * g[0][1][0] * u[0] * u[1] + g[1][1][0] * u[1] ** 2,
-    );
+    const { g } = here.at(lift(y), false, tied);
+    const speed = Math.sqrt(g[0] * u[0] ** 2 + 2 * g[1] * u[0] * u[1] + g[2] * u[1] ** 2);
     u = u.map((w) => w / speed);
     const go = (a: number[], b: number[], t: number) => a.map((z, n) => z + t * b[n]);
     const a1 = pull(y, u);

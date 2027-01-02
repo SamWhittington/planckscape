@@ -3,8 +3,10 @@ import { expect, test } from 'vitest';
 import gold from '../../../oracles/k3.json';
 import { gauss, localAt, square } from './curvature';
 import { miss, basisOf, sample, solve, type Metric, type Quartic } from './metric';
+import { Real } from './real';
 import { geodesic, shaped } from './shape';
-import { gradient, height, mesh, nodes, onto, reach, through } from './surface';
+import { gradient, height, mesh, nodes, onto, parting, reach, through } from './surface';
+import { follow, laid, STEP, Thread } from './thread';
 
 const asQuartic = ([a, b, c]: number[]): Quartic => ({ a, b, c });
 const at = (p: readonly number[]) => [p[0], 0, p[1], 0, p[2], 0, 1, 0];
@@ -191,4 +193,165 @@ test('σ at other points than those of the fit is about the same where the surfa
     expect(there / metric.sigma).toBeGreaterThan(0.9);
     expect(there / metric.sigma).toBeLessThan(most);
   }
+});
+
+test('at real points the quick formulas give what the full ones give', () => {
+  for (const q of [
+    { a: 0, b: -1.5, c: 1 },
+    { a: 0.6, b: -1.8, c: 1 },
+    { a: -0.85, b: -0.8, c: 0.52 },
+  ])
+    for (const k of [4, 6]) {
+      const metric = solve(q, k, sample(q, 250));
+      const real = new Real(q, metric);
+      for (let n = 0; n < 60; n++) {
+        const p = onto(q, [Math.sin(n), Math.cos(1.7 * n), Math.sin(2.3 * n + 1)], 40);
+        const full = localAt(q, metric, at(p), true, true);
+        const { g, slope, curvature, tied } = real.at(p, true);
+        expect(tied).toBe(full.tied);
+        const close = (x: number, y: number) => expect(Math.abs(x - y) / (1 + Math.abs(y))).toBeLessThan(1e-10); // prettier-ignore
+        close(curvature, gauss(full));
+        [full.g[0][0], full.g[0][1], full.g[1][1]].forEach((x, i) => close(g[i], x[0]));
+        [0, 1, 2].forEach((ac) =>
+          [0, 1].forEach((b) => close(slope[2 * ac + b], full.slope[ac >> 1][(ac + 1) >> 1][b][0])),
+        );
+      }
+    }
+});
+
+test('the surface is closed, and its corners that are alike are mirror images', () => {
+  for (const q of [
+    { a: 0, b: -1.5, c: 1 },
+    { a: 0, b: 0, c: -1 },
+    { a: 0.6, b: -1.8, c: 1 },
+  ]) {
+    const { places, index, like } = mesh(q, 40);
+    const edges = new Map<string, number>();
+    index.forEach((v, h) => {
+      const e = `${v} ${index[h % 3 === 2 ? h - 2 : h + 1]}`;
+      edges.set(e, (edges.get(e) ?? 0) + 1);
+    });
+    for (const [e, n] of edges) {
+      expect(n).toBe(1);
+      expect(edges.has(e.split(' ').reverse().join(' '))).toBe(true);
+    }
+    const sizes = (v: number) => [0, 1, 2].map((k) => Math.abs(places[3 * v + k])).sort((x, y) => x - y); // prettier-ignore
+    like.forEach((first, v) =>
+      sizes(v).forEach((x, k) => expect(x).toBeCloseTo(sizes(first)[k], 9)),
+    );
+    // From outside all triangles run counterclockwise: the volume is above zero.
+    let volume = 0;
+    for (let t = 0; t < index.length; t += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => places.subarray(3 * index[t + k], 3 * index[t + k] + 3)); // prettier-ignore
+      volume += a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0]); // prettier-ignore
+    }
+    expect(volume).toBeGreaterThan(1);
+  }
+});
+
+const apart = (a: Float64Array, b: Float64Array, i: number, j = i) => Math.hypot(a[3 * i] - b[3 * j], a[3 * i + 1] - b[3 * j + 1], a[3 * i + 2] - b[3 * j + 2]); // prettier-ignore
+const most = (a: Float64Array, b: Float64Array) =>
+  Math.max(...Array.from({ length: Math.min(a.length, b.length) / 3 }, (_, i) => apart(a, b, i)));
+
+test('while the surface is pulled a thread stays where it was, and stays a geodesic', () => {
+  const aim = { start: [0.4, -1.1, 0.7], aim: 0.61, length: 14 };
+  for (const [from, by] of [
+    [
+      { a: 0, b: -1.5, c: 1 },
+      { a: 0, b: -0.004, c: 0 },
+    ],
+    [
+      { a: 0.6, b: -1.8, c: 1 },
+      { a: 0.004, b: -0.004, c: 0.002 },
+    ],
+  ] as const) {
+    // prettier-ignore
+    let [q, metric] = [from as Quartic, solve(from, 4, sample(from, 300))];
+    let line = laid(q, metric, aim);
+    const first = line;
+    const moves: number[] = [];
+    for (let k = 0; k < 12; k++) {
+      const next = { a: q.a + by.a, b: q.b + by.b, c: q.c + by.c };
+      metric = solve(next, 4, sample(next, 300), metric);
+      const now = follow(q, next, metric, line, onto(next, aim.start));
+      moves.push(most(line, now));
+      [q, line] = [next, now];
+    }
+    // Laid out anew it would be somewhere else on the whole surface.
+    expect(most(first, laid(q, metric, aim))).toBeGreaterThan(1);
+    expect(moves.sort((a, b) => a - b)[moves.length >> 1]).toBeLessThan(0.08);
+    expect(line.length).toBeGreaterThan(0.9 * first.length);
+    // Between two of its points, 1.2 apart, runs a true geodesic: it is aimed by secants until it arrives.
+    for (const i of [30, 90, 150, 210]) {
+      const n = 1.2 / STEP;
+      const p = [...line.subarray(3 * i, 3 * i + 3)];
+      const d = [0, 1, 2].map((e) => line[3 * (i + 1) + e] - line[3 * (i - 1) + e]);
+      const [x, y, z] = gradient(q, p[0], p[1], p[2]);
+      const c = [y * d[2] - z * d[1], z * d[0] - x * d[2], x * d[1] - y * d[0]].map((v) => v / Math.hypot(x, y, z)); // prettier-ignore
+      const shoot = (t: number) => geodesic(q, metric, p, d.map((v, e) => v + t * c[e]), 1.2, STEP / 2).filter((_, k) => k % 6 < 3); // prettier-ignore
+      const beside = (g: Float64Array) => {
+        const e = [0, 1, 2].map((k) => line[3 * (i + n) + k] - g[3 * n + k]);
+        const v = [0, 1, 2].map((k) => g[3 * n + k] - g[3 * n - 3 + k]);
+        const m = gradient(q, g[3 * n], g[3 * n + 1], g[3 * n + 2]);
+        const w = [m[1] * v[2] - m[2] * v[1], m[2] * v[0] - m[0] * v[2], m[0] * v[1] - m[1] * v[0]];
+        return (e[0] * w[0] + e[1] * w[1] + e[2] * w[2]) / Math.hypot(...w);
+      };
+      let [t0, t1] = [0, 1e-3];
+      let [f0, f1] = [beside(shoot(t0)), beside(shoot(t1))];
+      for (let k = 0; k < 6 && Math.abs(f1) > 1e-9; k++) {
+        const t = t1 - (f1 * (t1 - t0)) / (f1 - f0);
+        [t0, f0, t1] = [t1, f1, t];
+        f1 = beside(shoot(t1));
+      }
+      const true_ = shoot(t1);
+      for (let k = 1; k < n; k++) {
+        const near = Math.min(...[-2, -1, 0, 1, 2].filter((j) => k + j >= 0 && k + j <= n).map((j) => apart(line, true_, i + k, k + j))); // prettier-ignore
+        // Along it the points may lie a little further on.
+        expect(near).toBeLessThan(0.03);
+      }
+    }
+  }
+});
+
+test('where a neck closes the thread through it ends', () => {
+  const [open, shut] = [{ a: 0, b: -1.42, c: 1 }, { a: 0, b: -1.405, c: 1 }]; // prettier-ignore
+  const torn = parting(open, shut);
+  // Twelve necks between b = −2 and −√2, as the nodes say.
+  expect(torn).toHaveLength(12);
+  for (const p of torn) expect(Math.abs(height({ ...open, b: -Math.SQRT2 }, p[0], p[1], p[2]))).toBeLessThan(1e-3); // prettier-ignore
+  expect(parting(open, { ...open, b: -1.416 })).toHaveLength(0);
+  const metric = solve(open, 4, sample(open, 300));
+  const line = laid(open, metric, { start: [0.4, -1.1, 0.7], aim: 0.61, length: 14 });
+  const now = follow(open, shut, solve(shut, 4, sample(shut, 300)), line, onto(shut, [0.4, -1.1, 0.7])); // prettier-ignore
+  expect(now.length).toBeLessThan(line.length);
+  // What is left lies on one of the eight pieces.
+  const sign = (v: number) => Math.sign(now[v]);
+  for (let v = 0; v < now.length; v++) expect(sign(v)).toBe(sign(v % 3));
+});
+
+test('a thread with a new course runs back to where that parts from the old one, and out again', () => {
+  const q = { a: 0.6, b: -1.8, c: 1 };
+  const metric = fit(q, 4, 500);
+  const aim = { start: [0.4, -1.1, 0.7], aim: 0.61, length: 8 };
+  const [one, other] = [laid(q, metric, aim), laid(q, metric, { ...aim, aim: 0.62 })];
+  const thread = new Thread();
+  thread.to(one, 1);
+  expect(thread.seen.length).toBeLessThan(2);
+  while (thread.moving) thread.step(1 / 60);
+  expect(thread.seen).toHaveLength(one.length / 3);
+  thread.to(other, 1);
+  const before = thread.seen;
+  const lengths = [before.length];
+  for (let last = before; thread.moving; last = thread.seen) {
+    thread.step(1 / 60);
+    const now = thread.seen;
+    lengths.push(now.length);
+    // No point that is seen leaps.
+    for (let i = 0; i < Math.min(last.length, now.length) - 1; i++)
+      expect(Math.hypot(...now[i].map((x, k) => x - last[i][k]))).toBeLessThan(0.05);
+  }
+  const least = Math.min(...lengths);
+  expect(least).toBeGreaterThan(5);
+  expect(least).toBeLessThan(0.7 * lengths[0]);
+  expect(thread.seen.at(-1)).toEqual([...other.subarray(-3)]);
 });
