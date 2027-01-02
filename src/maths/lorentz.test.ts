@@ -1,7 +1,19 @@
 import * as fc from 'fast-check';
 import { expect, test } from 'vitest';
 import type { Vec3 } from '../kernel/types';
-import { boost, centred, drawn, inverse, move, parts, rotation, times, whole } from './lorentz';
+import {
+  boost,
+  centred,
+  centring,
+  crowded,
+  drawn,
+  inverse,
+  move,
+  parts,
+  rotation,
+  times,
+  whole,
+} from './lorentz';
 import { chance } from './random';
 
 const number = fc.double({ min: -2, max: 2, noNaN: true });
@@ -100,8 +112,37 @@ test('a point is drawn to another, the one opposite stays, and what is between g
 test('the middle is found from nearby as from nowhere', () => {
   const points = cloud(3, 400);
   const m = centred(points);
-  const again = centred(points, times(m, boost([0.01, 0, -0.02])));
+  const again = centring(points, times(m, boost([0.01, 0, -0.02])))!;
   const mean = [0, 0, 0];
   move(again, points, new Float64Array(points.length)).forEach((x, i) => (mean[i % 3] += x / 400));
   expect(Math.hypot(...mean)).toBeLessThan(1e-12);
+});
+
+test('where half of the points coincide they have no middle, and that is said', () => {
+  const die = chance(9);
+  const points = (alike: number) => {
+    const out = new Float64Array(3 * 400);
+    const at = [0.6, 0, 0.8];
+    for (let i = 0; i < 400; i++) {
+      const v = [0, 1, 2].map(() => die.normal());
+      const long = Math.hypot(...v);
+      // In any order, and not quite at one place.
+      const one = (i * 7919) % 400 < alike;
+      const p = v.map((x, k) => (one ? at[k] + 1e-9 * x : x / long));
+      for (let k = 0; k < 3; k++) out[3 * i + k] = p[k] / Math.hypot(...p);
+    }
+    return out;
+  };
+  for (const [alike, none] of [
+    [0, false],
+    [120, false],
+    [190, false],
+    [202, true],
+    [399, true],
+  ] as const) {
+    const p = points(alike);
+    expect(crowded(p), `${alike} of 400`).toBe(none);
+    expect(centring(p) === null, `${alike} of 400`).toBe(none);
+    expect(centred(p).every(Number.isFinite)).toBe(true);
+  }
 });

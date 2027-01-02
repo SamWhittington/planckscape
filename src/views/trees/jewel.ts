@@ -23,7 +23,7 @@ import tile from './tile.glsl';
 import tileVertex from './tile.vert.glsl';
 import wire from './wire.glsl';
 import wireVertex from './wire.vert.glsl';
-import type { Piece } from './smith';
+import { NONE, type Piece } from './smith';
 import type { Rod } from './wires';
 import type { Seen } from './slide';
 
@@ -205,7 +205,7 @@ export class Jewel {
       for (let e = 0, i = 0; e < n; e++, i += 3) {
         const size = sizes[e];
         // An edge without current has no square.
-        if (!(size > 1e-9)) continue;
+        if (!(size > NONE)) continue;
         let wide = size * scale(middle, i);
         if (size > 0.1) {
           // Of a large one the corners may be seen much larger than the middle.

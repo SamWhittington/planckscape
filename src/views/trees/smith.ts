@@ -6,7 +6,7 @@
  */
 import type { Vec3 } from '../../kernel/types';
 import { dissect, factored, solve, type Factors } from '../../maths/cholesky';
-import { centred, rotation, times, type Lorentz } from '../../maths/lorentz';
+import { centred, centring, crowded, rotation, times, type Lorentz } from '../../maths/lorentz'; // prettier-ignore
 import type { TreeMap } from './walk';
 
 /** The edges at each vertex: the vertex to which each leads, and its number. */
@@ -265,8 +265,20 @@ export function tile(
   return {
     ...{ up, round, sizes, height, turn, pieces, gap, places },
     current: unit / (level[1] - level[0]),
-    map: centre ? centred(places, centre, 1e-8) : centred(places),
+    map: middled(places, sizes, centre),
   };
+}
+
+/** Below this an edge has no current, and no square. */
+export const NONE = 1e-9;
+/**
+ * The map after which the edges have their mean in the middle of the ball. If both contacts touch a part that hangs on the rest by
+ * one point, no current flows through the rest: all its edges lie at that point, and if they are half of all there is no such map.
+ * Then only those count that have a square.
+ */
+function middled(places: Float64Array, sizes: Float64Array, near?: Lorentz): Lorentz {
+  const list = crowded(places) ? places.filter((_, i) => sizes[Math.floor(i / 3)] > NONE) : places;
+  return (near && centring(list, near, 1e-8)) ?? centred(list);
 }
 
 /** The middle of the side at which a vertex lies: the mean direction of the squares above it, by the length of an arc. */

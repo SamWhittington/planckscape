@@ -127,12 +127,23 @@ export function drawn(from: Vec3, to: Vec3): Lorentz {
   });
 }
 
+/** Of a stronger boost than this (the cosh of it) 64 bits no longer tell where it takes a point. */
+const STRONG = 1e6;
+/** As near to the middle a mean counts as found if it comes no nearer: the digits end there. */
+const FOUND = 1e-4;
+
 /**
  * The boost after which the points have their mean in the middle of the ball. There is exactly one, unless
- * half of them coincide (Douady and Earle 1986); found by Newton's method, from one that is nearly it if there is such, until the mean is as near as `least`.
+ * half of them coincide (Douady and Earle 1986): then, and where it is too strong, there is none here. Found by Newton's
+ * method, from one that is nearly it if there is such, until the mean is as near as `least`.
  */
-export function centred(points: Float64Array, start = boost([0, 0, 0]), least = 1e-13): Lorentz {
+export function centring(
+  points: Float64Array,
+  start = boost([0, 0, 0]),
+  least = 1e-13,
+): Lorentz | null {
   let m = start;
+  let before = Infinity;
   const now = move(m, points, new Float64Array(points.length));
   const n = points.length / 3;
   for (let step = 0; step < 60; step++) {
@@ -153,14 +164,34 @@ export function centred(points: Float64Array, start = boost([0, 0, 0]), least = 
     }
     const mean = [mx / n, my / n, mz / n];
     const C = [1 - xx / n, -xy / n, -xz / n, -xy / n, 1 - yy / n, -yz / n, -xz / n, -yz / n, 1 - zz / n]; // prettier-ignore
-    if (Math.hypot(...mean) < least) break;
+    const off = Math.hypot(...mean);
+    if (off < least || (off < FOUND && off >= before)) return m;
+    before = off;
     const v = solve3(C, mean);
     const long = Math.hypot(...v);
     const back = -Math.min(1, 1.5 / long);
     m = times(boost([v[0] * back, v[1] * back, v[2] * back]), m);
+    if (!(m[0] < STRONG)) return null;
     move(m, points, now);
   }
-  return m;
+  return before < FOUND ? m : null;
+}
+export const centred = (points: Float64Array): Lorentz => centring(points) ?? boost([0, 0, 0]);
+
+/** Whether more than half of the points lie at one place, or nearly so (found by the vote of Boyer and Moore). */
+export function crowded(points: Float64Array, near = 1e-6): boolean {
+  let [at, votes] = [0, 0];
+  const same = (i: number) =>
+    Math.abs(points[i] - points[at]) < near &&
+    Math.abs(points[i + 1] - points[at + 1]) < near &&
+    Math.abs(points[i + 2] - points[at + 2]) < near;
+  for (let i = 0; i < points.length; i += 3) {
+    if (!votes) at = i;
+    votes += same(i) ? 1 : -1;
+  }
+  let count = 0;
+  for (let i = 0; i < points.length; i += 3) if (same(i)) count++;
+  return 6 * count > points.length;
 }
 
 /** Cramer's rule. */

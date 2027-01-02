@@ -11,6 +11,7 @@ import { remote } from '../../worker/remote';
 import { exponent, foretold, means, type Count } from './circles';
 import { Jewel } from './jewel';
 import { Slide, type Seen } from './slide';
+import { NONE } from './smith';
 import { inlay, type Rod } from './wires';
 import type { controls } from './view';
 import { gammaOf } from './walk';
@@ -240,7 +241,7 @@ export default function trees(stage: Stage, store: Store<S>): ViewPicture<S> {
 }
 
 /** Squares of some width: an edge through which no current flows has none. */
-const filled = ({ sizes }: Seen) => sizes.reduce((n, x) => n + Number(x > 1e-9), 0);
+const filled = ({ sizes }: Seen) => sizes.reduce((n, x) => n + Number(x > NONE), 0);
 
 /** The outlines of the two trees, one upright and one hanging, as far as they are sewn. */
 function contours({ outlines: [L, R] }: Seen, sewn: number): Figure {

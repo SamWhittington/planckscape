@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import gold from '../../../oracles/trees.json';
 import type { Vec3 } from '../../kernel/types';
-import { move } from '../../maths/lorentz';
+import { crowded, move } from '../../maths/lorentz';
 import { chance } from '../../maths/random';
 import { exponent, foretold, hits } from './circles';
 import { spinor, within } from './kernel';
@@ -12,6 +12,7 @@ import {
   busiest,
   gridOf,
   marks,
+  NONE,
   placed,
   tile,
   turnedTo,
@@ -263,4 +264,27 @@ test('a contact that turns back takes the shortest way, and never the same wire 
   }
   while (slide.moving) slide.step(1 / 60);
   expect(slide.seen!.pieces).toHaveLength(0);
+});
+
+test('if the rest hangs by one point on what the battery feeds, the squares have their mean in the middle', () => {
+  let found = 0;
+  const die = chance(3);
+  for (let seed = 1; seed < 6; seed++) {
+    const map = sew(walk(gammaOf(0.8), 2 ** 15, seed), 4096, 2);
+    const grid = gridOf(map);
+    for (let k = 0; k < 60; k++) {
+      const [a, b] = [busiest(map, die.uniform()), busiest(map, die.uniform())];
+      if (a === b) continue;
+      const { map: m, places, sizes } = tile(map, [a, b], undefined, grid);
+      expect(m.every(Number.isFinite)).toBe(true);
+      if (!crowded(places)) continue;
+      const p = move(m, places, new Float64Array(places.length)).filter((_, i) => sizes[Math.floor(i / 3)] > NONE); // prettier-ignore
+      // A handful of squares may lie in one place too.
+      if (p.length < 300 || crowded(p)) continue;
+      found++;
+      const mean = [0, 1, 2].map((e) => p.reduce((sum, x, i) => sum + (i % 3 === e ? x : 0), 0) / (p.length / 3)); // prettier-ignore
+      expect(Math.hypot(...mean)).toBeLessThan(1e-4);
+    }
+  }
+  expect(found).toBeGreaterThan(3);
 });
