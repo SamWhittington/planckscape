@@ -42,6 +42,10 @@ export function useSheet(): Sheet {
   const end = () => {
     const { current: p } = pull;
     if (!pulled || !p) return;
+    // The click that may follow at once belongs to this pull; a later one, as of a screen reader, does not.
+    setTimeout(() => {
+      if (pull.current === p) pull.current = null;
+    });
     setPulled(false);
     setHeight((h) => (h < p.head + LITTLE ? 0 : h));
   };

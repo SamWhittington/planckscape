@@ -61,6 +61,10 @@ test('the sheet goes along with a finger, stays where it is let go, and closes n
   expect((await sheet(page)).y).toBeGreaterThan(50);
   await pull(page, (await sheet(page)).y + 20, HEIGHT - 40);
   expect((await sheet(page)).height).toBeLessThan(HEIGHT / 7);
+  // A screen reader clicks without a finger, and the pull before does not count against that.
+  await page.getByRole('heading', { level: 1 }).dispatchEvent('click');
+  await page.waitForTimeout(350);
+  expect((await sheet(page)).height).toBeCloseTo(HEIGHT / 2, -1);
 });
 
 test('scenes and buttons are at hand without the panel', async ({ page }) => {
