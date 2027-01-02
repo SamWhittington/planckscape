@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { entry, type Entry } from './atlas';
 import { Field } from './controls';
+import type { Sheet } from './sheet';
 import type { Store } from './store';
 import {
   WINGS,
@@ -31,6 +32,7 @@ export function Panel({
   store,
   facts,
   drawing,
+  sheet,
   onAct,
   onOpen,
 }: {
@@ -40,67 +42,93 @@ export function Panel({
   facts: Fact[];
   /** The small drawing, where there is no room for it beside the picture. */
   drawing: ReactNode;
+  /** On a phone: what pulls the panel up. */
+  sheet?: Sheet;
   onAct: (name: string) => void;
   onOpen: (id: string) => void;
 }) {
   const [page, setPage] = useState<Page>('play');
   const chapter = useSyncExternalStore(store.subscribe, () => view.chapter?.(store.get()));
+  // On a phone the scenes and buttons stand in the head, which is always seen, and so not on the page.
+  const head = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const tell = () =>
+      head.current!.parentElement!.style.setProperty('--head', `${head.current!.offsetHeight}px`);
+    const watch = new ResizeObserver(tell);
+    watch.observe(head.current!);
+    return () => watch.disconnect();
+  }, []);
+  const state = useSyncExternalStore(store.subscribe, store.get) as State;
+  const scenes = <Scenes view={view} state={state} onChoose={(scene) => store.set(scene)} />;
+  const actions = <Actions view={view} state={state} onAct={onAct} />;
   return (
     <>
-      <header>
-        <p className="wing">
-          {WINGS[card.wing]} · {card.order}
-        </p>
-        <h1>{card.name}</h1>
-      </header>
-      <div className="tabs" role="tablist" aria-label="Pages of the panel">
-        {(Object.keys(PAGES) as Page[]).map((p) => (
-          <button
-            key={p}
-            type="button"
-            role="tab"
-            id={`tab-${p}`}
-            aria-selected={p === page}
-            aria-controls="page"
-            tabIndex={p === page ? 0 : -1}
-            onClick={() => setPage(p)}
-            onKeyDown={(e) => {
-              const all = Object.keys(PAGES) as Page[];
-              const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-              if (!step) return;
-              const next = all[(all.indexOf(p) + step + all.length) % all.length];
-              setPage(next);
-              document.getElementById(`tab-${next}`)?.focus();
-            }}
-          >
-            {PAGES[p]}
-          </button>
-        ))}
+      <div ref={head} className="head">
+        <header {...sheet?.grip}>
+          <p className="wing">
+            {WINGS[card.wing]} · {card.order}
+          </p>
+          <h1>{card.name}</h1>
+        </header>
+        {sheet && (
+          <div className="quick">
+            {actions}
+            {scenes}
+          </div>
+        )}
       </div>
-      <div
-        className="scroll"
-        role="tabpanel"
-        id="page"
-        aria-labelledby={`tab-${page}`}
-        tabIndex={0}
-      >
-        {page === 'play' && (
-          <Play
-            card={card}
-            view={view}
-            store={store}
-            facts={facts}
-            drawing={drawing}
-            onAct={onAct}
-            chapter={chapter}
-          />
-        )}
-        {page === 'explain' && <Explain view={view} chapter={chapter} onOpen={onOpen} />}
-        {page === 'trust' && (
-          <Suspense>
-            <Trust view={view} chapter={chapter} />
-          </Suspense>
-        )}
+      <div className="body" inert={sheet && !sheet.up}>
+        <div className="tabs" role="tablist" aria-label="Pages of the panel">
+          {(Object.keys(PAGES) as Page[]).map((p) => (
+            <button
+              key={p}
+              type="button"
+              role="tab"
+              id={`tab-${p}`}
+              aria-selected={p === page}
+              aria-controls="page"
+              tabIndex={p === page ? 0 : -1}
+              onClick={() => setPage(p)}
+              onKeyDown={(e) => {
+                const all = Object.keys(PAGES) as Page[];
+                const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+                if (!step) return;
+                const next = all[(all.indexOf(p) + step + all.length) % all.length];
+                setPage(next);
+                document.getElementById(`tab-${next}`)?.focus();
+              }}
+            >
+              {PAGES[p]}
+            </button>
+          ))}
+        </div>
+        <div
+          className="scroll"
+          role="tabpanel"
+          id="page"
+          aria-labelledby={`tab-${page}`}
+          tabIndex={0}
+        >
+          {page === 'play' && (
+            <Play
+              card={card}
+              view={view}
+              state={state}
+              store={store}
+              facts={facts}
+              drawing={drawing}
+              scenes={!sheet && scenes}
+              actions={!sheet && actions}
+              chapter={chapter}
+            />
+          )}
+          {page === 'explain' && <Explain view={view} chapter={chapter} onOpen={onOpen} />}
+          {page === 'trust' && (
+            <Suspense>
+              <Trust view={view} chapter={chapter} />
+            </Suspense>
+          )}
+        </div>
       </div>
     </>
   );
@@ -109,40 +137,31 @@ export function Panel({
 function Play({
   card,
   view,
+  state,
   store,
   facts,
   drawing,
-  onAct,
+  scenes,
+  actions,
   chapter,
 }: {
   card: Entry;
   view: View;
+  state: State;
   store: Store<StateOf<Controls>>;
   facts: Fact[];
   drawing: ReactNode;
-  onAct: (name: string) => void;
+  scenes: ReactNode;
+  actions: ReactNode;
   chapter?: Chapter;
 }) {
-  const state = useSyncExternalStore(store.subscribe, store.get) as State;
   const shown = Object.entries(view.controls).filter(
     ([, c]) => c.kind !== 'numbers' && (c.when?.(state as never) ?? true),
-  );
-  const loose = view.loose ?? ['camera'];
-  const actions = Object.entries(view.actions ?? {}).filter(
-    ([, [, , when]]) => when?.(state as never) ?? true,
   );
   return (
     <div className="page">
       {!chapter && <p className="line">{card.line}</p>}
-      <Scenes
-        view={view}
-        pressed={(scene) =>
-          Object.entries(scene).every(
-            ([k, v]) => loose.includes(k) || JSON.stringify(state[k]) === JSON.stringify(v),
-          )
-        }
-        onChoose={(scene) => store.set(scene)}
-      />
+      {scenes}
       {chapter && <Title chapter={chapter} />}
       {shown.map(([name, c]) => (
         <Field
@@ -153,21 +172,7 @@ function Play({
           onChange={(v) => store.set({ [name]: v } as never)}
         />
       ))}
-      {actions.length > 0 && (
-        <div className="actions">
-          {actions.map(([name, [label, hint]]) => (
-            <button
-              key={name}
-              type="button"
-              className="button"
-              title={hint}
-              onClick={() => onAct(name)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
+      {actions}
       {drawing}
       {facts.length > 0 && (
         <dl className="facts" aria-label="Readings">
@@ -184,23 +189,64 @@ function Play({
   );
 }
 
+/** The buttons of a view, if there are any now. */
+function Actions({
+  view,
+  state,
+  onAct,
+}: {
+  view: View;
+  state: State;
+  onAct: (name: string) => void;
+}) {
+  const actions = Object.entries(view.actions ?? {}).filter(
+    ([, [, , when]]) => when?.(state as never) ?? true,
+  );
+  return (
+    actions.length > 0 && (
+      <div className="actions">
+        {actions.map(([name, [label, hint]]) => (
+          <button
+            key={name}
+            type="button"
+            className="button"
+            title={hint}
+            onClick={() => onAct(name)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    )
+  );
+}
+
 /** The states worth seeing, by name, or by their small drawings. */
 function Scenes({
-  view: { scenes, minis },
-  pressed,
+  view: { scenes, minis, loose = ['camera'] },
+  state,
   onChoose,
 }: {
   view: View;
-  pressed: (scene: Partial<State>) => boolean;
+  state: State;
   onChoose: (scene: Partial<StateOf<Controls>>) => void;
 }) {
   const list = useRef<HTMLDivElement>(null);
+  const pressed = (scene: Partial<State>) =>
+    Object.entries(scene).every(
+      ([k, v]) => loose.includes(k) || JSON.stringify(state[k]) === JSON.stringify(v),
+    );
   const shown = Object.entries(scenes).find(([, scene]) => pressed(scene))?.[0];
   // The one that is shown may lie far along a row that does not fit: it comes to the middle, its neighbours beside it.
   useEffect(() => {
-    const [row, one] = [list.current!, list.current!.querySelector('[aria-pressed=true]')];
-    if (one instanceof HTMLElement)
-      row.scrollLeft = one.offsetLeft + (one.offsetWidth - row.clientWidth) / 2;
+    const one = list.current!.querySelector('[aria-pressed=true]');
+    if (!(one instanceof HTMLElement)) return;
+    // On a phone it is the row with the buttons that is moved, and only if one does not see it there.
+    const quick = list.current!.closest('.quick');
+    const row = quick ?? list.current!;
+    const [from, to] = [one.offsetLeft, one.offsetLeft + one.offsetWidth];
+    if (!quick || from < row.scrollLeft || to > row.scrollLeft + row.clientWidth)
+      row.scrollLeft = (from + to - row.clientWidth) / 2;
   }, [shown]);
   return (
     <div ref={list} className={minis ? 'scenes minis' : 'scenes'} role="group" aria-label="Scenes">

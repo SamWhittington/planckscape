@@ -6,7 +6,7 @@ import { gzipSync } from 'node:zlib';
  * The start: the frame, three.js, the first view, and the name and line of every view. The zlib of one
  * machine makes half a per cent more of it than that of another.
  */
-const START = 231;
+const START = 233;
 const NAMED = 0.3;
 const EACH = 60;
 

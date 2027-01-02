@@ -1,7 +1,20 @@
+import { useSyncExternalStore } from 'react';
+import type { Drawing } from './show';
 import type { Figure } from './view';
 
-/** A small drawing beside the picture. */
-export default function Inset({ figure }: { figure: Figure }) {
+/** The small drawing, if its place is here: whether it moves with the picture may decide that. */
+export default function Inset({
+  drawing,
+  here,
+}: {
+  drawing: Drawing;
+  here: (live: boolean) => boolean;
+}) {
+  const now = useSyncExternalStore(drawing.subscribe, drawing.get);
+  return now && here(now.live) && <Drawn figure={now.figure} />;
+}
+
+function Drawn({ figure }: { figure: Figure }) {
   const [w, h] = figure.box;
   const path = (points: Figure['lines'][number]['points'], closed?: boolean) =>
     points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)} ${(h - y).toFixed(2)}`).join('') +

@@ -27,6 +27,12 @@ export async function open(page: Page, address: string): Promise<void> {
   await page.goto('about:blank');
   await page.goto(`/#/${address}`);
   await rest(page);
+  // On a phone the panel is a sheet that one pulls up.
+  const sheet = page.getByRole('button', { name: 'Panel' });
+  if ((await sheet.getAttribute('aria-expanded')) === 'false') {
+    await sheet.click();
+    await rest(page);
+  }
 }
 
 /** Waits until the picture is at rest and hides nothing any more. */

@@ -217,6 +217,8 @@ export interface ViewPicture<S> extends Picture {
    */
   turn?(right: number, up: number, factor: number): void;
   figure?(): Figure | null;
+  /** That drawing moves with the picture: it is asked for with every frame, and always beside the picture. */
+  readonly live?: boolean;
   /** What the buttons do. */
   act?: Record<string, () => void>;
 }

@@ -22,7 +22,22 @@ interface Gesture extends UIEvent {
 export interface Report {
   facts: Fact[];
   words: string;
-  figure: Figure | null;
+}
+
+/** The small drawing beside the picture, for the one part of the page that shows it: it may change with every frame. */
+export class Drawing {
+  now: { figure: Figure; live: boolean } | null = null;
+  private readonly listeners = new Set<() => void>();
+  get = () => this.now;
+  subscribe = (f: () => void) => {
+    this.listeners.add(f);
+    return () => this.listeners.delete(f);
+  };
+  set(figure: Figure | null, live = false): void {
+    if (!figure && !this.now) return;
+    this.now = figure && { figure, live };
+    for (const f of this.listeners) f();
+  }
 }
 
 type S = StateOf<Controls>;
@@ -49,6 +64,7 @@ export class Show {
   constructor(
     host: HTMLElement,
     private readonly tell: (report: Report) => void,
+    private readonly drawing: Drawing,
   ) {
     this.stage = new Stage(host, () => this.drawn());
     this.stage.playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -91,6 +107,7 @@ export class Show {
     this.pointers.clear();
     this.touch = null;
     this.stage.show(null);
+    this.drawing.set(null);
     this.picture = null;
     this.store = null;
     this.view = null;
@@ -128,14 +145,13 @@ export class Show {
   private drawn(): void {
     const now = performance.now();
     clearTimeout(this.read);
+    const draw = (p = this.picture) => this.drawing.set(p?.figure?.() ?? null, p?.live);
+    if (this.picture?.live) draw();
     const tell = () => {
       this.told = performance.now();
       const p = this.picture;
-      this.tell({
-        facts: p?.facts?.() ?? [],
-        words: p?.words?.() ?? '',
-        figure: p?.figure?.() ?? null,
-      });
+      if (!p?.live) draw();
+      this.tell({ facts: p?.facts?.() ?? [], words: p?.words?.() ?? '' });
     };
     if (now - this.told > CALM) tell();
     else {

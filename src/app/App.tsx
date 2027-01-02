@@ -11,7 +11,8 @@ import { fromAddress, readState, toAddress } from './address';
 import { ATLAS, entry, type Entry } from './atlas';
 import Inset from './Inset';
 import { Panel } from './Panel';
-import { Show, type Report } from './show';
+import { useSheet } from './sheet';
+import { Drawing, Show, type Report } from './show';
 import { keeper, type Store } from './store';
 import type { Controls, StateOf, View } from './view';
 
@@ -24,18 +25,19 @@ export interface Open {
   store: Store<StateOf<Controls>>;
 }
 
-const NOTHING: Report = { facts: [], words: '', figure: null };
+const NOTHING: Report = { facts: [], words: '' };
 /** The address is written this long after the last change (ms): browsers limit how often. */
 const QUIET = 250;
-/** On a small screen the panel lies below the picture, and the small drawing in it, not to cover the picture. */
+/** On a phone the panel is a sheet at the lower edge, or, if it lies on its side, at the right one. */
 const NARROW = matchMedia('(max-width: 720px)');
+const PHONE = matchMedia('(max-width: 720px), (max-height: 520px) and (pointer: coarse)');
 /** Here a small drawing beside the picture would cover a part of it. */
 const SMALL = matchMedia('(max-width: 1100px), (max-height: 760px)');
 const onChange = (list: MediaQueryList) => (then: () => void) => {
   list.addEventListener('change', then);
   return () => list.removeEventListener('change', then);
 };
-const [onNarrow, onSmall] = [NARROW, SMALL].map(onChange);
+const [onNarrow, onPhone, onSmall] = [NARROW, PHONE, SMALL].map(onChange);
 
 export function App() {
   const host = useRef<HTMLElement>(null);
@@ -43,7 +45,10 @@ export function App() {
   const show = useRef<Show | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
   const [report, setReport] = useState<Report>(NOTHING);
+  const [drawing] = useState(() => new Drawing());
   const [folded, setFolded] = useState(false);
+  const phone = useSyncExternalStore(onPhone, () => PHONE.matches);
+  const sheet = useSheet();
   const [bare, setBare] = useState(false);
   const [gallery, setGallery] = useState(false);
   /** While a still is drawn: what draws it. */
@@ -78,10 +83,14 @@ export function App() {
 
   useEffect(() => {
     try {
-      show.current = new Show(host.current!, (r) => {
-        setReport(r);
-        show.current?.stage.canvas.setAttribute('aria-label', `${document.title}. ${r.words}`);
-      });
+      show.current = new Show(
+        host.current!,
+        (r) => {
+          setReport(r);
+          show.current?.stage.canvas.setAttribute('aria-label', `${document.title}. ${r.words}`);
+        },
+        drawing,
+      );
     } catch {
       queueMicrotask(() => setTrouble('no-webgl'));
       return;
@@ -101,7 +110,7 @@ export function App() {
       show.current?.dispose();
       show.current = null;
     };
-  }, [follow]);
+  }, [follow, drawing]);
 
   // The address follows the state.
   useEffect(() => {
@@ -129,8 +138,10 @@ export function App() {
     const place = () => {
       const box = panel.current?.getBoundingClientRect();
       const wide = !NARROW.matches;
-      const covered = !box || folded || bare ? 0 : wide ? window.innerWidth - box.left : 0;
-      const below = !box || bare || wide ? 0 : window.innerHeight - box.top;
+      // Of a sheet at the right edge only the head lies over the picture until it is pulled up.
+      const away = !box || bare || (phone ? wide && !sheet.up : folded);
+      const covered = away || !wide ? 0 : window.innerWidth - box!.left;
+      const below = away || wide ? 0 : window.innerHeight - box!.top;
       show.current?.stage.cover(covered, Math.min(below, window.innerHeight * 0.55));
     };
     place();
@@ -142,7 +153,7 @@ export function App() {
       watch.disconnect();
       window.removeEventListener('resize', place);
     };
-  }, [folded, bare, open]);
+  }, [folded, bare, open, phone, sheet.up]);
 
   const go = useCallback((id: string) => {
     setGallery(false);
@@ -198,9 +209,14 @@ export function App() {
   const compare = open?.view.compare;
   const narrow = useSyncExternalStore(onNarrow, () => NARROW.matches);
   const small = useSyncExternalStore(onSmall, () => SMALL.matches);
-  const drawing = report.figure && <Inset figure={report.figure} />;
   return (
-    <div className="app" data-bare={bare} data-folded={folded}>
+    <div
+      className="app"
+      data-bare={bare}
+      data-folded={folded && !phone}
+      data-phone={phone || undefined}
+      data-up={sheet.up || undefined}
+    >
       <main ref={host} className="stage" />
       <nav className="bar" aria-label="Atlas">
         <button
@@ -231,14 +247,20 @@ export function App() {
         </button>
       </nav>
       {open && (
-        <aside ref={panel} className="panel" aria-label={open.card.name}>
+        <aside
+          ref={panel}
+          className="panel"
+          aria-label={open.card.name}
+          style={phone ? sheet.style : undefined}
+        >
           <Panel
             key={open.card.id}
             card={open.card}
             view={open.view}
             store={open.store}
             facts={report.facts}
-            drawing={small && drawing}
+            drawing={(small || phone) && <Inset drawing={drawing} here={(live) => !live} />}
+            sheet={phone ? sheet : undefined}
             onAct={(name) => show.current?.act(name)}
             onOpen={go}
           />
@@ -278,16 +300,16 @@ export function App() {
         <button
           type="button"
           className="icon"
-          aria-expanded={!folded}
+          aria-expanded={phone ? sheet.up : !folded}
           aria-label="Panel"
           title="Fold the panel"
-          onClick={() => setFolded((f) => !f)}
+          onClick={() => (phone ? sheet.toggle() : setFolded((f) => !f))}
         >
           ☰
         </button>
       </section>
       <Suspense>
-        {!small && drawing}
+        <Inset drawing={drawing} here={(live) => live || !(small || phone)} />
         {gallery && (
           <Gallery current={open?.card.id ?? ''} onOpen={go} onClose={() => setGallery(false)} />
         )}
