@@ -84,7 +84,7 @@ export default function blackHole(stage: Stage, store: Store<S>): ViewPicture<S>
   let theory = { growth: 0, thinner: 0 };
   let exposure = 1;
   let sight: Point | null = null;
-  /** The drawings beside the picture: they come when the first is wanted. */
+  /** The drawings beside the picture: they come after it. */
   let drawings: typeof import('./drawings') | undefined;
   let coming: Promise<void> | undefined;
 
@@ -193,10 +193,12 @@ export default function blackHole(stage: Stage, store: Store<S>): ViewPicture<S>
       const again = sight && Math.hypot(at.x - sight.x, at.y - sight.y) < 0.03;
       sight = again || s.observer === 'falls' || s.unfold > 0 ? null : at;
     },
+    live: true,
     figure() {
-      if (!sight && !fallen()) return null;
+      // Without gravity there is nothing to fall into.
+      if (s.straight) return null;
       coming ??= stage.wait(import('./drawings').then((d) => (drawings = d)));
-      return (sight ? drawings?.way(sight, s) : drawings?.ending(s)) ?? null;
+      return (sight ? drawings?.way(sight, s) : drawings?.course(s)) ?? null;
     },
     grab(from) {
       if (s.observer !== 'falls') return undefined;

@@ -204,9 +204,15 @@ export function brink(
   return { west: near.yaw, east: far.yaw, blue: near.blue };
 }
 
-/** The time that passes on the clock of one who falls from rest far away, at the polar angle th, between two radii. */
-export function fallTime(from: number, to: number, th: number, a: number, q2: number): number {
-  const n = 400;
+/** The time that passes on the clock of one who falls from rest far away, at the polar angle th, between two radii; by n steps. */
+export function fallTime(
+  from: number,
+  to: number,
+  th: number,
+  a: number,
+  q2: number,
+  n = 400,
+): number {
   const [lo, hi] = [Math.sqrt(to), Math.sqrt(from)];
   let sum = 0;
   // In the square root of r, in which it is smooth down to the centre.

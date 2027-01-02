@@ -81,7 +81,7 @@ The hole has stood alone for ever; a real one is a collapsed star. The colours a
 
     At its edge sits a thin {gold|ring}. It is made of light that went round the hole half a turn or more. Within it lies a thinner ring of light that made one more half turn, and so on without end; each is a complete, squeezed picture of the whole sky. _Unfold the ring_ stretches them apart. Theory says by which factor each is thinner than the last, $\gold{e^{\gamma}}$, and the picture measures it. The proposed space telescope BHEX wants to do the same with a real hole [2406.12917].
 
-    _Fall in_, and nothing special happens at the horizon. You see the sky all the way: it does not shrink to a point behind you, as is often said. If the hole rotates, the dark stays a disc with the whole world around it. At one edge you meet the light that went round with the hole, bluer and bluer, until beside it all else is dark. In nature such streams would end your fall [0811.1926].
+    The small drawing tells where you are: your distance from the centre against the time of one who falls, with both horizons and the {red|singularity}. _Fall in_, and nothing special happens at the horizon. You see the sky all the way: it does not shrink to a point behind you, as is often said. If the hole rotates, the dark stays a disc with the whole world around it. At one edge you meet the light that went round with the hole, bluer and bluer, until beside it all else is dark. In nature such streams would end your fall [0811.1926].
   `,
   controls,
   actions: { dive: ['Fall in', 'Let go, from rest far away, and drag to look around'] },
