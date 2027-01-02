@@ -6,7 +6,18 @@ import { chance } from '../../maths/random';
 import { exponent, foretold, hits } from './circles';
 import { spinor, within } from './kernel';
 import { DUIJVESTIJN, MORON, network } from './rectangle';
-import { all, busiest, placed, tile, turnedTo } from './smith';
+import { Slide } from './slide';
+import {
+  all,
+  busiest,
+  gridOf,
+  marks,
+  placed,
+  tile,
+  turnedTo,
+  type Contact,
+  type Tiling,
+} from './smith';
 import { rootedMaps } from './view';
 import { gammaOf, sew, sewn, walk } from './walk';
 
@@ -140,4 +151,116 @@ test('places in a square survive the way to the ball and back', () => {
     const [x, y] = within(c, c, low, high);
     expect(Math.hypot(x, y)).toBeLessThan(1e-12);
   }
+});
+
+/** All rectangles of a tiling: middle, width, and height by width. */
+const rectangles = ({ up, round, sizes, pieces }: Tiling) => [
+  ...Array.from(sizes, (size, e) => ({ up: up[e], round: round[e], size, tall: 1 })),
+  ...pieces,
+];
+/** Places of the cylinder that do not lie in exactly one rectangle; and the area of all by that of the cylinder. */
+function faults(t: Tiling, die: ReturnType<typeof chance>): [number, number] {
+  const list = rectangles(t).filter((r) => r.size > 0);
+  const ends = list.flatMap((r) => [r.up - (r.size * r.tall) / 2, r.up + (r.size * r.tall) / 2]);
+  const [low, high] = [ends.reduce((a, b) => Math.min(a, b)), ends.reduce((a, b) => Math.max(a, b))]; // prettier-ignore
+  let wrong = 0;
+  for (let k = 0; k < 120; k++) {
+    // Half of the places near the pole that is touched.
+    const way = k % 2 ? die.uniform() : 0.05 * die.uniform();
+    const [x, f] = [low + (high - low) * way, 2 * Math.PI * die.uniform()];
+    const held = list.filter((r) => {
+      const d = f - r.round;
+      const round = d - 2 * Math.PI * Math.round(d / (2 * Math.PI));
+      return Math.abs(x - r.up) < (r.size * r.tall) / 2 && Math.abs(round) < r.size / 2;
+    });
+    if (held.length !== 1) wrong++;
+  }
+  const area = list.reduce((s, r) => s + r.size ** 2 * r.tall, 0);
+  return [wrong, area / ((high - low) * 2 * Math.PI)];
+}
+
+test('a battery that touches a wire between its ends gives an exact tiling too, with two rectangles', () => {
+  const die = chance(12);
+  for (const matter of [-7, 0, 0.8]) {
+    const map = sew(walk(gammaOf(matter), 2 ** 14, 4), 2048, 2);
+    const high = busiest(map, 0.7);
+    const ends = (e: number) => [map.from[e], map.to[e]];
+    const edge = Array.from({ length: map.edges }, (_, e) => e).find(
+      (e) => ends(e).includes(busiest(map, 0.2)) && map.from[e] !== map.to[e],
+    )!;
+    for (const part of [0.07, 0.5, 0.81]) {
+      const t = tile(map, [{ edge, part }, high]);
+      expect(t.pieces.map((p) => p.tall)).toEqual([part, 1 - part]);
+      // Once round the pole: both currents together are all there is.
+      expect(t.pieces[0].size + t.pieces[1].size).toBeCloseTo(2 * Math.PI, 9);
+      expect(t.gap).toBeLessThan(1e-10);
+      const [wrong, area] = faults(t, die);
+      expect(area).toBeCloseTo(1, 10);
+      expect(wrong).toBe(0);
+    }
+    // At its ends it is the tiling of the vertex there, and it gets there without a jump.
+    for (const [part, v] of [
+      [0, map.from[edge]],
+      [1, map.to[edge]],
+    ] as const) {
+      // prettier-ignore
+      const [at, near] = [tile(map, [v, high]), tile(map, [{ edge, part: Math.abs(part - 1e-6) }, high])];
+      for (let e = 0; e < map.edges; e++)
+        if (e !== edge) expect(Math.abs(at.sizes[e] - near.sizes[e])).toBeLessThan(2e-5);
+    }
+  }
+});
+
+test('a contact slides from vertex to vertex: each picture on the way is a tiling, and none jumps', () => {
+  const die = chance(6);
+  const path = walk(gammaOf(0), 2 ** 16, 10);
+  const map = sew(path, 8192, 2);
+  const first = tile(map, [busiest(map, 0.05), busiest(map, 0.5)]);
+  const reference = marks(move(first.map, first.places, first.places));
+  const slide = new Slide();
+  slide.to({ ...map, grid: gridOf(map), reference, outlines: [] }, [0.2, 0.7]);
+  const median = (list: number[]) => list.sort((a, b) => a - b)[list.length >> 1];
+  let { places } = slide.seen!;
+  let frames = 0;
+  // The hand goes on while the contact is still on its way.
+  for (const goal of [0.22, 0.25, 0.24, 0.31, 0.2]) {
+    slide.aim([goal, 0.7]);
+    for (let k = 0; slide.moving && (k < 6 || goal === 0.2); k++) {
+      slide.step(1 / 60);
+      frames++;
+      const t = slide.seen!;
+      const [wrong, area] = faults(t, die);
+      expect(wrong).toBe(0);
+      expect(area).toBeCloseTo(1, 9);
+      // Half of all squares hardly move from one frame to the next.
+      const moves = Array.from({ length: map.edges }, (_, e) => Math.hypot(...[0, 1, 2].map((i) => t.places[3 * e + i] - places[3 * e + i]))); // prettier-ignore
+      expect(median(moves)).toBeLessThan(0.1);
+      ({ places } = t);
+    }
+  }
+  expect(frames).toBeGreaterThan(20);
+  expect(slide.moving).toBe(false);
+  // At rest nothing depends on the way there.
+  const fresh = new Slide();
+  fresh.to({ ...map, grid: gridOf(map), reference, outlines: [] }, [0.2, 0.7]);
+  slide.seen!.places.forEach((x, i) => expect(x).toBeCloseTo(fresh.seen!.places[i], 12));
+  const contacts: Contact[] = [busiest(map, 0.2), busiest(map, 0.7)];
+  expect(slide.seen!.sizes).toEqual(tile(map, [contacts[0], contacts[1]]).sizes);
+});
+
+test('a contact that turns back takes the shortest way, and never the same wire twice', () => {
+  const map = sew(walk(gammaOf(0), 2 ** 16, 10), 8192, 2);
+  const first = tile(map, [busiest(map, 0.05), busiest(map, 0.5)]);
+  const reference = marks(move(first.map, first.places, first.places));
+  const slide = new Slide();
+  slide.to({ ...map, grid: gridOf(map), reference, outlines: [] }, [0.2, 0.7]);
+  const die = chance(4);
+  for (let k = 0; k < 60; k++) {
+    slide.aim([die.uniform(), 0.7]);
+    const way = slide.ahead;
+    expect(new Set(way).size).toBe(way.length);
+    for (let i = 0; i < 1 + 4 * die.uniform(); i++) slide.step(1 / 120);
+  }
+  while (slide.moving) slide.step(1 / 60);
+  expect(slide.seen!.pieces).toHaveLength(0);
 });

@@ -94,7 +94,7 @@ export default view({
 Gravity in two dimensions has no waves and no force, and we do not live in it. But here the sum over all shapes of space has been made rigorous, and the world sheet of a string is such a surface. Its matter enters only through one number, $c$.
   `,
   cheats: md`
-A finite number of squares stands for a limit, and the ball is only a map: in that limit its angles mean something, its size and curvature nothing. It is fixed by our choice that the edges have their mean in the middle. Of each tree 64 branches are drawn, and edges without current have no square: nearly all of them hang on the rest by one point, and a few join points of equal voltage. Colours, wires and the slight tilt of the tiles are ours.
+A finite number of squares stands for a limit, and the ball is only a map: in that limit its angles mean something, its size and curvature nothing. It is fixed by our choice that the edges have their mean in the middle. Of each tree 64 branches are drawn, and edges without current have no square: nearly all of them hang on the rest by one point, and a few join points of equal voltage. A pole that you drag slides along the wires from vertex to vertex, and each picture on the way is an exact tiling; but near your hand the ball is drawn along with it, by a conformal map, until you let go. Colours, wires and the slight tilt of the tiles are ours.
   `,
   about: md`
     Take two random trees and zip them together along their outlines. What comes out is a **sphere**. Press _Sew it_ and watch: the {gold|golden tree} and the {white|silver tree} grow towards each other, and the seam between them fills the ball. The colours follow the seam, so that neighbours in colour were sewn at neighbouring times.

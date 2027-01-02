@@ -5,33 +5,9 @@
  * is the voltage and whose girth is the current of the battery; exp makes a sphere of it.
  */
 import type { Vec3 } from '../../kernel/types';
+import { dissect, factored, solve, type Factors } from '../../maths/cholesky';
 import { centred, rotation, times, type Lorentz } from '../../maths/lorentz';
 import type { TreeMap } from './walk';
-
-/** A matrix by rows, less its diagonal, whose entries are the conductances. */
-interface Net {
-  n: number;
-  start: Int32Array;
-  to: Int32Array;
-  weight: Float64Array;
-  diagonal: Float64Array;
-  /** Cells whose voltage is given. */
-  held: Uint8Array;
-  x: Float64Array;
-  b: Float64Array;
-  r: Float64Array;
-}
-const net = (
-  n: number,
-  start: Int32Array,
-  to: Int32Array,
-  weight: Float64Array,
-  diagonal: Float64Array,
-  held: Uint8Array,
-): Net => ({
-  ...{ n, start, to, weight, diagonal, held },
-  ...{ x: new Float64Array(n), b: new Float64Array(n), r: new Float64Array(n) },
-});
 
 /** The edges at each vertex: the vertex to which each leads, and its number. */
 export function network({ vertices: n, edges, from, to }: TreeMap) {
@@ -68,124 +44,90 @@ export function busiest({ edges, vertices, vertexAt, from, to }: TreeMap, time: 
   return near.reduce((a, b) => (degree[b] > degree[a] ? b : a), vertexAt[middle]);
 }
 
-/** Four vertices that follow one another become one: the tree finds them in the order in which they lie. */
-function coarse(a: Net): Net {
-  const n = Math.ceil(a.n / 4);
-  const [start, to, weight] = [new Int32Array(n + 1), new Int32Array(a.to.length), new Float64Array(a.to.length)]; // prettier-ignore
-  const [diagonal, held] = [new Float64Array(n), new Uint8Array(n).fill(1)];
-  const place = new Int32Array(n).fill(-1);
-  let m = 0;
-  for (let c = 0; c < n; c++) {
-    for (let i = 4 * c; i < Math.min(a.n, 4 * c + 4); i++) {
-      if (a.held[i]) continue;
-      held[c] = 0;
-      diagonal[c] += a.diagonal[i];
-      for (let k = a.start[i]; k < a.start[i + 1]; k++) {
-        if (a.held[a.to[k]]) continue;
-        const d = a.to[k] >> 2;
-        if (d === c) diagonal[c] -= a.weight[k];
-        else {
-          if (place[d] < start[c]) {
-            place[d] = m;
-            to[m++] = d;
-          }
-          weight[place[d]] += a.weight[k];
-        }
-      }
-    }
-    start[c + 1] = m;
+/** The network of a map, taken apart once: then any battery costs next to nothing. */
+export interface Grid extends Factors {
+  /** Where each vertex stands in the order of elimination. */
+  rank: Int32Array;
+  /** The edges round each face: those of the face f from start[f] on. */
+  start: Int32Array;
+  border: Int32Array;
+}
+const grids = new WeakMap<TreeMap, Grid>();
+export function gridOf(map: TreeMap): Grid {
+  const old = grids.get(map);
+  if (old) return old;
+  const { n, start, to } = network(map);
+  const around = (v: number, hear: (w: number) => void) => {
+    for (let k = start[v]; k < start[v + 1]; k++) hear(to[k]);
+  };
+  // The tree finds its vertices in the order in which they lie: a stretch of them touches the rest at few places.
+  const along = new Float64Array(3 * n);
+  for (let v = 0; v < n; v++) along[3 * v] = v;
+  const order = dissect(n, around, along);
+  const rank = new Int32Array(n);
+  order.forEach((v, i) => (rank[v] = i));
+  const [column, diagonal] = [new Int32Array(n + 1), new Float64Array(n)];
+  for (let v = 0; v < n; v++)
+    around(v, (w) => {
+      if (w !== v) diagonal[rank[v]]++;
+      if (rank[w] < rank[v]) column[rank[v] + 1]++;
+    });
+  for (let i = 0; i < n; i++) column[i + 1] += column[i];
+  const at = column.slice();
+  const row = new Int32Array(column[n]);
+  for (let v = 0; v < n; v++)
+    around(v, (w) => {
+      if (rank[w] < rank[v]) row[at[rank[v]]++] = rank[w];
+    });
+  // Voltages have no beginning: one vertex is tied to the earth, through which nothing flows.
+  diagonal[n - 1]++;
+  const factors = factored(n, column, row, new Float64Array(column[n]).fill(-1), diagonal);
+  const grid = { ...factors, rank, ...faces(map) };
+  grids.set(map, grid);
+  return grid;
+}
+function faces({ faces, edges, left, right }: TreeMap) {
+  const start = new Int32Array(faces + 1);
+  for (let e = 0; e < edges; e++) {
+    start[left[e] + 1]++;
+    start[right[e] + 1]++;
   }
-  return net(n, start, to.slice(0, m), weight.slice(0, m), diagonal, held);
+  for (let f = 0; f < faces; f++) start[f + 1] += start[f];
+  const at = start.slice();
+  const border = new Int32Array(2 * edges);
+  for (let e = 0; e < edges; e++) {
+    border[at[left[e]]++] = e;
+    border[at[right[e]]++] = e;
+  }
+  return { start, border };
 }
 
-/** The voltages with 0 at one pole and 1 at the other: conjugate gradients, preconditioned by multigrid. */
-export function voltages(map: TreeMap, [low, high]: readonly [number, number]) {
-  const { n, start, to } = network(map);
-  const degree = Float64Array.from({ length: n }, (_, i) => start[i + 1] - start[i]);
-  const fine = net(n, start, to, new Float64Array(to.length).fill(1), degree, new Uint8Array(n));
-  fine.held[low] = fine.held[high] = 1;
-  const levels = [fine];
-  while (levels.at(-1)!.n > 60) levels.push(coarse(levels.at(-1)!));
+/** Steps along the edges from each vertex to this one, and the first edge of one of the shortest ways. */
+export function ways(map: TreeMap, source: number) {
+  const { n, start, to, edge } = network(map);
+  const [distance, nearer, queue] = [0, 1, 2].map(() => new Int32Array(n).fill(-1));
+  distance[source] = 0;
+  queue[0] = source;
+  for (let i = 0, last = 1; i < last; i++)
+    for (let k = start[queue[i]]; k < start[queue[i] + 1]; k++) {
+      const v = to[k];
+      if (distance[v] >= 0) continue;
+      distance[v] = distance[queue[i]] + 1;
+      nearer[v] = edge[k];
+      queue[last++] = v;
+    }
+  return { distance, nearer };
+}
 
-  /** b − A x, or A x with its sign changed where there is no b. */
-  const rest = (
-    { n, start, to, weight, diagonal, held }: Net,
-    x: Float64Array,
-    out: Float64Array,
-    b?: Float64Array,
-  ) => {
-    for (let i = 0; i < n; i++) {
-      let s = 0;
-      if (!held[i]) {
-        s = (b ? b[i] : 0) - diagonal[i] * x[i];
-        for (let k = start[i]; k < start[i + 1]; k++) s += weight[k] * x[to[k]];
-      }
-      out[i] = s;
-    }
-  };
-  /** Gauss and Seidel, there and back. */
-  const smooth = ({ n, start, to, weight, diagonal, held, x, b }: Net) => {
-    for (let q = 0; q < 2 * n; q++) {
-      const i = q < n ? q : 2 * n - 1 - q;
-      if (held[i]) continue;
-      let s = b[i];
-      for (let k = start[i]; k < start[i + 1]; k++) s += weight[k] * x[to[k]];
-      x[i] = s / diagonal[i];
-    }
-  };
-  const cycle = (k: number) => {
-    const a = levels[k];
-    a.x.fill(0);
-    const c = levels[k + 1];
-    if (!c) {
-      for (let i = 0; i < 40; i++) smooth(a);
-      return;
-    }
-    smooth(a);
-    for (let i = 0; i < (k < 2 ? 1 : 2); i++) {
-      rest(a, a.x, a.r, a.b);
-      c.b.fill(0);
-      for (let j = 0; j < a.n; j++) c.b[j >> 2] += a.r[j];
-      cycle(k + 1);
-      for (let j = 0; j < a.n; j++) if (!a.held[j]) a.x[j] += 1.6 * c.x[j >> 2];
-    }
-    smooth(a);
-  };
-
-  const { b: r, x: z } = fine;
-  const [h, p, q, old] = [0, 1, 2, 3].map(() => new Float64Array(n));
-  h[high] = 1;
-  const residue = new Float64Array(n);
-  rest(fine, h, residue);
-  const improve = () => {
-    r.set(residue);
-    cycle(0);
-  };
-  improve();
-  p.set(z);
-  const dot = (a: Float64Array, b: Float64Array) => {
-    let s = 0;
-    for (let i = 0; i < n; i++) s += a[i] * b[i];
-    return s;
-  };
-  let rz = dot(residue, z);
-  const most = rz * 1e-22;
-  let steps = 0;
-  while (rz > most && steps++ < 400) {
-    rest(fine, p, q);
-    const a = -rz / dot(p, q);
-    old.set(residue);
-    for (let i = 0; i < n; i++) {
-      h[i] += a * p[i];
-      residue[i] += a * q[i];
-    }
-    improve();
-    const now = dot(residue, z);
-    const beta = (now - dot(old, z)) / rz;
-    rz = now;
-    for (let i = 0; i < n; i++) p[i] = z[i] + beta * p[i];
-  }
-  return { h, steps };
+/** Where a pole of the battery touches: at a vertex, or so far along an edge from its first end. */
+export type Contact = number | { edge: number; part: number };
+/** A piece of an edge that a contact divides: a wire of the resistance `tall`, and so a rectangle that is so high by its width. */
+export interface Piece {
+  edge: number;
+  up: number;
+  round: number;
+  size: number;
+  tall: number;
 }
 
 export interface Tiling {
@@ -193,10 +135,12 @@ export interface Tiling {
   up: Float64Array;
   round: Float64Array;
   sizes: Float64Array;
-  /** The heights of the vertices, and the middle of the side at which each lies; where round the faces lie. */
+  /** The heights of the vertices; where round the faces lie; and the middles of the squares on the ball. */
   height: Float64Array;
-  middle: Float64Array;
   turn: Float64Array;
+  places: Float64Array;
+  /** What takes the place of the squares of edges that are touched between their ends; these have then the size 0. */
+  pieces: Piece[];
   /** The map of the sphere after which the edges have their mean in the middle of the ball. */
   map: Lorentz;
   /** The current of the battery: the girth of the cylinder, whose height is one. */
@@ -210,35 +154,68 @@ export const placed = (up: number, round: number): Vec3 => {
   const c = 1 / Math.cosh(up);
   return [c * Math.cos(round), c * Math.sin(round), Math.tanh(up)];
 };
-export function all({ up, round }: Pick<Tiling, 'up' | 'round'>): Float64Array {
-  const out = new Float64Array(3 * up.length);
-  for (let e = 0; e < up.length; e++) out.set(placed(up[e], round[e]), 3 * e);
+export function all(
+  { up, round }: Pick<Tiling, 'up' | 'round'>,
+  out = new Float64Array(3 * up.length),
+) {
+  for (let e = 0, k = 0; e < up.length; e++, k += 3) {
+    const s = Math.exp(up[e]);
+    const c = 2 / (s + 1 / s);
+    out[k] = c * Math.cos(round[e]);
+    out[k + 1] = c * Math.sin(round[e]);
+    out[k + 2] = ((s - 1 / s) * c) / 2;
+  }
   return out;
 }
 
-export function tile(map: TreeMap, poles: readonly [number, number]): Tiling {
+/** Of so many vertices one tells nearly where half of them lie. */
+const SOME = 16;
+
+/** `centre` is a map that is nearly the one to the middle, if there is such: then a millionth of a degree will do, and the equator may lie a little beside the middle. */
+export function tile(
+  map: TreeMap,
+  poles: readonly [Contact, Contact],
+  centre?: Lorentz,
+  grid = gridOf(map),
+): Tiling {
   const { vertices, edges, from, to, left, right, faces } = map;
-  const { h } = voltages(map, poles);
-  let current = 0;
-  for (let e = 0; e < edges; e++) {
-    if (from[e] === poles[0]) current += h[to[e]];
-    if (to[e] === poles[0]) current += h[from[e]];
-  }
+  const { rank, start, border } = grid;
+  // A current of one runs in at the second pole and out at the first. Where that touches an edge at the share s, it runs on
+  // from both ends, by 1 − s and s (the principle of superposition).
+  const v = new Float64Array(vertices);
+  const touched = poles.map((p, i) => {
+    const sign = i ? 1 : -1;
+    if (typeof p === 'number') v[rank[p]] += sign;
+    else {
+      v[rank[from[p.edge]]] += sign * (1 - p.part);
+      v[rank[to[p.edge]]] += sign * p.part;
+    }
+    return { ...(typeof p === 'number' ? { edge: -1, part: 0 } : p), sign };
+  });
+  solve(grid, v);
+  const unit = 2 * Math.PI;
+  const height = Float64Array.from(rank, (i) => v[i] * unit);
+  // Half of the vertices lie below the equator: near the poles 64 bits would not tell them apart.
+  const few = (centre ? height.filter((_, i) => i % SOME === 0) : height.slice()).sort();
+  const equator = few[few.length >> 1];
+  for (let i = 0; i < vertices; i++) height[i] -= equator;
+  /** The rise along an edge, by its resistance: of one that is touched, before that place or behind it. */
+  const rise = (e: number, behind: boolean) => {
+    let d = height[to[e]] - height[from[e]];
+    for (const { edge, part, sign } of touched)
+      if (edge === e) d += unit * sign * (behind ? -part : 1 - part);
+    return d;
+  };
+  const split = (e: number) => touched[0].edge === e || touched[1].edge === e;
+  const level = poles.map((p, i) => {
+    if (typeof p === 'number') return height[p];
+    const { edge: e, part: s } = p;
+    return (1 - s) * height[from[e]] + s * height[to[e]] + unit * (i ? 1 : -1) * s * (1 - s);
+  });
+
   // Two faces are as far apart as the current through the edges between them.
-  const start = new Int32Array(faces + 1);
-  for (let e = 0; e < edges; e++) {
-    start[left[e] + 1]++;
-    start[right[e] + 1]++;
-  }
-  for (let f = 0; f < faces; f++) start[f + 1] += start[f];
-  const at = start.slice();
-  const border = new Int32Array(2 * edges);
-  for (let e = 0; e < edges; e++) {
-    border[at[left[e]]++] = e;
-    border[at[right[e]]++] = e;
-  }
-  const w = new Float64Array(faces).fill(NaN);
-  w[0] = 0;
+  const turn = new Float64Array(faces).fill(NaN);
+  turn[0] = 0;
   const queue = new Int32Array(faces);
   let gap = 0;
   for (let i = 0, last = 1; i < last; i++) {
@@ -248,41 +225,77 @@ export function tile(map: TreeMap, poles: readonly [number, number]): Tiling {
       if (left[e] === right[e]) continue;
       const here = left[e] === f;
       const there = here ? right[e] : left[e];
-      const flow = h[to[e]] - h[from[e]];
-      const value = w[f] + (here ? flow : -flow);
-      if (Number.isNaN(w[there])) {
-        w[there] = value;
+      const flow = split(e) ? rise(e, true) : height[to[e]] - height[from[e]];
+      const value = turn[f] + (here ? flow : -flow);
+      if (Number.isNaN(turn[there])) {
+        turn[there] = value;
         queue[last++] = there;
       } else {
-        const miss = (value - w[there]) / current;
+        const miss = (value - turn[there]) / unit;
         gap = Math.max(gap, Math.abs(miss - Math.round(miss)));
       }
     }
   }
 
-  const unit = (2 * Math.PI) / current;
-  // Half of the vertices lie below the equator: near the poles 64 bits would not tell them apart.
-  const equator = Float64Array.from(h).sort()[vertices >> 1];
-  const height = h.map((x) => (x - equator) * unit);
   const [up, round, sizes] = [0, 1, 2].map(() => new Float64Array(edges));
-  const [x, y] = [new Float64Array(vertices), new Float64Array(vertices)];
   for (let e = 0; e < edges; e++) {
-    const flow = (h[to[e]] - h[from[e]]) * unit;
+    const flow = height[to[e]] - height[from[e]];
     sizes[e] = Math.abs(flow);
     up[e] = (height[from[e]] + height[to[e]]) / 2;
-    round[e] = w[left[e]] * unit + flow / 2;
-    // A vertex is as wide as the squares above it: the mean direction of an arc is that of its middle.
-    const v = flow > 0 ? from[e] : to[e];
-    const share = Math.sin(sizes[e] / 2) + 1e-15;
-    x[v] += share * Math.cos(round[e]);
-    y[v] += share * Math.sin(round[e]);
+    round[e] = turn[left[e]] + flow / 2;
   }
+  const pieces = touched.flatMap(({ edge: e, part }, i): Piece[] => {
+    if (e < 0) return [];
+    const both = [false, true].map((behind) => {
+      const flow = rise(e, behind);
+      const end = height[behind ? to[e] : from[e]];
+      return {
+        edge: e,
+        up: (level[i] + end) / 2,
+        round: turn[left[e]] + flow / 2,
+        size: Math.abs(flow),
+        tall: behind ? 1 - part : part,
+      };
+    });
+    const most = both[part < 0.5 ? 1 : 0];
+    [up[e], round[e], sizes[e]] = [most.up, most.round, 0];
+    return both;
+  });
+  const places = all({ up, round });
   return {
-    ...{ up, round, sizes, height, current, gap },
-    middle: x.map((_, v) => Math.atan2(y[v], x[v])),
-    turn: w.map((_, f) => w[f] * unit),
-    map: centred(all({ up, round })),
+    ...{ up, round, sizes, height, turn, pieces, gap, places },
+    current: unit / (level[1] - level[0]),
+    map: centre ? centred(places, centre, 1e-8) : centred(places),
   };
+}
+
+/** The middle of the side at which a vertex lies: the mean direction of the squares above it, by the length of an arc. */
+export function middleOf(
+  { from, to }: TreeMap,
+  { height, round, sizes }: Tiling,
+  edges: ArrayLike<number>,
+  v: number,
+): number {
+  let [x, y] = [0, 0];
+  for (let k = 0; k < edges.length; k++) {
+    const e = edges[k];
+    if (from[e] === to[e] || height[from[e] === v ? to[e] : from[e]] <= height[v]) continue;
+    const share = Math.sin(Math.min(Math.PI, sizes[e]) / 2) + 1e-15;
+    x += share * Math.cos(round[e]);
+    y += share * Math.sin(round[e]);
+  }
+  return Math.atan2(y, x);
+}
+
+/** Edges, evenly in time, by whose places two tilings of a sphere are compared. */
+const MARKS = 1024;
+export function marks(places: Float64Array): Float64Array<ArrayBuffer> {
+  const out = new Float64Array(3 * MARKS);
+  for (let i = 0; i < MARKS; i++) {
+    const e = 3 * Math.floor(((i + 0.5) / MARKS) * (places.length / 3));
+    for (let k = 0; k < 3; k++) out[3 * i + k] = places[e + k];
+  }
+  return out;
 }
 
 /** The rotation that brings the points nearest to others, by the squares of the distances (Horn 1987). */

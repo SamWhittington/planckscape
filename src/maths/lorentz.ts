@@ -82,6 +82,10 @@ export function move<T extends Float32Array | Float64Array | number[]>(
   from: ArrayLike<number>,
   to: T,
 ): T {
+  if (from instanceof Float64Array && to instanceof Float64Array) {
+    moveMany(m, from, to);
+    return to;
+  }
   const [a, b, c, d, e, f, g, h, i, j, k, l, n, o, p, q] = m;
   for (let s = 0; s < from.length; s += 3) {
     const [x, y, z] = [from[s], from[s + 1], from[s + 2]];
@@ -92,24 +96,64 @@ export function move<T extends Float32Array | Float64Array | number[]>(
   }
   return to;
 }
+/** The same for arrays of one kind only: an engine that has seen others here too is sixteen times as slow. */
+function moveMany(m: Lorentz, from: Float64Array, to: Float64Array): void {
+  const [a, b, c, d, e, f, g, h, i, j, k, l, n, o, p, q] = m;
+  for (let s = 0; s < from.length; s += 3) {
+    const x = from[s];
+    const y = from[s + 1];
+    const z = from[s + 2];
+    const t = 1 / (a + b * x + c * y + d * z);
+    to[s] = (e + f * x + g * y + h * z) * t;
+    to[s + 1] = (i + j * x + k * y + l * z) * t;
+    to[s + 2] = (n + o * x + p * y + q * z) * t;
+  }
+}
+
+/**
+ * The conformal map that takes one point to another, and all others the less, the further away they are: the point
+ * opposite to the first stays (a null rotation, or a shift of the plane on which one sees the sphere from there).
+ */
+export function drawn(from: Vec3, to: Vec3): Lorentz {
+  const dot = from[0] * to[0] + from[1] * to[1] + from[2] * to[2];
+  // A tangent at the first point, as long as the tangent of half the angle between them.
+  const v = [0, ...from.map((x, i) => (dot * x - to[i]) / Math.max(1e-9, 1 + dot))];
+  const square = v.reduce((s, x) => s + x * x, 0);
+  const k = [1, -from[0], -from[1], -from[2]];
+  return Array.from({ length: 16 }, (_, e) => {
+    const [i, j] = [e >> 2, e & 3];
+    const [low, lowV] = [j ? k[j] : -k[j], v[j]];
+    return Number(i === j) + v[i] * low - k[i] * lowV - (square / 2) * k[i] * low;
+  });
+}
 
 /**
  * The boost after which the points have their mean in the middle of the ball. There is exactly one, unless
- * half of them coincide (Douady and Earle 1986); found by Newton's method.
+ * half of them coincide (Douady and Earle 1986); found by Newton's method, from one that is nearly it if there is such, until the mean is as near as `least`.
  */
-export function centred(points: Float64Array): Lorentz {
-  let m = boost([0, 0, 0]);
-  const now = Float64Array.from(points);
+export function centred(points: Float64Array, start = boost([0, 0, 0]), least = 1e-13): Lorentz {
+  let m = start;
+  const now = move(m, points, new Float64Array(points.length));
   const n = points.length / 3;
   for (let step = 0; step < 60; step++) {
-    const mean = [0, 0, 0];
-    const C = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-    for (let s = 0; s < now.length; s += 3)
-      for (let i = 0; i < 3; i++) {
-        mean[i] += now[s + i] / n;
-        for (let j = 0; j < 3; j++) C[3 * i + j] -= (now[s + i] * now[s + j]) / n;
-      }
-    if (Math.hypot(...mean) < 1e-13) break;
+    let [mx, my, mz, xx, xy, xz, yy, yz, zz] = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    for (let s = 0; s < now.length; s += 3) {
+      const x = now[s];
+      const y = now[s + 1];
+      const z = now[s + 2];
+      mx += x;
+      my += y;
+      mz += z;
+      xx += x * x;
+      xy += x * y;
+      xz += x * z;
+      yy += y * y;
+      yz += y * z;
+      zz += z * z;
+    }
+    const mean = [mx / n, my / n, mz / n];
+    const C = [1 - xx / n, -xy / n, -xz / n, -xy / n, 1 - yy / n, -yz / n, -xz / n, -yz / n, 1 - zz / n]; // prettier-ignore
+    if (Math.hypot(...mean) < least) break;
     const v = solve3(C, mean);
     const long = Math.hypot(...v);
     const back = -Math.min(1, 1.5 / long);

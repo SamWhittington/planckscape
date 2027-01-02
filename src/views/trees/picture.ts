@@ -5,21 +5,23 @@ import { handled, inSight, onBall } from '../../gpu/ball';
 import { Eye } from '../../gpu/eye';
 import type { Stage } from '../../gpu/stage';
 import type { Vec3 } from '../../kernel/types';
-import { inverse, move, times, whole } from '../../maths/lorentz';
+import { drawn, inverse, move, times, whole, type Lorentz } from '../../maths/lorentz';
+import { Spring } from '../../maths/spring';
 import { remote } from '../../worker/remote';
 import { exponent, foretold, means, type Count } from './circles';
 import { Jewel } from './jewel';
+import { Slide, type Seen } from './slide';
 import { inlay, type Rod } from './wires';
 import type { controls } from './view';
 import { gammaOf } from './walk';
-import type { Sphere, Work } from './worker';
+import type { Work } from './worker';
 
 type S = StateOf<typeof controls>;
 
 const BEAD = 0.042;
 /** Seconds for sewing the whole sphere. */
 const SEWING = 14;
-/** The full tiling is computed when the hand has rested for so long (ms); until then a coarse one. */
+/** Another map is found in full when nothing has asked for a further one for so long (ms); until then a coarse one. */
 const PATIENCE = 90;
 const COARSE = 4096;
 /** Spheres of a measurement. */
@@ -34,14 +36,21 @@ export default function trees(stage: Stage, store: Store<S>): ViewPicture<S> {
   const open = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
   const work = remote<Work>(open());
   let s = store.get();
-  let sphere: Sphere | null = null;
+  const slide = new Slide();
   let seen = whole(s.gaze);
   /** The poles as they are seen. */
   const poles = new Float64Array(6);
   let timer = 0;
   let sewing = false;
-  /** A pole in the hand: which, and where. */
-  let held: { pole: number; at: Vec3 } | null = null;
+  /**
+   * A pole in the hand: which, where it is on the ball before the map of the hand, and the sphere as it was when it was taken.
+   * By that sphere the vertex is found that is nearest to the hand: by the one that is seen, which changes with each vertex,
+   * it would go to and fro for ever.
+   */
+  let held: { pole: number; at: Vec3; home: Seen } | null = null;
+  /** How far a pole is drawn from its vertex towards the hand: when that lets go it comes back. */
+  const lead = new Spring(3, 1e-4);
+  let led = 0;
   let counter: ReturnType<typeof remote<Work>> | null = null;
   let rounds: Count[][] = [];
 
@@ -49,39 +58,44 @@ export default function trees(stage: Stage, store: Store<S>): ViewPicture<S> {
   const ask = (n: number) => {
     clearTimeout(timer);
     timer = 0;
-    const { matter, seed, poles } = s;
-    void work.ask('sphere', matter, seed, n, poles).then((found) => {
-      sphere = found;
-      if (n === size()) held = null;
+    const { matter, seed } = s;
+    void work.ask('sphere', matter, seed, n).then((found) => {
+      slide.to(found, s.poles);
       look();
       stage.invalidate();
-      const same = matter === s.matter && seed === s.seed && poles.join() === s.poles.join();
+      const same = matter === s.matter && seed === s.seed;
       if (same && n !== size() && !timer) timer = window.setTimeout(() => ask(size()), PATIENCE);
     });
   };
 
-  /** Everything as it is seen after the map of the hand. */
+  /** Everything as it is seen now. */
   const look = () => {
-    if (!sphere) return;
-    move(times(seen, sphere.map), [0, 0, -1, 0, 0, 1], poles);
-    jewel.squares(sphere, seen);
-    wires();
+    const now = slide.seen;
+    if (!now) return;
+    // The ball is free up to conformal maps: what is near the hand goes along with it, and its squares stay squares.
+    const own = move(now.map, [0, 0, led ? 1 : -1], [0, 0, 0]) as unknown as Vec3;
+    if (held) held.at.forEach((x, i) => (lead.off[i] = x - own[i]));
+    const to = own.map((x, i) => x + lead.off[i]);
+    const long = Math.hypot(...to);
+    const all = times(seen, drawn(own, to.map((x) => x / long) as unknown as Vec3));
+    move(times(all, now.map), [0, 0, -1, 0, 0, 1], poles);
+    jewel.squares(now, all);
+    wires(now, all);
   };
-  const wires = () => {
-    if (!sphere) return;
-    const rods: Rod[] = inlay(sphere, times(seen, sphere.map), s.show, s.sewn);
+  const wires = (now: Seen, all: Lorentz) => {
+    const rods: Rod[] = inlay(now, times(all, now.map), s.show, s.sewn);
     for (const i of [0, 1]) {
-      const p = held?.pole === i ? held.at : [...poles.subarray(3 * i, 3 * i + 3)];
+      const p = [...poles.subarray(3 * i, 3 * i + 3)];
       const at = [...p.map((x) => x * (1 + 0.45 * BEAD)), BEAD];
       rods.push([at, at, 2 + i]);
     }
     jewel.wires(rods);
   };
 
-  /** When the walk is at the vertex that is seen nearest to p, as a share of all its steps. */
-  const timeAt = (p: Vec3): number => {
-    const { edges, from, to, height, round, kind, begun, closed, map } = sphere!;
-    const [x, y, z] = move(inverse(times(seen, map)), p, [0, 0, 0]);
+  /** When the walk is at the vertex nearest to a place of the ball, as a share of all its steps. */
+  const timeAt = (sphere: Seen, p: Vec3): number => {
+    const { edges, from, to, height, round, kind, begun, closed, map } = sphere;
+    const [x, y, z] = move(inverse(map), p, [0, 0, 0]);
     // On the cylinder what is nearest is so too, but for a factor that hardly changes.
     const [up, turn] = [Math.atanh(Math.max(-1, Math.min(1, z))), Math.atan2(y, x)];
     let [best, least] = [0, Infinity];
@@ -120,7 +134,7 @@ export default function trees(stage: Stage, store: Store<S>): ViewPicture<S> {
       return work.busy || timer !== 0;
     },
     get urged() {
-      return sewing;
+      return sewing || slide.moving || (lead.moving && !held);
     },
     set(state, changed) {
       s = state;
@@ -133,33 +147,63 @@ export default function trees(stage: Stage, store: Store<S>): ViewPicture<S> {
         rounds = [];
       }
       if (has('gaze')) seen = whole(s.gaze);
-      if (has('matter', 'seed', 'poles', 'squares')) ask(Math.min(COARSE, size()));
-      if (has('gaze')) look();
-      else if (has('sewn', 'show')) wires();
+      slide.distances = s.show === 'distances';
+      if (has('matter', 'seed', 'squares')) ask(Math.min(COARSE, size()));
+      if (has('poles')) slide.aim(s.poles);
+      if (has('gaze', 'sewn', 'show')) look();
     },
     step(dt) {
-      if (!sewing) return false;
-      const sewn = Math.min(1, s.sewn + dt / SEWING);
-      sewing = sewn < 1;
-      store.set({ sewn });
-      return sewing;
+      const moves = sewing || slide.moving || (lead.moving && !held);
+      if (sewing) {
+        const sewn = Math.min(1, s.sewn + dt / SEWING);
+        sewing = sewn < 1;
+        store.set({ sewn });
+      }
+      if (slide.moving || (lead.moving && !held)) {
+        slide.step(dt);
+        if (!held) lead.step(dt);
+        look();
+      }
+      return moves;
     },
-    draw: (frame) => jewel.draw(frame),
+    draw(frame) {
+      if (stage.resting && (slide.moving || (lead.moving && !held))) {
+        slide.stop();
+        if (!held) lead.stop();
+        look();
+      }
+      jewel.draw(frame);
+    },
     grab(at) {
       const places = [0, 1].map((i) => [...poles.subarray(3 * i, 3 * i + 3)] as unknown as Vec3);
       const front = places.map((p) => (inSight(eye, p) ? p : ([0, 0, 1e6] as Vec3))); // prettier-ignore
       const pole = eye.nearest(at, front, 0.1);
-      if (pole < 0 || !sphere) return undefined;
+      const home = slide.seen;
+      if (pole < 0 || !home) return undefined;
+      const back = inverse(seen);
+      const canonical = (p: Vec3) => move(back, p, [0, 0, 0]) as unknown as Vec3;
+      // The hand may have taken it a little beside its middle.
+      const taken = canonical(onBall(eye, at));
+      const own = canonical(places[pole]);
       return (to) => {
-        const p = onBall(eye, to);
-        held = { pole, at: p };
-        store.set({ poles: s.poles.map((x, i) => (i === pole ? timeAt(p) : x)) });
-        wires();
+        const p = canonical(onBall(eye, to)).map((x, i) => x + own[i] - taken[i]);
+        const long = Math.hypot(...p);
+        const there = p.map((x) => x / long) as unknown as Vec3;
+        // It, or the other pole, may still be on its way back.
+        if (!held) lead.stop();
+        led = pole;
+        held = { pole, at: there, home };
+        lead.moving = true;
+        store.set({ poles: s.poles.map((x, i) => (i === pole ? timeAt(home, there) : x)) });
+        look();
         stage.invalidate();
       };
     },
-    turn(right, up, factor) {
+    drop() {
       held = null;
+      stage.invalidate();
+    },
+    turn(right, up, factor) {
       store.set({ gaze: handled(eye, seen, right, up, factor, DEEP) });
     },
     act: {
@@ -170,21 +214,22 @@ export default function trees(stage: Stage, store: Store<S>): ViewPicture<S> {
       measure: count,
     },
     facts() {
+      const sphere = slide.seen;
       const { value, error } = rounds.length > 9 ? exponent(rounds) : { value: NaN, error: 1 };
       return [
         { name: 'Roughness of the surface, γ', value: sure(gammaOf(s.matter), 5e-6), hint: 'c = 25 − 6 (2/γ + γ/2)²' }, // prettier-ignore
-        { name: 'Squares', value: sphere ? thousands(sphere.shown) : '–', hint: 'One for each edge of the map through which a current flows' }, // prettier-ignore
+        { name: 'Squares', value: sphere ? thousands(filled(sphere)) : '–', hint: 'One for each edge of the map through which a current flows' }, // prettier-ignore
         { name: 'Height by girth', value: sphere ? sure(1 / sphere.current, 5e-6) : '–', hint: 'Of the cylinder that the squares tile: the resistance between the poles' }, // prettier-ignore
         { name: 'Closes up to', value: sphere ? `${sphere.gap < 1e-9 ? '10⁻⁹' : sphere.gap.toExponential(0)}` : '–', hint: 'By how much the squares miss one another once round, as a share of the way' }, // prettier-ignore
         { name: 'Power for a circle', value: rounds.length > 9 ? `${value.toFixed(3)} ± ${error.toFixed(3)}` : 'not measured', hint: `Tiles that a circle meets grow as their number to this power; KPZ says ${foretold(s.matter).toFixed(4)}. Near c = 1 it is approached slowly, and comes out too large here` }, // prettier-ignore
       ];
     },
     figure: () => {
-      if (!sphere) return null;
-      return rounds.length > 9 ? line(rounds, s.matter) : contours(sphere, s.sewn);
+      if (!slide.seen) return null;
+      return rounds.length > 9 ? line(rounds, s.matter) : contours(slide.seen, s.sewn);
     },
     words: () =>
-      `A ball of enamel, tiled by ${sphere ? thousands(sphere.shown) : 'many'} squares between golden wires, ${s.sewn < 1 ? `sewn along ${Math.round(100 * s.sewn)} per cent of its seam` : 'all sewn'}. ${s.show === 'trees' ? 'Branches of a golden and of a silver tree lie on it' : s.show === 'distances' ? 'Its colours tell the distance from a pearl, and golden lines run there by the shortest way' : 'Its colours follow the curve that fills it'}; a pearl and a ruby mark the poles.${counting() ? ' Circles are being counted.' : ''}`,
+      `A ball of enamel, tiled by ${slide.seen ? thousands(filled(slide.seen)) : 'many'} squares between golden wires, ${s.sewn < 1 ? `sewn along ${Math.round(100 * s.sewn)} per cent of its seam` : 'all sewn'}. ${s.show === 'trees' ? 'Branches of a golden and of a silver tree lie on it' : s.show === 'distances' ? 'Its colours tell the distance from a pearl, and golden lines run there by the shortest way' : 'Its colours follow the curve that fills it'}; a pearl and a ruby mark the poles.${counting() ? ' Circles are being counted.' : ''}`,
     dispose() {
       clearTimeout(timer);
       work.dispose();
@@ -194,8 +239,11 @@ export default function trees(stage: Stage, store: Store<S>): ViewPicture<S> {
   };
 }
 
+/** Squares of some width: an edge through which no current flows has none. */
+const filled = ({ sizes }: Seen) => sizes.reduce((n, x) => n + Number(x > 1e-9), 0);
+
 /** The outlines of the two trees, one upright and one hanging, as far as they are sewn. */
-function contours({ outlines: [L, R] }: Sphere, sewn: number): Figure {
+function contours({ outlines: [L, R] }: Seen, sewn: number): Figure {
   const [W, H] = [232, 104];
   const n = L.length;
   // The two never touch: the gap between them is least where both are high.

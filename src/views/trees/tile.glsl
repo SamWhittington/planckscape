@@ -5,6 +5,7 @@ uniform vec3 low, high;
 uniform float sewn;
 uniform bool far; /* colours tell the distance, not the time */
 flat in vec4 corner_, paint_;
+flat in float tall_;
 out vec4 colour;
 
 /* Enamels in the order of the curve, which closes. */
@@ -19,13 +20,14 @@ void main() {
   vec3 d = eyeRay(), p = onBall(d);
   vec4 u = spinor(p), a = spinor(low), b = spinor(high);
   float size = paint_.x;
+  vec2 sides = size * vec2(tall_, 1);
   vec2 way = within(u, corner_, a, b);
   if (way.y < .5 * size - 3.14159265) way.y += 6.28318531;
-  if (min(way.x, way.y) < 0.0 || max(way.x, way.y) >= size) discard;
+  if (min(way.x, way.y) < 0.0 || any(greaterThanEqual(way, sides))) discard;
   float scale = 2.0 * length(bracket(a, u)) * length(bracket(b, u)) / length(bracket(a, b));
-  float side = size * scale, px = pixelAt(p, d);
-  vec2 q = way / size, m = min(q, 1.0 - q);
-  float edge = min(m.x, m.y) * side;
+  float side = min(sides.x, sides.y) * scale, px = pixelAt(p, d);
+  vec2 q = way / sides, m = min(way, sides - way) * scale;
+  float edge = min(m.x, m.y);
   bool there = paint_.y <= sewn;
 
   /* A wire half as wide as this on each side of the border, and no wider than the square allows. */

@@ -1,5 +1,5 @@
 import { type Lorentz } from '../../maths/lorentz';
-import type { Sphere } from './worker';
+import type { Seen } from './slide';
 
 /** A rod from one place to another; a bead where they coincide. Four numbers each: place and radius. */
 export type Rod = readonly [a: readonly number[], b: readonly number[], stuff: number];
@@ -15,8 +15,8 @@ const wrapped = (a: number) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
  * golden tree runs along such a side and up or down through the middle of the next square, one of the silver tree upright
  * and then across: so they never cross. `map` takes the cylinder's sphere to the one that is seen.
  */
-export function inlay(s: Sphere, m: Lorentz, show: string, sewn: number): Rod[] {
-  const { edges, from, to, left, right, up, round, sizes, height, middle } = s;
+export function inlay(s: Seen, m: Lorentz, show: string, sewn: number): Rod[] {
+  const { edges, from, to, left, right, up, round, sizes, height } = s;
   const rods: Rod[] = [];
   const steps = 2 * edges;
   const last = Math.round(sewn * steps) - 1;
@@ -74,7 +74,8 @@ export function inlay(s: Sphere, m: Lorentz, show: string, sewn: number): Rod[] 
         } else {
           go(height[v], round[e], height[u], round[e]);
           if (next >= 0) {
-            const [p, q] = [wrapped(round[e] - middle[u]), wrapped(round[next] - middle[u])];
+            const middle = s.middle(u);
+            const [p, q] = [wrapped(round[e] - middle), wrapped(round[next] - middle)];
             go(height[u], round[e], height[u], round[e] + q - p);
           }
         }

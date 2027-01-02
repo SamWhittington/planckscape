@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { expect, test } from 'vitest';
 import type { Vec3 } from '../kernel/types';
-import { boost, centred, inverse, move, parts, rotation, times, whole } from './lorentz';
+import { boost, centred, drawn, inverse, move, parts, rotation, times, whole } from './lorentz';
 import { chance } from './random';
 
 const number = fc.double({ min: -2, max: 2, noNaN: true });
@@ -73,4 +73,35 @@ test('the middle of a cloud does not depend on how it was moved before', () => {
     const d = (q: Float64Array) => Math.hypot(...[0, 1, 2].map((k) => q[3 * i + k] - q[3 * i + 3 + k])); // prettier-ignore
     expect(d(twice)).toBeCloseTo(d(once), 8);
   }
+});
+
+test('a point is drawn to another, the one opposite stays, and what is between goes the less the further away', () => {
+  const points = cloud(8, 60);
+  for (let i = 0; i < 20; i++) {
+    const [a, b] = [0, 1].map((k) => [...points.subarray(6 * i + 3 * k, 6 * i + 3 * k + 3)] as unknown as Vec3); // prettier-ignore
+    const near = a.map((x, k) => x + 0.1 * (b[k] - x));
+    const to = near.map((x) => x / Math.hypot(...near)) as unknown as Vec3;
+    const m = drawn(a, to);
+    move(m, a, [0, 0, 0]).forEach((x, k) => expect(x).toBeCloseTo(to[k], 12));
+    const other = a.map((x) => -x);
+    move(m, other, [0, 0, 0]).forEach((x, k) => expect(x).toBeCloseTo(other[k], 12));
+    const far = (p: readonly number[], q: readonly number[]) => Math.hypot(...p.map((x, k) => x - q[k])); // prettier-ignore
+    for (let j = 0; j < 60; j++) {
+      const p = [...points.subarray(3 * j, 3 * j + 3)];
+      const q = move(m, p, [0, 0, 0]);
+      expect(Math.hypot(...q)).toBeCloseTo(1, 12);
+      // (1 + cos θ)/2 of the way at the first point, but for the square of that.
+      const share = (1 + p[0] * a[0] + p[1] * a[1] + p[2] * a[2]) / 2;
+      expect(far(p, q)).toBeLessThan(far(a, to) * (share + 2 * far(a, to)) + 1e-12);
+    }
+  }
+});
+
+test('the middle is found from nearby as from nowhere', () => {
+  const points = cloud(3, 400);
+  const m = centred(points);
+  const again = centred(points, times(m, boost([0.01, 0, -0.02])));
+  const mean = [0, 0, 0];
+  move(again, points, new Float64Array(points.length)).forEach((x, i) => (mean[i % 3] += x / 400));
+  expect(Math.hypot(...mean)).toBeLessThan(1e-12);
 });

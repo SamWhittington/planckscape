@@ -1,7 +1,7 @@
 /** How many cells a circle meets, on spheres of more and more cells: the relation of Knizhnik, Polyakov and Zamolodchikov. */
 import { chance } from '../../maths/random';
 import { move } from '../../maths/lorentz';
-import { all, busiest, tile } from './smith';
+import { busiest, tile } from './smith';
 import { gammaOf, sew, walk } from './walk';
 
 /** The grids on which the same walks are watched. */
@@ -26,8 +26,7 @@ export function hits(matter: number, round: number): Count[] {
     const map = sew(path, size, most / size);
     const [low, high] = [busiest(map, 0.25), busiest(map, 0.75)];
     const tiling = tile(map, [low, high === low ? 0 : high]);
-    const m = all(tiling);
-    move(tiling.map, m, m);
+    const m = move(tiling.map, tiling.places, tiling.places);
     let met = 0;
     for (const [x, y, z] of circles) {
       let last = false;
