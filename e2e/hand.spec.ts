@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { HAS_CARD } from './browsers.ts';
-import { complaints, difference, open, picture, rest, VIEWS } from './helpers.ts';
+import { address, complaints, difference, open, picture, rest, VIEWS } from './helpers.ts';
 
 /** Numbers that look like chance and come back the same. */
 const chance = (seed: number) => () =>
@@ -48,11 +48,10 @@ for (const view of VIEWS)
     const there = await picture(page);
     expect(await seen(page, there), 'something to see').toBeGreaterThan(1e-3);
     // The address keeps nothing that the view would not allow: with it the picture comes back.
-    await page.waitForTimeout(350);
-    const address = page.url();
+    const at = await address(page);
     await page.goto('about:blank');
-    await page.goto(address);
-    expect(await difference(page, there, await picture(page)), address).toBeLessThan(0.02);
+    await page.goto(at);
+    expect(await difference(page, there, await picture(page)), at).toBeLessThan(0.02);
     expect(wrong).toEqual([]);
   });
 
@@ -60,11 +59,7 @@ test.describe('the hand', () => {
   test.beforeEach(({ browserName }, { project }) => {
     test.skip(project.name === 'phone' || (browserName !== 'chromium' && !HAS_CARD), 'a mouse, and a graphics card'); // prettier-ignore
   });
-  const camera = (page: Page) => /camera=([^&]*)/.exec(page.url())?.[1] ?? '';
-  const settled = async (page: Page) => {
-    await page.waitForTimeout(350);
-    return camera(page);
-  };
+  const settled = async (page: Page) => /camera=([^&]*)/.exec(await address(page))?.[1] ?? '';
 
   test('the other buttons of a mouse move nothing', async ({ page }) => {
     await open(page, 'black-hole');
@@ -161,10 +156,9 @@ test.describe('the hand', () => {
     // At rest it looks as its address says, wherever the hand was.
     const there = await picture(page);
     expect(await seen(page, there)).toBeGreaterThan(0.03);
-    await page.waitForTimeout(350);
-    const address = page.url();
+    const at = await address(page);
     await page.goto('about:blank');
-    await page.goto(address);
+    await page.goto(at);
     expect(await difference(page, there, await picture(page))).toBeLessThan(0.02);
   });
 });

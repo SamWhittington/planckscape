@@ -1,6 +1,16 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { HAS_CARD } from './browsers.ts';
-import { choose, complaints, difference, open, picture, rest, scenes, VIEWS } from './helpers.ts';
+import {
+  address,
+  choose,
+  complaints,
+  difference,
+  open,
+  picture,
+  rest,
+  scenes,
+  VIEWS,
+} from './helpers.ts';
 
 /** Why some tests run in one browser only: pictures are compared, whose resolution follows the machine without a card. */
 const LONG = 'the long form, in one browser and with a graphics card';
@@ -90,10 +100,9 @@ for (const view of VIEWS)
       for (const name of names) {
         await choose(page, name);
         const there = await picture(page);
-        await page.waitForTimeout(350);
-        const address = page.url();
+        const at = await address(page);
         await page.goto('about:blank');
-        await page.goto(address);
+        await page.goto(at);
         expect(await difference(page, there, await picture(page)), name).toBeLessThan(4e-3);
       }
       expect(wrong).toEqual([]);

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { complaints, open, rest } from '../../../e2e/helpers.ts';
+import { address, complaints, open, rest } from '../../../e2e/helpers.ts';
 import { Eye } from '../../gpu/eye.ts';
 import { extent, legs } from './body.ts';
 import { read } from './surface.ts';
@@ -13,9 +13,7 @@ const reading = (page: Page, name: string) =>
 /** Where the cuffs of the surface in the address are seen on the page. */
 async function cuffs(page: Page) {
   await rest(page);
-  // The address is written a moment after the last change.
-  await page.waitForTimeout(400);
-  const query = new URLSearchParams(page.url().split('?')[1]);
+  const query = new URLSearchParams((await address(page)).split('?')[1]);
   const list = (name: string) => query.get(name)!.split(',').map(Number);
   const lines = legs(read({ spots: list('spots'), joins: list('joins'), shape: list('shape') }));
   const [x, y, size] = extent(lines);

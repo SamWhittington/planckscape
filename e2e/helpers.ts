@@ -66,6 +66,17 @@ export async function rest(page: Page): Promise<void> {
   await frames();
 }
 
+/**
+ * The address, which the page writes a moment after the last change. It is the clock of the page that is waited for: a
+ * busy one is late.
+ */
+export function address(page: Page): Promise<string> {
+  return page.evaluate(async () => {
+    await new Promise((next) => setTimeout(next, 350));
+    return window.location.href;
+  });
+}
+
 /** The picture without the panel, as it is once at rest. */
 export async function picture(page: Page): Promise<string> {
   await rest(page);
