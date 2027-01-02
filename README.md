@@ -5,7 +5,7 @@
 An atlas of quantum spacetimes: exact, interactive pictures of black holes, strings, spin foams, topology,
 holography and quantum geometry, computed in the browser.
 
-**Live version:** https://samwhittington.github.io/planckscape/
+**Live version:** https://samwhittington.github.io/planckscape/, with a tour of one minute.
 
 ## What it shows
 

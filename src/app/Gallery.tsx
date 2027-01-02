@@ -7,10 +7,12 @@ import { WALKS } from './walks';
 export default function Gallery({
   current,
   onOpen,
+  onTour,
   onClose,
 }: {
   current: string;
   onOpen: (id: string) => void;
+  onTour: () => void;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -26,6 +28,9 @@ export default function Gallery({
       <header>
         <h1>Planckscape</h1>
         <p>An atlas of quantum spacetimes: exact pictures, to be touched.</p>
+        <button type="button" className="button" onClick={onTour}>
+          ▶ Take the tour
+        </button>
         <button type="button" className="icon" aria-label="Close" onClick={onClose}>
           ×
         </button>

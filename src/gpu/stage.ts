@@ -85,6 +85,8 @@ export class Stage {
   private readonly pace = new Pace();
   private readonly observer: ResizeObserver;
   private samples = 0;
+  /** So many frames have shown this picture. */
+  private frames = 0;
   private density = DENSITY;
   private changed = true;
   private last = 0;
@@ -131,6 +133,7 @@ export class Stage {
     this.film =
       this.picture && new Samples(this.renderer, this.blends, this.picture, ...this.pixels());
     this.time = 0;
+    this.frames = 0;
     this.resting = true;
     this.pace.reset();
     this.invalidate();
@@ -149,6 +152,11 @@ export class Stage {
     await coming.catch(() => {});
     this.coming--;
     this.invalidate();
+  }
+
+  /** Whether something of the picture that is shown now has been seen, and nothing that it needs is still on its way. */
+  get seen(): boolean {
+    return this.frames > 2 && !this.coming && !this.picture?.busy;
   }
 
   get playing(): boolean {
@@ -307,6 +315,7 @@ export class Stage {
     const look = { ...LOOK, ...this.picture!.look };
     if (look.halo > 0) this.developer.glow(this.film!.mean, width, height);
     this.developer.show(this.film!.mean, width, height, look);
+    this.frames++;
     this.drawn();
   }
 

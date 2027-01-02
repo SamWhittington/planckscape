@@ -119,6 +119,11 @@ export class Show {
     this.stage.dispose();
   }
 
+  /** The state of the picture that is shown. */
+  get shown(): Store<S> | null {
+    return this.store;
+  }
+
   act(name: string): void {
     this.picture?.act?.[name]?.();
     this.stage.invalidate();

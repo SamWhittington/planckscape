@@ -3,6 +3,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -14,8 +15,10 @@ import { Panel } from './Panel';
 import { useSheet } from './sheet';
 import { Drawing, Show, type Report } from './show';
 import { keeper, type Store } from './store';
+import type { Stop } from './tour/stops';
 import type { Controls, StateOf, View } from './view';
 
+const Door = lazy(() => import('./tour/Door'));
 const Gallery = lazy(() => import('./Gallery'));
 const Still = lazy(() => import('./Still'));
 
@@ -26,6 +29,11 @@ export interface Open {
 }
 
 const NOTHING: Report = { facts: [], words: '' };
+/** An address that names no view leads to the door. */
+const atDoor = () => /^#?\/?$/.test(window.location.hash);
+/** So long a picture fades before another one comes (ms), and so long that one is waited for at most. */
+const FADE = 320;
+const PATIENCE = 2500;
 /** The address is written this long after the last change (ms): browsers limit how often. */
 const QUIET = 250;
 /** On a phone the panel is a sheet at the lower edge, or, if it lies on its side, at the right one. */
@@ -33,6 +41,7 @@ const NARROW = matchMedia('(max-width: 720px)');
 const PHONE = matchMedia('(max-width: 720px), (max-height: 520px) and (pointer: coarse)');
 /** Here a small drawing beside the picture would cover a part of it. */
 const SMALL = matchMedia('(max-width: 1100px), (max-height: 760px)');
+const CALM = matchMedia('(prefers-reduced-motion: reduce)');
 const onChange = (list: MediaQueryList) => (then: () => void) => {
   list.addEventListener('change', then);
   return () => list.removeEventListener('change', then);
@@ -44,6 +53,8 @@ export function App() {
   const panel = useRef<HTMLElement>(null);
   const show = useRef<Show | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
+  /** The same, for what is done only once in a while. */
+  const opened = useRef<Open | null>(null);
   const [report, setReport] = useState<Report>(NOTHING);
   const [drawing] = useState(() => new Drawing());
   const [folded, setFolded] = useState(false);
@@ -51,6 +62,9 @@ export function App() {
   const sheet = useSheet();
   const [bare, setBare] = useState(false);
   const [gallery, setGallery] = useState(false);
+  /** Whoever comes without an address stands at the door, and may take the tour. */
+  const [door, setDoor] = useState<'door' | 'tour' | null>(() => (atDoor() ? 'door' : null));
+  const [faded, setFaded] = useState(false);
   /** While a still is drawn: what draws it. */
   const [saving, setSaving] = useState<Show | null>(null);
   const saved = useCallback(() => setSaving(null), []);
@@ -59,11 +73,15 @@ export function App() {
   const [trouble, setTrouble] = useState('');
   /** Counts the addresses followed: what arrives after a later one is not opened. */
   const followed = useRef(0);
+  /** The same for the pictures behind the door. */
+  const turns = useRef(0);
 
-  /** Opens the view and the state that the address names. */
-  const follow = useCallback(async () => {
+  /** Opens the view and the state that an address names. */
+  const look = useCallback(async (address: string) => {
+    // Where nothing can be drawn that has been said.
+    if (!show.current) return;
     const mine = ++followed.current;
-    const { view: id, query } = fromAddress(window.location.hash);
+    const { view: id, query } = fromAddress(address);
     const card = entry(id) ?? ATLAS[0];
     try {
       const view = await card.load();
@@ -73,13 +91,22 @@ export function App() {
       setReport(NOTHING);
       setTrouble('');
       setComparing(false);
-      setOpen({ card, view, store });
+      opened.current = { card, view, store };
+      setOpen(opened.current);
       document.title = `${card.name} · Planckscape`;
       await show.current?.open(view, store);
     } catch (e) {
       if (mine === followed.current) setTrouble(e instanceof Error ? e.message : String(e));
     }
   }, []);
+  const follow = useCallback(async () => {
+    turns.current++;
+    setFaded(false);
+    // At the door it is the door that says what is seen.
+    if (atDoor()) return setDoor((d) => d ?? 'door');
+    setDoor(null);
+    await look(window.location.hash);
+  }, [look]);
 
   useEffect(() => {
     try {
@@ -112,9 +139,9 @@ export function App() {
     };
   }, [follow, drawing]);
 
-  // The address follows the state.
+  // The address follows the state, but not that of the pictures behind the door.
   useEffect(() => {
-    if (!open) return;
+    if (!open || door) return;
     let timer = 0;
     const write = () =>
       history.replaceState(null, '', toAddress(open.card.id, open.view.controls, open.store.get()));
@@ -126,7 +153,7 @@ export function App() {
       clearTimeout(timer);
       stop();
     };
-  }, [open]);
+  }, [open, door]);
 
   // Whoever takes pictures of the page waits until it shows what the picture last told.
   useEffect(() => {
@@ -139,7 +166,7 @@ export function App() {
       const box = panel.current?.getBoundingClientRect();
       const wide = !NARROW.matches;
       // Of a sheet at the right edge only the head lies over the picture until it is pulled up.
-      const away = !box || bare || (phone ? wide && !sheet.up : folded);
+      const away = !box || bare || door || (phone ? wide && !sheet.up : folded);
       const covered = away || !wide ? 0 : window.innerWidth - box!.left;
       const below = away || wide ? 0 : window.innerHeight - box!.top;
       show.current?.stage.cover(covered, Math.min(below, window.innerHeight * 0.55));
@@ -153,7 +180,7 @@ export function App() {
       watch.disconnect();
       window.removeEventListener('resize', place);
     };
-  }, [folded, bare, open, phone, sheet.up]);
+  }, [folded, bare, door, open, phone, sheet.up]);
 
   const go = useCallback((id: string) => {
     setGallery(false);
@@ -176,7 +203,60 @@ export function App() {
     setPlaying(stage.playing);
   }, []);
 
+  /** The stop that is seen behind the door. */
+  const seen = useRef<Stop | null>(null);
+  /** What the door does with the pictures behind it. */
+  const scene = useMemo(() => {
+    const store = () => show.current?.shown;
+    const pause = (ms: number) => new Promise((next) => setTimeout(next, ms));
+    return {
+      look: async (stop: Stop) => {
+        const mine = ++turns.current;
+        setFaded(true);
+        await pause(FADE);
+        if (mine !== turns.current) return;
+        await look(`#/${stop.at}`);
+        if (mine !== turns.current) return;
+        seen.current = stop;
+        document.title = 'Planckscape';
+        store()?.set({ ...stop.during } as object);
+        const { stage } = show.current ?? {};
+        for (let t = 0; t < PATIENCE && stage && !stage.seen; t += 40) await pause(40);
+        setFaded(false);
+      },
+      get: () => store()?.get(),
+      set: (patch: object) => store()?.set(patch),
+      press: (name: string) => show.current?.act(name),
+    };
+  }, [look]);
+  /** Goes in, with the picture as it is now, or if it is still on its way to where it will be. */
+  const stay = useCallback(
+    (stop: Stop) => {
+      const to = `#/${stop.at}`;
+      turns.current++;
+      if (!opened.current || seen.current !== stop) {
+        // An address that is there already tells nobody that it was asked for.
+        if (window.location.hash === to) void follow();
+        else window.location.hash = to;
+        return;
+      }
+      const { card, view, store } = opened.current;
+      document.title = `${card.name} · Planckscape`;
+      // What was otherwise only for the words goes back to what the address says.
+      const plain = readState(view.controls, fromAddress(to).query);
+      store.set(
+        Object.fromEntries(Object.keys(stop.during ?? {}).map((k) => [k, plain[k]])) as object,
+      );
+      // A new address, so that the way back leads to the door.
+      history.pushState(null, '', toAddress(card.id, view.controls, store.get()));
+      setDoor(null);
+      setFaded(false);
+    },
+    [follow],
+  );
+
   useEffect(() => {
+    if (door) return;
     const typing = (e: KeyboardEvent) =>
       e.metaKey ||
       e.ctrlKey ||
@@ -204,7 +284,7 @@ export function App() {
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
     };
-  }, [open, play, press, step]);
+  }, [door, open, play, press, step]);
 
   const compare = open?.view.compare;
   const narrow = useSyncExternalStore(onNarrow, () => NARROW.matches);
@@ -212,7 +292,8 @@ export function App() {
   return (
     <div
       className="app"
-      data-bare={bare}
+      data-bare={bare || door !== null}
+      data-faded={faded || undefined}
       data-folded={folded && !phone}
       data-phone={phone || undefined}
       data-up={sheet.up || undefined}
@@ -310,8 +391,27 @@ export function App() {
       </section>
       <Suspense>
         <Inset drawing={drawing} here={(live) => live || !(small || phone)} />
+        {door && !trouble && (
+          <Door
+            scene={scene}
+            touring={door === 'tour'}
+            calm={CALM.matches}
+            onTour={() => setDoor('tour')}
+            onOpen={go}
+            onGallery={() => setGallery(true)}
+            onStay={stay}
+          />
+        )}
         {gallery && (
-          <Gallery current={open?.card.id ?? ''} onOpen={go} onClose={() => setGallery(false)} />
+          <Gallery
+            current={open?.card.id ?? ''}
+            onOpen={go}
+            onTour={() => {
+              setGallery(false);
+              setDoor('tour');
+            }}
+            onClose={() => setGallery(false)}
+          />
         )}
         {saving && open && <Still show={saving} {...open} upright={narrow} onClose={saved} />}
       </Suspense>

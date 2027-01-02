@@ -82,6 +82,12 @@ a {
   color: var(--white);
 }
 
+.stage {
+  transition: opacity 0.32s;
+}
+.app[data-faded] .stage {
+  opacity: 0;
+}
 .stage canvas {
   cursor: grab;
   outline-offset: -3px;
@@ -135,7 +141,7 @@ a {
   font-size: 19px;
   padding-bottom: 3px;
 }
-.app[data-bare='true'] > :not(.stage) {
+.app[data-bare='true'] > :not(.stage, .door, .trouble, dialog) {
   display: none;
 }
 

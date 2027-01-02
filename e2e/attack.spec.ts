@@ -10,7 +10,6 @@ test.beforeEach(({ browserName }, { project }) => {
 test('addresses that make no sense still open something', async ({ page }) => {
   const wrong = complaints(page);
   for (const address of [
-    '',
     'no-such-view',
     '%%%',
     'black-hole?spin=1e99&camera=NaN,,&x=y',

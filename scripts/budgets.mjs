@@ -3,10 +3,10 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
 /**
- * The start: the frame, three.js, the first view, and the name and line of every view. The zlib of one
+ * The start: the frame with the way to the door, three.js, the first view, and the name and line of every view. The zlib of one
  * machine makes half a per cent more of it than that of another.
  */
-const START = 233;
+const START = 234;
 const NAMED = 0.3;
 const EACH = 60;
 /** One view tells of twenty-one spacetimes, each with a text and a drawing of its own. */

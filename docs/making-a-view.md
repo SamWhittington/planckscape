@@ -106,6 +106,12 @@ Whoever pulls at something looks at frames, not at pictures at rest. Nothing may
 
 `app/smooth.gpu.test.ts` pulls at views frame by frame and finds the greatest leap: a view whose things are pulled belongs there.
 
+## The door and the tour
+
+Whoever comes without an address stands at the door (`app/tour/`): words over pictures that move, a strip of posters, and a tour
+of a minute. `stops.ts` lists its stops: a view and its state as in an address, what drifts, which button is pressed, and the words
+under it, which also say how long it lasts.
+
 ## Texts
 
 Plain British English, short sentences, active verbs, for a theoretical physicist of another field. Say what is to be
