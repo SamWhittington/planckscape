@@ -236,7 +236,8 @@ export class Thread {
       const { line, same } = this.next;
       this.out = Math.max(same, this.out - BACK * dt);
       if (this.out > same) return;
-      this.off = this.line.slice(0, 3 * (same + 1)).map((x, i) => x - line[i]);
+      // There may be no course at all.
+      this.off = this.line.slice(0, Math.min(3 * (same + 1), line.length)).map((x, i) => x - line[i]); // prettier-ignore
       this.line = line;
       this.next = null;
       return;

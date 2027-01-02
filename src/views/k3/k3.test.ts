@@ -355,3 +355,14 @@ test('a thread with a new course runs back to where that parts from the old one,
   expect(least).toBeLessThan(0.7 * lengths[0]);
   expect(thread.seen.at(-1)).toEqual([...other.subarray(-3)]);
 });
+
+test('a thread that has lost its course comes to rest too', () => {
+  const q = { a: 0.6, b: -1.8, c: 1 };
+  const thread = new Thread();
+  thread.to(laid(q, fit(q, 4, 500), { start: [0.4, -1.1, 0.7], aim: 0.61, length: 3 }), 1);
+  thread.finish();
+  thread.to(new Float64Array(0), 1);
+  for (let k = 0; k < 60; k++) thread.step(1 / 60);
+  expect(thread.moving).toBe(false);
+  expect(thread.seen).toEqual([]);
+});
