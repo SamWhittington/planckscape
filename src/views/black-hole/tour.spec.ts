@@ -53,19 +53,22 @@ test('black hole: while one falls the drawing moves with every frame', async ({
 }, { project }) => {
   test.skip(browserName !== 'chromium' || project.name === 'phone', 'in one browser');
   await open(page, 'black-hole');
-  await page.evaluate(() => {
-    const seen = new Set<string>();
-    Object.assign(window, { seen });
-    const look = () => {
-      const d = [...document.querySelectorAll('.inset path')].at(-1)?.getAttribute('d');
-      if (d) seen.add(d);
-      requestAnimationFrame(look);
-    };
-    look();
-  });
+  // Counted in frames and not by a clock: a slow graphics card draws fewer of them.
+  const count = page.evaluate(
+    () =>
+      new Promise<number>((done) => {
+        const seen = new Set<string>();
+        let frames = 0;
+        const look = () => {
+          const d = [...document.querySelectorAll('.inset path')].at(-1)?.getAttribute('d');
+          if (d) seen.add(d);
+          if (seen.size > 1 && ++frames === 40) done(seen.size);
+          else requestAnimationFrame(look);
+        };
+        look();
+      }),
+  );
   await page.getByRole('button', { name: 'Fall in' }).click();
-  await page.waitForTimeout(2000);
-  const count = await page.evaluate(() => (window as unknown as { seen: Set<string> }).seen.size);
-  // The readings change eight times a second; the drawing far more often.
-  expect(count).toBeGreaterThan(40);
+  // The readings change eight times a second, which is far less often.
+  expect(await count).toBeGreaterThan(32);
 });
